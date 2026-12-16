@@ -1,0 +1,122 @@
+# CLAUDE.md — Project Brief (YourBrand)
+
+This is the permanent brief for this project. Read it before every task.
+
+---
+
+## 1. Product
+
+YourBrand is an **AI UGC video ad platform for D2C brands**.
+
+A brand pastes a product link or uploads product photos, picks an AI presenter, a language and a hook style, and gets ready-to-run **15–30 second vertical video ads** (9:16, 4:5, 1:1) with captions and several variations for A/B testing. It also makes **product images**.
+
+- **Target:** Indian D2C brands first (beauty, skincare, fashion, food, gadgets), then abroad in USD.
+- **Edge vs Arcads / MakeUGC / Creatify:**
+  - Much lower price per ad
+  - Indian presenters
+  - English + Hindi + Hinglish (later Tamil, Telugu, Bengali, Marathi)
+  - INR pricing
+  - Indian festival templates (Diwali sale, Holi offer, wedding season)
+
+---
+
+## 2. Business model
+
+We do **NOT** run GPUs. We resell AI models from **fal.ai** and **Prodia** via their APIs and sell **credits**. Users buy plans; every generation spends credits.
+
+---
+
+## 3. Plans (monthly)
+
+| Plan       | Price (INR / USD) | Credits           | Approx. standard ads                |
+| ---------- | ----------------- | ----------------- | ----------------------------------- |
+| Starter    | ₹1,999 / $29      | 2,000             | ~10                                 |
+| Growth     | ₹4,999 / $79      | 5,500             | ~27                                 |
+| Agency     | ₹9,999 / $149     | 12,000            | ~60                                 |
+| Free trial | Free              | 600 trial credits | 3 (watermarked, standard tier only) |
+
+---
+
+## 4. What we sell (credits) and our approximate cost
+
+| Product                     | What it uses                                                      | Our cost | Credits |
+| --------------------------- | ----------------------------------------------------------------- | -------- | ------- |
+| Standard ad 20s             | Flashtalk presenter + MiniMax voice + two Seedance 2.0 Fast clips | ~₹60     | 200     |
+| HD ad 20s                   | Kling AI Avatar v2 Standard + same B-roll                         | ~₹125    | 400     |
+| Premium ad 20s              | Kling AI Avatar v2 Pro + two Kling 3.0 clips                      | ~₹335    | 1,000   |
+| Extra hook variation        | New first 5s                                                      | ₹10–30   | 50      |
+| Product image set           | 4 images, Seedream 4.5                                            | ~₹15     | 40      |
+| Same ad in another language | Kling LipSync + new voice                                         | ~₹10     | 50      |
+
+---
+
+## 5. AI models
+
+All via **fal.ai** unless noted.
+**ALWAYS verify current endpoint IDs and prices in the fal docs before coding — they change.**
+
+- **Talking avatars:**
+  - `fal-ai/flashtalk` — $0.02/s
+  - `fal-ai/kling-video/ai-avatar/v2/standard` — $0.0562/s
+  - `fal-ai/kling-video/ai-avatar/v2/pro` — $0.115/s
+  - `fal-ai/bytedance/omnihuman/v1.5` — $0.16/s
+- **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per 5s
+- **Voice:** MiniMax Speech 2.8 Turbo on fal — $0.06 per 1,000 characters
+- **B-roll video:** Seedance 2.0 Fast, Kling 3.0 (fal)
+- **Images:** Seedream 4.5 (fal), FLUX family (fal)
+- **Cheap draft video:** Wan 2.2 Lightning (**Prodia**)
+- **Scripts / hooks:** a cheap text model via **OpenRouter** (OpenAI-compatible API)
+
+> Model IDs, costs and credit prices live in the database **`models` table**, never hard-coded in the UI.
+
+---
+
+## 6. Tech stack
+
+- **Web app:** Next.js (App Router, TypeScript, Server Actions / Route Handlers), Tailwind CSS, shadcn/ui, Framer Motion, lucide-react icons
+- **Supabase:** Auth (Google + email OTP), Postgres with Row Level Security, Realtime for live job status
+- **Storage:** Cloudflare R2 (S3-compatible) for all generated files. Provider URLs are copied to R2 because they expire.
+- **Render worker:** separate Node.js service in `/worker` with FFmpeg, deployed on Railway with Docker. It assembles presenter + B-roll + captions + logo + music + end card.
+- **Other services:** Upstash Redis (rate limits), Resend (email), Sentry (errors), PostHog (analytics)
+- **Payments:** NOT decided yet. Build a **provider-agnostic billing layer**; integrate a provider later.
+- **Hosting:** Vercel (web) + Railway (worker)
+
+---
+
+## 7. Architecture rules
+
+1. **The Generate API never waits for a video.** It checks moderation, reserves credits, submits the job to the provider with a webhook URL, and returns a job id.
+2. **The webhook receiver** verifies the request, marks the job done, copies the file to R2, and refunds credits automatically if the job failed.
+3. **Credits use a ledger** (one row per top-up, reserve, spend, refund). Balance = sum of ledger. All credit changes happen inside Postgres functions (atomic).
+4. **API keys only on the server.** Never expose secrets to the browser.
+5. **Every AI output is labelled as AI-generated** in its metadata, and users accept an AI-content declaration at signup (India IT Rules 2026). Presenters are AI-generated faces only — never a real person without signed consent.
+6. **The script generator must avoid** fake personal testimonials ("I used this for 30 days"), medical claims and income claims.
+
+---
+
+## 8. Design
+
+- Dark premium, video-first, like Higgsfield / Arcads
+- Near-black background, one electric accent colour plus a soft gradient
+- Glassy cards, smooth Framer Motion animations, big bold headings
+- Lots of autoplaying muted video
+- Fully responsive (**mobile first** — most users are on phones) and accessible
+
+---
+
+## 9. Working rules for Claude Code (important — the owner is a beginner)
+
+- Before big changes, show a short plan.
+- After every task, end with:
+  1. What you changed, in simple words
+  2. Files created / changed
+  3. Any commands I must run
+  4. Any new env variables to add to `.env.local`
+  5. Step-by-step "How to test" in the browser
+- Keep `.env.example` updated with every variable (no real values).
+- Do not add new paid services without asking me first.
+- Prefer simple, readable code with short comments. Use TypeScript strictly. No unused code.
+- If a fal / Prodia endpoint, price or SDK method is uncertain, check the official docs first and tell me what you found.
+- This project uses Next.js 16, which differs from older Next.js. Follow the Next.js rules in @AGENTS.md (read the docs in `node_modules/next/dist/docs/` before writing Next.js code).
+- Run `npm run format`, `npm run lint`, `npm run typecheck` and `npm run build` before saying a task is done.
+- **Keep `DOCUMENTATION.md` up to date after every prompt:** add a new entry to its "Change log" (newest at the top) with the date, the request, what was done and the files touched, and update its other sections (setup, env variables, features, how to test) whenever they change.
