@@ -102,6 +102,14 @@ All via **fal.ai** unless noted.
 - Lots of autoplaying muted video
 - Fully responsive (**mobile first** — most users are on phones) and accessible
 
+**Design system rules (built in Prompt 3):**
+
+- The brand name, tagline, support email and social links come from `config/site.ts` (`siteConfig`). Never type the brand name directly in a page.
+- Colours come from the tokens in `src/app/globals.css` (`bg-surface`, `text-muted-foreground`, `bg-brand-gradient`, `glass`, …). No raw hex colours in components.
+- Reuse components from `src/components/ui` and animations from `src/components/motion`. Review the look at `/design`.
+- Add shadcn components with `npm run ui:add -- <name>` (it fixes their `cn` import).
+- Animations must respect `prefers-reduced-motion`.
+
 ---
 
 ## 9. Working rules for Claude Code (important — the owner is a beginner)

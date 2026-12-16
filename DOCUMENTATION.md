@@ -13,8 +13,8 @@ A living guide to this project, written for a beginner. It is updated after ever
 | -------------------------------------------- | --------------------------------------------------- |
 | Project brief (`CLAUDE.md`)                  | Done                                                |
 | Next.js web app                              | Skeleton done (placeholder home page, folders made) |
-| UI kit (shadcn/ui, Motion, lucide icons)     | Installed                                           |
-| Git                                          | Initialised, first commit made                      |
+| Design system (colours, fonts, components)   | Done — review at `/design`                          |
+| Git                                          | Initialised, commits on `main`                      |
 | Supabase (auth, database, credits ledger)    | Not started                                         |
 | AI generation (fal.ai / Prodia / OpenRouter) | Not started                                         |
 | Webhooks + Cloudflare R2 storage             | Not started                                         |
@@ -32,7 +32,9 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Next.js                                | 16.5.2         | App Router, Turbopack, TypeScript. **Cache Components** and **Partial Prefetching** are on (new defaults in Next 16). |
 | React                                  | 19.3.1         |                                                                                                                       |
 | Tailwind CSS                           | 4.3.3          | v4: no `tailwind.config` file; theme lives in `src/app/globals.css`                                                   |
-| shadcn/ui                              | CLI 4.24.1     | Style `base-nova`, built on **Base UI** (`@base-ui/react`), base colour neutral                                       |
+| shadcn/ui                              | CLI 4.24.1     | Style `base-nova`, built on **Base UI** (`@base-ui/react`), restyled with our tokens                                  |
+| sonner                                 | 2.0.8          | Toast notifications (shadcn's recommended toast)                                                                      |
+| Fonts                                  | Google Fonts   | Space Grotesk (headings) + Inter (body), self-hosted by `next/font`                                                   |
 | Motion (formerly Framer Motion)        | 15.0.3         | Package `motion`. Same library, new name. Import with `import { motion } from "motion/react"`                         |
 | lucide-react                           | 1.93           | Icons                                                                                                                 |
 | zod                                    | 4.6.7          | Input validation                                                                                                      |
@@ -54,8 +56,11 @@ I am rich/
 ├── components.json          # shadcn/ui settings
 ├── .prettierrc.json         # Prettier settings
 ├── .gitignore / .gitattributes
-├── config/                  # Non-secret settings: plans, languages, hook styles, festival templates
-├── scripts/                 # One-off developer scripts (seed data, admin tools)
+├── .env.example             # List of env variable names (no real values)
+├── config/
+│   └── site.ts              # Brand name, tagline, support email, socials, currency logic
+├── scripts/
+│   └── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 ├── supabase/migrations/     # SQL files that build the database (tables, RLS, credit functions)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
@@ -66,11 +71,13 @@ I am rich/
     │   ├── (dashboard)/     # Logged-in app pages
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: generate, webhooks
-    │   ├── layout.tsx       # Wraps every page (fonts, dark theme)
+    │   ├── design/          # Hidden /design page showing the whole design system
+    │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion)
     │   ├── page.tsx         # Home page (temporary "setup works" page)
-    │   └── globals.css      # Tailwind + theme colours
+    │   └── globals.css      # Design tokens: colours, fonts, gradient, glass, glow
     ├── components/
-    │   ├── ui/              # shadcn/ui components (button.tsx so far)
+    │   ├── ui/              # 17 restyled shadcn/ui components
+    │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
     │   ├── marketing/       # Website-only components
     │   └── dashboard/       # App-only components
     ├── lib/
@@ -99,15 +106,15 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 **Other useful commands:**
 
-| Command                        | What it does                                               |
-| ------------------------------ | ---------------------------------------------------------- |
-| `npm run build`                | Makes a production build (catches errors before deploying) |
-| `npm run start`                | Runs the production build locally (after `npm run build`)  |
-| `npm run lint`                 | Checks code for common mistakes (ESLint)                   |
-| `npm run typecheck`            | Checks TypeScript types                                    |
-| `npm run format`               | Auto-formats all files with Prettier                       |
-| `npm run format:check`         | Checks formatting without changing files                   |
-| `npx shadcn@latest add <name>` | Adds a shadcn/ui component, e.g. `card`, `dialog`          |
+| Command                    | What it does                                               |
+| -------------------------- | ---------------------------------------------------------- |
+| `npm run build`            | Makes a production build (catches errors before deploying) |
+| `npm run start`            | Runs the production build locally (after `npm run build`)  |
+| `npm run lint`             | Checks code for common mistakes (ESLint)                   |
+| `npm run typecheck`        | Checks TypeScript types                                    |
+| `npm run format`           | Auto-formats all files with Prettier                       |
+| `npm run format:check`     | Checks formatting without changing files                   |
+| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports           |
 
 **Tip (OneDrive):** this project lives inside OneDrive, which tries to sync the huge `node_modules` folder. That makes `npm install` slow (it took ~7 minutes). If it becomes annoying, move the project to a folder outside OneDrive (e.g. `C:\dev\yourbrand`) — Git (and later GitHub) will be your backup instead.
 
@@ -115,28 +122,97 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 ## 5. Environment variables
 
-None yet. Every variable will be listed here and in `.env.example` (without real values).
+Every variable is listed here and in `.env.example` (without real values).
 Real values go in `.env.local`, which Git ignores, so it is never uploaded.
+To start: copy `.env.example` to `.env.local`.
 
-| Variable | Used for | Where to get it |
-| -------- | -------- | --------------- |
-| —        | —        | —               |
+| Variable               | Used for                                               | Where to get it                                                              |
+| ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL` | Public site address (social previews, links in emails) | Optional locally (defaults to `http://localhost:3000`). Set on Vercel later. |
 
 ---
 
 ## 6. Features built
 
-- Next.js app skeleton with a dark theme and the Geist font.
-- Temporary home page showing "YourBrand — setup works".
+- Next.js app skeleton, dark-only theme.
+- Temporary home page showing "YourBrand — setup works" (brand name read from `config/site.ts`).
+- Design system: colours, fonts, 17 components, 4 motion helpers.
+- Hidden review page at `/design`.
+
+### Design system cheat sheet
+
+**Brand details:** `import { siteConfig } from "@config/site"` → `siteConfig.name`, `.tagline`, `.supportEmail`, `.social`.
+Currency: `currencyForCountry("IN")` → `"INR"`, any other country → `"USD"`, unknown → `"INR"`. Prices: `formatPrice(1999, "INR")` → `₹1,999`, `formatPrice(29, "USD")` → `$29`.
+
+**Colours** (use these Tailwind classes, never raw hex codes):
+
+| Token                      | Value                             | Example classes                                |
+| -------------------------- | --------------------------------- | ---------------------------------------------- |
+| background                 | `#07070A`                         | `bg-background`                                |
+| surface                    | `#0E0E13`                         | `bg-surface` (cards, panels)                   |
+| surface-elevated           | `#16161D`                         | `bg-surface-elevated` (dialogs, menus)         |
+| border / strong            | white 8% / 14%                    | `border-border`, `border-border-strong`        |
+| foreground                 | `#F4F4F6`                         | `text-foreground`                              |
+| muted-foreground           | `#8B8B98`                         | `text-muted-foreground`                        |
+| brand-violet               | `#9B6BFF`                         | `text-brand-violet`, `bg-brand-violet/15`      |
+| brand-cyan                 | `#22D3EE`                         | `text-brand-cyan`                              |
+| success / warning / danger | `#22C55E` / `#F59E0B` / `#F43F5E` | `text-success`, `bg-warning/10`, `text-danger` |
+
+**Special classes:** `bg-brand-gradient` (violet→cyan background), `text-brand-gradient` (gradient text), `glass` (frosted panel), `glow-brand` (violet glow).
+
+**Fonts:** headings (`h1`–`h4`) use Space Grotesk automatically; body uses Inter. Use `font-heading` to apply the heading font elsewhere.
+
+**Components** (`src/components/ui`): Button, Card, Badge, Input, Textarea, Select, Tabs, Dialog, Tooltip, Toast (`sonner`), Skeleton, Avatar, Progress, Switch, Slider, DropdownMenu.
+
+- Button variants: `default` (primary gradient + glow on hover), `glow`, `secondary`, `outline`, `ghost`, `destructive`, `link`. Sizes: `xs`, `sm`, `default` (40px), `lg`, `icon`…
+- Badge variants: `fast`, `hd`, `premium`, `new` (+ `default`, `secondary`, `outline`, `destructive`).
+- Show a toast: `import { toast } from "sonner"; toast.success("Ad ready!")`.
+- To make a Button act as a link (Base UI): `<Button nativeButton={false} render={<Link href="/pricing" />}>Pricing</Button>`.
+
+**Motion** (`src/components/motion`): `<FadeIn>`, `<StaggerChildren>` + `<StaggerItem>`, `<AnimatedGradient />`, `<GlowCursor />`. Hero sections need `className="relative isolate overflow-hidden"`. All respect the visitor's "reduce motion" setting; the glow cursor only runs on devices with a mouse.
 
 ---
 
 ## 7. How to test
 
-1. In the project folder, run `npm run dev`.
-2. Open http://localhost:3000.
-3. You should see **"YourBrand — setup works"** in white, centred on a dark background.
-4. Resize the browser (or open DevTools → phone view): the heading stays centred and gets smaller on phones.
+**A. See the site while developing (use this most of the time)**
+
+1. Open a terminal in the project folder (VS Code: `Terminal → New Terminal`).
+2. Run `npm run dev` and wait for `✓ Ready`.
+3. Open http://localhost:3000.
+4. You should see **"YourBrand — setup works"** in white, centred on a dark background.
+5. Phone view: press `F12`, click the phone/tablet icon (or `Ctrl + Shift + M`), pick e.g. "iPhone 12 Pro". The heading stays centred and gets smaller.
+6. Stop the server with `Ctrl + C` in the terminal.
+
+**Design system review page**
+
+1. With `npm run dev` running, open http://localhost:3000/design.
+2. Check: hero with moving violet/cyan glow; move your mouse over it and a soft light follows the cursor.
+3. Scroll through: colours, typography, buttons (hover the gradient button: it glows), badges, glass cards, form controls, tabs.
+4. Click **Open dialog**, **Ad actions** (menu), hover the **ⓘ** icon (tooltip), click **Success toast** / **Error toast** (message pops up at the bottom).
+5. Scroll to **Motion**: the line and three cards fade in one after another.
+6. Phone view (`F12` → `Ctrl + Shift + M`): everything stacks into one column, buttons are full-width in the hero.
+7. Reduced motion test: DevTools → `Ctrl + Shift + P` → type "reduced motion" → "Emulate CSS prefers-reduced-motion: reduce" → reload. The glow blobs stop moving and the cursor glow is off.
+
+**B. Check the production build (what Vercel will run)**
+
+1. Stop `npm run dev` if it is running.
+2. Run `npm run build`. It must end with a route table (`┌ ○ /` … `└ ○ /design`) and no red errors.
+3. Run `npm run start` and open http://localhost:3000. This is the fast, optimised version.
+4. Stop with `Ctrl + C`.
+
+**C. Code health checks** (all should finish with no errors)
+
+```bash
+npm run lint
+npm run typecheck
+npm run format:check
+```
+
+**If something goes wrong**
+
+- "Port 3000 is in use": another server is still running. Close that terminal, or use the URL Next.js prints (e.g. http://localhost:3001).
+- Page is blank or shows an error overlay: read the red message in the terminal and the browser, and paste it to Claude.
 
 ---
 
@@ -144,13 +220,42 @@ Real values go in `.env.local`, which Git ignores, so it is never uploaded.
 
 - **Route groups:** folders in brackets like `(marketing)` organise files but do not appear in the URL.
 - **Folders with only a README are not pages.** A URL only exists once a folder has a `page.tsx`.
-- **shadcn components and `cn`:** new shadcn versions sometimes import `cn` from a package called `cn`. We use our own `cn` in `src/lib/utils.ts` (built on clsx + tailwind-merge). After `npx shadcn add …`, make sure the new file says `import { cn } from "@/lib/utils"`.
+- **shadcn components and `cn`:** new shadcn versions import `cn` from a package called `cn`, and the toast adds `next-themes`. We use our own `cn` in `src/lib/utils.ts` (clsx + tailwind-merge) and no theme switcher. Always add components with `npm run ui:add -- <name>`, which fixes the import for you.
+- **shadcn "accent" ≠ brand accent.** In shadcn, `accent` means the grey hover highlight in menus. Our electric colours are `brand-violet`, `brand-cyan` and `bg-brand-gradient`.
+- **Imports:** `@/…` points to `src/…`; `@config/…` points to `config/…`.
+- **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
 
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 3 — 2026-12-16 — Design system
+
+- **Request:** Build the design system: `config/site.ts`, theme colours, fonts, 17 restyled components, motion helpers, hidden `/design` review page.
+- **Done:**
+  - `config/site.ts` with brand name, tagline, support email, social links (placeholders marked TODO), `currencyForCountry()` and `formatPrice()`. Layout title/description and the home page now read from it. Added the `@config/*` import alias.
+  - Theme in `globals.css`: near-black background, surface + elevated surface, borders, muted text, violet→cyan brand gradient, success/warning/danger, as CSS variables and Tailwind tokens. Added `bg-brand-gradient`, `text-brand-gradient`, `glass`, `glow-brand` classes. Dark only.
+  - Fonts: Space Grotesk (headings) and Inter (body) via `next/font` (Clash Display isn't on Google Fonts, so Space Grotesk was used).
+  - Added and restyled 16 shadcn components plus the existing Button: gradient/glow buttons, glass cards, tier badges (`fast`, `hd`, `premium`, `new`), 40px touch-friendly inputs, gradient progress/switch/slider, dark tooltips, toasts. Slider got a `thumbLabel` prop for screen readers.
+  - Motion helpers: `MotionProvider` (respects reduced motion app-wide), `FadeIn`, `StaggerChildren`/`StaggerItem`, `AnimatedGradient` (pure CSS), `GlowCursor` (mouse only, off for reduced motion).
+  - Hidden `/design` page (`noindex`) showing every colour, font, component and animation.
+  - `npm run ui:add` script; removed the `cn` and `next-themes` packages shadcn tried to add.
+  - Created `.env.example` with `NEXT_PUBLIC_SITE_URL`.
+  - Added design-system rules to `CLAUDE.md`.
+  - Verified: lint, typecheck, build pass; checked `/design` in a headless browser at desktop and 390px phone width; confirmed page loads JavaScript, toasts appear and scroll animations play.
+- **Files:** `config/site.ts`, `config/README.md`, `tsconfig.json`, `package.json`, `package-lock.json`, `.env.example`, `scripts/ui-add.mjs`, `CLAUDE.md`, `DOCUMENTATION.md`, `src/app/globals.css`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/design/*` (new), `src/components/motion/*` (new), `src/components/ui/*` (17 components + README).
+- **Commands:** `npm install` (if you pull this on another computer), then `npm run dev`.
+- **New env variables:** `NEXT_PUBLIC_SITE_URL` (optional locally)
+
+### Question — 2026-12-16 — How to check the website
+
+- **Request:** How to check the website that was built.
+- **Done:** Expanded section 7 "How to test" with: dev server steps, phone view, production build check (`npm run build` + `npm run start`), code health checks, and common problems.
+- **Files:** `DOCUMENTATION.md`
+- **Commands:** none new
+- **New env variables:** none
 
 ### Prompt 2 — 2026-12-16 — Next.js app setup
 
