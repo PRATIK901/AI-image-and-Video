@@ -1,6 +1,20 @@
 # src/lib
 
-Small shared helpers that are safe to use anywhere (browser or server): `utils.ts` (`cn` class
-helper), formatting (₹ / $), zod schemas, constants.
+Shared helpers and service clients.
 
-Do NOT put secrets or server-only code here. That goes in `src/server`.
+| File                 | Where it can run                                  | Purpose                                             |
+| -------------------- | ------------------------------------------------- | --------------------------------------------------- |
+| `utils.ts`           | anywhere                                          | `cn()` class-name helper                            |
+| `env.ts`             | anywhere (`publicEnv`), server only (`serverEnv`) | Checked environment variables                       |
+| `supabase/client.ts` | browser                                           | Supabase client for client components               |
+| `supabase/server.ts` | server                                            | Supabase client acting as the logged-in user        |
+| `supabase/admin.ts`  | server                                            | Supabase client that bypasses RLS (webhooks, admin) |
+| `r2.ts`              | server                                            | Cloudflare R2 file storage                          |
+| `redis.ts`           | server                                            | Upstash Redis rate limits                           |
+| `email.ts`           | server                                            | Resend email                                        |
+| `providers/`         | server                                            | fal.ai, Prodia, OpenRouter                          |
+
+Files that start with `import "server-only";` hold secrets. If a client component ("use client")
+imports one by mistake, the build fails on purpose, so secrets can never reach the browser.
+
+Business logic (credits, jobs, billing) goes in `src/server`, which uses these clients.
