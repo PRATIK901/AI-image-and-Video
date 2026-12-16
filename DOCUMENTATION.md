@@ -14,7 +14,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Project brief (`CLAUDE.md`)                  | Done                                                |
 | Next.js web app                              | Skeleton done (placeholder home page, folders made) |
 | UI kit (shadcn/ui, Motion, lucide icons)     | Installed                                           |
-| Git                                          | Initialised (no commits yet)                        |
+| Git                                          | Initialised, first commit made                      |
 | Supabase (auth, database, credits ledger)    | Not started                                         |
 | AI generation (fal.ai / Prodia / OpenRouter) | Not started                                         |
 | Webhooks + Cloudflare R2 storage             | Not started                                         |
@@ -163,7 +163,7 @@ Real values go in `.env.local`, which Git ignores, so it is never uploaded.
   - Fixed a shadcn glitch where the font variable pointed to itself, so the Geist font now applies.
   - Turned on dark mode site-wide and removed the unused starter images.
   - Created 15 folders, each with a short `README.md`.
-  - Initialised Git (branch `main`) with a `.gitignore` (ignores `.env`, `.env*.local`, `node_modules`; keeps `.env.example`) and `.gitattributes` (consistent line endings). Files are staged, not yet committed.
+  - Initialised Git (branch `main`) with a `.gitignore` (ignores `.env`, `.env*.local`, `node_modules`; keeps `.env.example`) and `.gitattributes` (consistent line endings). First commit `Initial Next.js setup` made on `main` (after your OK).
   - Added to `CLAUDE.md`: follow the Next.js 16 rules in `AGENTS.md`, and run format/lint/typecheck/build before calling a task done.
   - Verified: `npm run lint`, `npm run typecheck` and `npm run build` all pass; the dev server shows the home page.
 - **Files:** `package.json`, `package-lock.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `components.json`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, `.gitattributes`, `AGENTS.md`, `README.md`, `CLAUDE.md`, `DOCUMENTATION.md`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `src/app/favicon.ico`, `src/lib/utils.ts`, `src/components/ui/button.tsx`, and 15 folder `README.md` files.
