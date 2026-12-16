@@ -9,18 +9,20 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                         | Status                                              |
-| -------------------------------------------- | --------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                  | Done                                                |
-| Next.js web app                              | Skeleton done (placeholder home page, folders made) |
-| Design system (colours, fonts, components)   | Done — review at `/design`                          |
-| Git                                          | Initialised, commits on `main`                      |
-| Supabase (auth, database, credits ledger)    | Not started                                         |
-| AI generation (fal.ai / Prodia / OpenRouter) | Not started                                         |
-| Webhooks + Cloudflare R2 storage             | Not started                                         |
-| Render worker (`/worker`, FFmpeg)            | Not started (folder only)                           |
-| Billing layer (provider-agnostic)            | Not started                                         |
-| Deployment (Vercel + Railway)                | Not started                                         |
+| Area                                           | Status                                              |
+| ---------------------------------------------- | --------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                    | Done                                                |
+| Next.js web app                                | Skeleton done (placeholder home page, folders made) |
+| Design system (colours, fonts, components)     | Done — review at `/design`                          |
+| Git                                            | Initialised, commits on `main`                      |
+| Configuration (env variables, client stubs)    | Done — keys still to be filled in `.env.local`      |
+| Marketing layout (navbar, mobile menu, footer) | Done — pages behind most links not built yet (404)  |
+| Supabase (auth, database, credits ledger)      | Not started                                         |
+| AI generation (fal.ai / Prodia / OpenRouter)   | Not started                                         |
+| Webhooks + Cloudflare R2 storage               | Not started                                         |
+| Render worker (`/worker`, FFmpeg)              | Not started (folder only)                           |
+| Billing layer (provider-agnostic)              | Not started                                         |
+| Deployment (Vercel + Railway)                  | Not started                                         |
 
 ---
 
@@ -37,7 +39,8 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Fonts                                  | Google Fonts   | Space Grotesk (headings) + Inter (body), self-hosted by `next/font`                                                   |
 | Motion (formerly Framer Motion)        | 15.0.3         | Package `motion`. Same library, new name. Import with `import { motion } from "motion/react"`                         |
 | lucide-react                           | 1.93           | Icons                                                                                                                 |
-| zod                                    | 4.6.7          | Input validation                                                                                                      |
+| zod                                    | 4.6.7          | Input validation (also checks env variables in `src/lib/env.ts`)                                                      |
+| server-only                            | latest         | Marks files that must never be bundled for the browser                                                                |
 | clsx + tailwind-merge                  | latest         | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
 | Prettier + prettier-plugin-tailwindcss | 3.10.3 / 0.8.1 | Auto-formats code and sorts Tailwind classes                                                                          |
 
@@ -56,33 +59,39 @@ I am rich/
 ├── components.json          # shadcn/ui settings
 ├── .prettierrc.json         # Prettier settings
 ├── .gitignore / .gitattributes
-├── .env.example             # List of env variable names (no real values)
+├── .env.example             # Every env variable name + where to get it (no real values, committed)
+├── .env.local               # YOUR real keys (never committed, Git ignores it)
 ├── config/
-│   └── site.ts              # Brand name, tagline, support email, socials, currency logic
+│   └── site.ts              # Brand, nav + footer links, socials, currency logic
 ├── scripts/
-│   └── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
+│   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
+│   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
 ├── supabase/migrations/     # SQL files that build the database (tables, RLS, credit functions)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
 └── src/
     ├── app/
-    │   ├── (marketing)/     # Public website pages (URL has no "(marketing)")
+    │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/")
     │   ├── (auth)/          # Login / sign-up pages
     │   ├── (dashboard)/     # Logged-in app pages
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: generate, webhooks
     │   ├── design/          # Hidden /design page showing the whole design system
     │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion)
-    │   ├── page.tsx         # Home page (temporary "setup works" page)
     │   └── globals.css      # Design tokens: colours, fonts, gradient, glass, glow
     ├── components/
-    │   ├── ui/              # 17 restyled shadcn/ui components
+    │   ├── ui/              # 18 restyled shadcn/ui components (incl. Sheet)
     │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
-    │   ├── marketing/       # Website-only components
+    │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, social icons
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
-    │   └── providers/       # fal.ai / Prodia / OpenRouter wrappers (server-only)
+    │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
+    │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS) — stubs
+    │   ├── r2.ts            # Cloudflare R2 storage — stub
+    │   ├── redis.ts         # Upstash rate limits — stub
+    │   ├── email.ts         # Resend email — stub
+    │   └── providers/       # fal.ts, prodia.ts, openrouter.ts — stubs (server-only)
     └── server/              # Server-only code (credits, R2, billing, email…)
 ```
 
@@ -106,15 +115,16 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 **Other useful commands:**
 
-| Command                    | What it does                                               |
-| -------------------------- | ---------------------------------------------------------- |
-| `npm run build`            | Makes a production build (catches errors before deploying) |
-| `npm run start`            | Runs the production build locally (after `npm run build`)  |
-| `npm run lint`             | Checks code for common mistakes (ESLint)                   |
-| `npm run typecheck`        | Checks TypeScript types                                    |
-| `npm run format`           | Auto-formats all files with Prettier                       |
-| `npm run format:check`     | Checks formatting without changing files                   |
-| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports           |
+| Command                    | What it does                                                 |
+| -------------------------- | ------------------------------------------------------------ |
+| `npm run build`            | Makes a production build (catches errors before deploying)   |
+| `npm run start`            | Runs the production build locally (after `npm run build`)    |
+| `npm run lint`             | Checks code for common mistakes (ESLint)                     |
+| `npm run typecheck`        | Checks TypeScript types                                      |
+| `npm run format`           | Auto-formats all files with Prettier                         |
+| `npm run format:check`     | Checks formatting without changing files                     |
+| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports             |
+| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems |
 
 **Tip (OneDrive):** this project lives inside OneDrive, which tries to sync the huge `node_modules` folder. That makes `npm install` slow (it took ~7 minutes). If it becomes annoying, move the project to a folder outside OneDrive (e.g. `C:\dev\yourbrand`) — Git (and later GitHub) will be your backup instead.
 
@@ -122,13 +132,53 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 ## 5. Environment variables
 
-Every variable is listed here and in `.env.example` (without real values).
-Real values go in `.env.local`, which Git ignores, so it is never uploaded.
-To start: copy `.env.example` to `.env.local`.
+Every variable is listed here and in `.env.example` (with a comment saying where to find it).
+Real values go in **`.env.local`** (already created for you, empty). Git ignores it, so keys are never uploaded.
+After editing `.env.local`: restart `npm run dev`, then run `npm run env:check`.
 
-| Variable               | Used for                                               | Where to get it                                                              |
-| ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL` | Public site address (social previews, links in emails) | Optional locally (defaults to `http://localhost:3000`). Set on Vercel later. |
+**How the code reads them:** never use `process.env` directly. Use `src/lib/env.ts`:
+
+```ts
+import { publicEnv, serverEnv } from "@/lib/env";
+publicEnv.NEXT_PUBLIC_SUPABASE_URL; // safe in browser + server
+serverEnv.FAL_KEY; // server only — throws if used in the browser
+```
+
+Each variable is checked (with zod) the first time it is used. If it is missing or wrong you get an error like:
+`Environment variable FAL_KEY is not set up correctly: it is missing. Fix: add FAL_KEY=... to .env.local …`
+
+**Public** = visible in the browser (fine for these). **Secret** = server only, never share.
+
+| Variable                        | Type   | Required?                   | Used for                                 | Where to get it                                                      |
+| ------------------------------- | ------ | --------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`           | Public | No (default localhost:3000) | Site address for links, emails, previews | You choose: `http://localhost:3000` now, real domain later           |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Public | Yes                         | Supabase project address                 | supabase.com → project → Project Settings → Data API → Project URL   |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Yes                         | Browser access to Supabase (RLS applies) | Project Settings → API Keys → Publishable key (or legacy `anon`)     |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Secret | Yes                         | Admin access (bypasses RLS)              | Project Settings → API Keys → Secret key (or legacy `service_role`)  |
+| `FAL_KEY`                       | Secret | Yes                         | Avatars, voice, B-roll, images           | fal.ai/dashboard/keys → Add key                                      |
+| `PRODIA_API_KEY`                | Secret | Yes                         | Cheap draft videos                       | app.prodia.com/api → Create token (**needs Prodia Pro plan**)        |
+| `OPENROUTER_API_KEY`            | Secret | Yes                         | Scripts and hooks                        | openrouter.ai/settings/keys → Create API key                         |
+| `R2_ACCOUNT_ID`                 | Secret | Yes                         | Cloudflare account for storage           | dash.cloudflare.com → R2 Object Storage → Overview → Account details |
+| `R2_ACCESS_KEY_ID`              | Secret | Yes                         | Storage login (ID)                       | R2 Overview → API Tokens → Manage → Create Account API token         |
+| `R2_SECRET_ACCESS_KEY`          | Secret | Yes                         | Storage login (password)                 | Same screen, shown once                                              |
+| `R2_BUCKET`                     | Secret | Yes                         | Bucket name                              | The name you gave the bucket (e.g. `yourbrand-media`)                |
+| `R2_PUBLIC_URL`                 | Secret | Yes                         | Public link prefix for stored files      | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)  |
+| `UPSTASH_REDIS_REST_URL`        | Secret | Yes                         | Rate limits                              | console.upstash.com → database → Connect / REST section              |
+| `UPSTASH_REDIS_REST_TOKEN`      | Secret | Yes                         | Rate limits                              | Same section (normal token, not read-only)                           |
+| `RESEND_API_KEY`                | Secret | Yes                         | Sending email                            | resend.com/api-keys → Create API Key                                 |
+| `NEXT_PUBLIC_SENTRY_DSN`        | Public | No (off if empty)           | Error tracking                           | sentry.io → project → Settings → Client Keys (DSN)                   |
+| `NEXT_PUBLIC_POSTHOG_KEY`       | Public | No (off if empty)           | Analytics                                | PostHog → Settings → Project → Project API key (`phc_…`)             |
+| `NEXT_PUBLIC_POSTHOG_HOST`      | Public | No (default US)             | Analytics server                         | `https://us.i.posthog.com` or `https://eu.i.posthog.com`             |
+| `WEBHOOK_SECRET`                | Secret | Yes                         | Proves webhook calls are for our jobs    | Make it yourself (32+ random characters, command below)              |
+| `WORKER_SECRET`                 | Secret | Yes                         | Lets only our app call the render worker | Make it yourself (different from `WEBHOOK_SECRET`)                   |
+
+Make a random secret:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+**On Vercel / Railway (later):** add the same names and values under the project's Settings → Environment Variables. Changing a `NEXT_PUBLIC_` value needs a new deploy (they are baked in at build time).
 
 ---
 
@@ -138,11 +188,27 @@ To start: copy `.env.example` to `.env.local`.
 - Temporary home page showing "YourBrand — setup works" (brand name read from `config/site.ts`).
 - Design system: colours, fonts, 17 components, 4 motion helpers.
 - Hidden review page at `/design`.
+- Env variable checking (`src/lib/env.ts`, `npm run env:check`).
+- Marketing layout for all public pages: sticky glass navbar (more solid on scroll), full-screen animated mobile menu, footer with link columns, social icons, current year and "Made in India" line. Skip-to-content link for keyboard users.
+- Temporary home hero (brand, tagline, Start free + See examples buttons).
+- Typed placeholder files for Supabase, R2, Redis, email, fal, Prodia, OpenRouter (they throw "Not set up yet" until filled in).
 
 ### Design system cheat sheet
 
 **Brand details:** `import { siteConfig } from "@config/site"` → `siteConfig.name`, `.tagline`, `.supportEmail`, `.social`.
 Currency: `currencyForCountry("IN")` → `"INR"`, any other country → `"USD"`, unknown → `"INR"`. Prices: `formatPrice(1999, "INR")` → `₹1,999`, `formatPrice(29, "USD")` → `$29`.
+
+**Links:** all marketing links live in `config/site.ts`:
+
+| Key                 | Contains                                                                      |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `siteConfig.links`  | features, useCases, showcase, pricing, blog (`siteConfig.links.pricing.href`) |
+| `siteConfig.nav`    | Top navbar links                                                              |
+| `siteConfig.auth`   | "Log in" (`/login`) and "Start free" (`/signup`)                              |
+| `siteConfig.footer` | `product`, `useCases`, `company`, `legal` link lists                          |
+| `siteConfig.madeIn` | "Made in India 🇮🇳 for brands everywhere" (flag drawn as SVG)                  |
+
+To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing else.
 
 **Colours** (use these Tailwind classes, never raw hex codes):
 
@@ -184,6 +250,16 @@ Currency: `currencyForCountry("IN")` → `"INR"`, any other country → `"USD"`,
 5. Phone view: press `F12`, click the phone/tablet icon (or `Ctrl + Shift + M`), pick e.g. "iPhone 12 Pro". The heading stays centred and gets smaller.
 6. Stop the server with `Ctrl + C` in the terminal.
 
+**Marketing layout (navbar + footer)**
+
+1. With `npm run dev` running, open http://localhost:3000.
+2. Navbar: logo on the left, 5 links in the middle, "Log in" and gradient "Start free" on the right.
+3. Scroll down a little: the navbar turns darker/more solid with a thin border and shadow. Scroll back to the top: it becomes see-through again.
+4. Scroll to the bottom: footer with Product / Use cases / Company / Legal columns, 4 social icons, "© 2026 YourBrand", and "Made in India [flag] for brands everywhere".
+5. Keyboard: reload, press `Tab` once — a "Skip to content" button appears top-left. Keep pressing `Tab`: every link shows a violet focus ring.
+6. Phone view (`F12` → `Ctrl + Shift + M`, pick a phone): links are replaced by a ☰ button. Tap it: a full-screen menu opens and the links slide in one by one. Tap ✕, press `Esc`, or tap a link to close it.
+7. Clicking most links shows the 404 page for now — those pages are built in later prompts.
+
 **Design system review page**
 
 1. With `npm run dev` running, open http://localhost:3000/design.
@@ -193,6 +269,12 @@ Currency: `currencyForCountry("IN")` → `"INR"`, any other country → `"USD"`,
 5. Scroll to **Motion**: the line and three cards fade in one after another.
 6. Phone view (`F12` → `Ctrl + Shift + M`): everything stacks into one column, buttons are full-width in the hero.
 7. Reduced motion test: DevTools → `Ctrl + Shift + P` → type "reduced motion" → "Emulate CSS prefers-reduced-motion: reduce" → reload. The glow blobs stop moving and the cursor glow is off.
+
+**Environment variables check**
+
+1. Fill in some keys in `.env.local` (see the table in section 5).
+2. Run `npm run env:check`. Each line says `OK` or `PROBLEM` with the reason (e.g. "it is missing", "should start with re_").
+3. When every line says `OK`, it prints "All environment variables look good."
 
 **B. Check the production build (what Vercel will run)**
 
@@ -223,6 +305,15 @@ npm run format:check
 - **shadcn components and `cn`:** new shadcn versions import `cn` from a package called `cn`, and the toast adds `next-themes`. We use our own `cn` in `src/lib/utils.ts` (clsx + tailwind-merge) and no theme switcher. Always add components with `npm run ui:add -- <name>`, which fixes the import for you.
 - **shadcn "accent" ≠ brand accent.** In shadcn, `accent` means the grey hover highlight in menus. Our electric colours are `brand-violet`, `brand-cyan` and `bg-brand-gradient`.
 - **Imports:** `@/…` points to `src/…`; `@config/…` points to `config/…`.
+- **Never read `process.env` directly.** Use `publicEnv` / `serverEnv` from `@/lib/env`. When adding a new variable: add it to `.env.example` (with a comment), to the schema in `src/lib/env.ts`, and to the table above.
+- **`NEXT_PUBLIC_` = public.** Anything with that prefix ends up in the browser. Secrets must never have it.
+- **`import "server-only"`** at the top of a file means: this file holds secrets. If browser code imports it, the build fails on purpose.
+- **Supabase key names:** Supabase now issues "publishable" (`sb_publishable_…`) and "secret" (`sb_secret_…`) keys; the old `anon` / `service_role` keys are being retired. Our variables keep the old names but accept either kind: publishable → `NEXT_PUBLIC_SUPABASE_ANON_KEY`, secret → `SUPABASE_SERVICE_ROLE_KEY`.
+- **Sentry variable name:** it is `NEXT_PUBLIC_SENTRY_DSN` (not `SENTRY_DSN`) because the browser also needs it to report errors. A DSN is safe to be public.
+- **`npm run ui:add` and existing components:** new shadcn components often re-download files they depend on (like `button.tsx`). The script backs up our restyled files and puts them back, so only brand-new files are added.
+- **Brand icons:** lucide-react v1 removed brand logos (Instagram, YouTube…), so they are small SVGs in `src/components/marketing/social-icons.tsx`.
+- **Flag emoji on Windows:** Windows shows 🇮🇳 as the letters "IN", so the footer draws the flag as an SVG instead.
+- **Current year / dates:** with Next.js 16 Cache Components, `new Date()` in a server component breaks the build. The footer uses a `"use cache"` function with `cacheLife("days")`, so the home page stays pre-built and refreshes daily (that's why the build shows `/  1d`).
 - **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
@@ -230,6 +321,40 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 5 — 2026-12-16 — Marketing layout (navbar + footer)
+
+- **Request:** Marketing layout with a sticky glass navbar (links, Log in, gradient Start free, more opaque on scroll, animated full-screen mobile menu) and a full footer (brand, product / use-case / company / legal links, social icons, "Made in India 🇮🇳", copyright year), using `src/components/ui` and `config/site.ts`.
+- **Done:**
+  - `config/site.ts`: added `links`, `nav`, `auth`, `footer` (product, useCases, company, legal) and `madeIn`.
+  - `src/app/(marketing)/layout.tsx`: skip-to-content link + `Navbar` + page + `Footer`. Moved the home page into `(marketing)` so it uses this layout, and turned it into a temporary hero.
+  - `Navbar`: sticky, glass, turns more solid after 12px of scroll (Motion `useScroll`), highlights the current page (`aria-current`).
+  - `MobileMenu`: full-screen Sheet (accessible dialog), links stagger in, Log in / Start free at the bottom, closes on link tap / ✕ / Esc.
+  - `Footer`: 4 link columns, social icons (custom SVGs), cached current year, SVG India flag.
+  - Added the shadcn `Sheet` component (restyled backdrop, 40px close button).
+  - Made `npm run ui:add` safe: it no longer stops to ask about overwriting, keeps our restyled components, and removes the `cn` / `next-themes` packages automatically.
+  - Verified: lint, typecheck, build pass. Browser checks: navbar turns solid on scroll; menu opens, traps focus, closes with Esc; no sideways scrolling at 390px; footer shows 22 links and the year.
+- **Files:** `config/site.ts`, `src/app/(marketing)/layout.tsx` (new), `src/app/(marketing)/page.tsx` (moved from `src/app/page.tsx`), `src/components/marketing/{navbar,mobile-menu,footer,logo,social-icons}.tsx` (new), `src/components/ui/sheet.tsx` (new), `scripts/ui-add.mjs`, READMEs, `CLAUDE.md`, `DOCUMENTATION.md`.
+- **Commands:** none new.
+- **New env variables:** none.
+
+### Prompt 4 — 2026-12-16 — Configuration (env variables + client stubs)
+
+- **Request:** `.env.example` with every variable and where to find it; `src/lib/env.ts` validating env vars with zod (server vs public, clear errors); typed empty client files with TODOs; a beginner checklist for getting each key (given in chat).
+- **Done:**
+  - `.env.example` lists all 20 variables, each with a comment saying exactly where to find it. Copied to `.env.local` (empty, ignored by Git) for you to fill in.
+  - `src/lib/env.ts`: zod schemas split into `publicEnv` (browser-safe) and `serverEnv` (server only). Variables are checked when first used, so the site keeps working while keys are missing; errors name the variable and how to fix it. Sentry and PostHog are optional (off when empty).
+  - `npm run env:check` (`scripts/check-env.ts`) checks all variables at once.
+  - Renamed `NEXT_PUBLIC_SITE_URL` → `NEXT_PUBLIC_APP_URL` (your name for it); `siteConfig.url` now reads it via `publicEnv`.
+  - Used `NEXT_PUBLIC_SENTRY_DSN` instead of `SENTRY_DSN` so browser errors can be reported too.
+  - Typed stub files with TODOs: `src/lib/supabase/{client,server,admin}.ts`, `src/lib/r2.ts`, `src/lib/redis.ts`, `src/lib/email.ts`, `src/lib/providers/{fal,prodia,openrouter}.ts`. Server ones start with `import "server-only"`.
+  - Installed `server-only`. Added `allowImportingTsExtensions` to `tsconfig.json` (lets the check script import `env.ts`).
+  - Checked current dashboards: Supabase has new publishable/secret keys (old anon/service_role still work for now); Prodia API tokens need a **Pro subscription**.
+  - Added env rules to `CLAUDE.md`.
+  - Verified: lint, typecheck, build pass; `env:check` correctly reports missing and invalid values.
+- **Files:** `.env.example`, `.env.local` (not in Git), `src/lib/env.ts`, `src/lib/supabase/*`, `src/lib/r2.ts`, `src/lib/redis.ts`, `src/lib/email.ts`, `src/lib/providers/*.ts`, `src/lib/README.md`, `scripts/check-env.ts`, `config/site.ts`, `tsconfig.json`, `package.json`, `package-lock.json`, `CLAUDE.md`, `DOCUMENTATION.md`.
+- **Commands:** `npm install` (new package `server-only`), `npm run env:check`.
+- **New env variables:** all of section 5. `NEXT_PUBLIC_SITE_URL` was renamed to `NEXT_PUBLIC_APP_URL`.
 
 ### Prompt 3 — 2026-12-16 — Design system
 
@@ -242,12 +367,12 @@ npm run format:check
   - Motion helpers: `MotionProvider` (respects reduced motion app-wide), `FadeIn`, `StaggerChildren`/`StaggerItem`, `AnimatedGradient` (pure CSS), `GlowCursor` (mouse only, off for reduced motion).
   - Hidden `/design` page (`noindex`) showing every colour, font, component and animation.
   - `npm run ui:add` script; removed the `cn` and `next-themes` packages shadcn tried to add.
-  - Created `.env.example` with `NEXT_PUBLIC_SITE_URL`.
+  - Created `.env.example` with `NEXT_PUBLIC_SITE_URL` (renamed to `NEXT_PUBLIC_APP_URL` in Prompt 4).
   - Added design-system rules to `CLAUDE.md`.
   - Verified: lint, typecheck, build pass; checked `/design` in a headless browser at desktop and 390px phone width; confirmed page loads JavaScript, toasts appear and scroll animations play.
 - **Files:** `config/site.ts`, `config/README.md`, `tsconfig.json`, `package.json`, `package-lock.json`, `.env.example`, `scripts/ui-add.mjs`, `CLAUDE.md`, `DOCUMENTATION.md`, `src/app/globals.css`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/design/*` (new), `src/components/motion/*` (new), `src/components/ui/*` (17 components + README).
 - **Commands:** `npm install` (if you pull this on another computer), then `npm run dev`.
-- **New env variables:** `NEXT_PUBLIC_SITE_URL` (optional locally)
+- **New env variables:** `NEXT_PUBLIC_SITE_URL` (optional locally; renamed in Prompt 4)
 
 ### Question — 2026-12-16 — How to check the website
 

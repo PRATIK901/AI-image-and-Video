@@ -1,16 +1,29 @@
-// Single source of truth for brand details.
-// Anything that shows the brand name, tagline, support email or social links
+// Single source of truth for brand details, navigation and footer links.
+// Anything that shows the brand name, tagline, support email, social links or nav links
 // must import from here, so renaming the brand is a one-line change.
 
+import { publicEnv } from "@/lib/env";
+
 export type Currency = "INR" | "USD";
+
+export type NavLink = { label: string; href: string };
+
+// Pages that don't exist yet show the 404 page until they are built.
+const links = {
+  features: { label: "Features", href: "/features" },
+  useCases: { label: "Use cases", href: "/use-cases" },
+  showcase: { label: "Showcase", href: "/showcase" },
+  pricing: { label: "Pricing", href: "/pricing" },
+  blog: { label: "Blog", href: "/blog" },
+} satisfies Record<string, NavLink>;
 
 export const siteConfig = {
   name: "YourBrand",
   tagline: "Scroll-stopping UGC video ads in minutes",
   description:
     "Ready-to-run AI UGC video ads for D2C brands, with Indian presenters and English, Hindi and Hinglish voices.",
-  // Public URL of the site. Used for links in emails and social previews.
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  // Public URL of the site (NEXT_PUBLIC_APP_URL). Used for links in emails and social previews.
+  url: publicEnv.NEXT_PUBLIC_APP_URL,
   // TODO: replace with the real support inbox once the domain is bought.
   supportEmail: "support@yourbrand.com",
   // TODO: replace with the real profile links.
@@ -20,6 +33,37 @@ export const siteConfig = {
     x: "https://x.com/yourbrand",
     linkedin: "https://linkedin.com/company/yourbrand",
   },
+  // Main marketing pages, e.g. siteConfig.links.pricing.href
+  links,
+  // Top navigation (marketing pages)
+  nav: [links.features, links.useCases, links.showcase, links.pricing, links.blog],
+  auth: {
+    login: { label: "Log in", href: "/login" },
+    signup: { label: "Start free", href: "/signup" },
+  },
+  footer: {
+    product: [links.features, links.showcase, links.pricing, links.blog],
+    useCases: [
+      { label: "Beauty & skincare", href: "/use-cases/beauty-skincare" },
+      { label: "Fashion", href: "/use-cases/fashion" },
+      { label: "Food & beverages", href: "/use-cases/food-beverages" },
+      { label: "Gadgets", href: "/use-cases/gadgets" },
+      { label: "Festival campaigns", href: "/use-cases/festivals" },
+    ],
+    company: [
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+    ],
+    legal: [
+      { label: "Terms of Service", href: "/legal/terms" },
+      { label: "Privacy Policy", href: "/legal/privacy" },
+      { label: "Refund Policy", href: "/legal/refunds" },
+      { label: "Acceptable Use", href: "/legal/acceptable-use" },
+      { label: "AI Content Policy", href: "/legal/ai-content-policy" },
+      { label: "Grievance Officer", href: "/legal/grievance-officer" },
+    ],
+  } satisfies Record<string, NavLink[]>,
+  madeIn: "Made in India 🇮🇳 for brands everywhere",
   // India first: visitors from India (and unknown locations) see INR, everyone else USD.
   defaultCurrency: "INR" as Currency,
 } as const;

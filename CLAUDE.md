@@ -107,7 +107,9 @@ All via **fal.ai** unless noted.
 - The brand name, tagline, support email and social links come from `config/site.ts` (`siteConfig`). Never type the brand name directly in a page.
 - Colours come from the tokens in `src/app/globals.css` (`bg-surface`, `text-muted-foreground`, `bg-brand-gradient`, `glass`, …). No raw hex colours in components.
 - Reuse components from `src/components/ui` and animations from `src/components/motion`. Review the look at `/design`.
-- Add shadcn components with `npm run ui:add -- <name>` (it fixes their `cn` import).
+- Add shadcn components with `npm run ui:add -- <name>` (it keeps our restyled components, fixes the `cn` import and removes unwanted packages).
+- Navigation and footer links live in `config/site.ts` (`siteConfig.nav`, `siteConfig.links`, `siteConfig.footer`, `siteConfig.auth`). Never hard-code a marketing link.
+- Next.js 16 with Cache Components: don't call `new Date()` directly in a server component; put it in a `"use cache"` function (see `getCurrentYear` in the footer) or a client component.
 - Animations must respect `prefers-reduced-motion`.
 
 ---
@@ -122,6 +124,8 @@ All via **fal.ai** unless noted.
   4. Any new env variables to add to `.env.local`
   5. Step-by-step "How to test" in the browser
 - Keep `.env.example` updated with every variable (no real values).
+- Read env variables only through `publicEnv` / `serverEnv` from `src/lib/env.ts`, never `process.env` directly. A new variable must be added to `.env.example` (with a where-to-find-it comment), the zod schema in `src/lib/env.ts`, and the table in `DOCUMENTATION.md`.
+- Files that use secrets start with `import "server-only";`.
 - Do not add new paid services without asking me first.
 - Prefer simple, readable code with short comments. Use TypeScript strictly. No unused code.
 - If a fal / Prodia endpoint, price or SDK method is uncertain, check the official docs first and tell me what you found.
