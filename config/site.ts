@@ -15,8 +15,15 @@ const links = {
   showcase: { label: "Showcase", href: "/showcase" },
   pricing: { label: "Pricing", href: "/pricing" },
   blog: { label: "Blog", href: "/blog" },
+  about: { label: "About", href: "/about" },
   contact: { label: "Contact", href: "/contact" },
-  refunds: { label: "Refund Policy", href: "/legal/refunds" },
+  // Legal pages
+  terms: { label: "Terms of Service", href: "/terms" },
+  privacy: { label: "Privacy Policy", href: "/privacy" },
+  refunds: { label: "Refund Policy", href: "/refunds" },
+  acceptableUse: { label: "Acceptable Use", href: "/acceptable-use" },
+  aiContentPolicy: { label: "AI Content Policy", href: "/ai-content-policy" },
+  grievance: { label: "Grievance Officer", href: "/grievance" },
 } satisfies Record<string, NavLink>;
 
 export const siteConfig = {
@@ -52,14 +59,14 @@ export const siteConfig = {
       { label: "Gadgets", href: "/use-cases/gadgets" },
       { label: "Festival campaigns", href: "/use-cases/festivals" },
     ],
-    company: [{ label: "About", href: "/about" }, links.contact],
+    company: [links.about, links.contact],
     legal: [
-      { label: "Terms of Service", href: "/legal/terms" },
-      { label: "Privacy Policy", href: "/legal/privacy" },
+      links.terms,
+      links.privacy,
       links.refunds,
-      { label: "Acceptable Use", href: "/legal/acceptable-use" },
-      { label: "AI Content Policy", href: "/legal/ai-content-policy" },
-      { label: "Grievance Officer", href: "/legal/grievance-officer" },
+      links.acceptableUse,
+      links.aiContentPolicy,
+      links.grievance,
     ],
   } satisfies Record<string, NavLink[]>,
   madeIn: "Made in India 🇮🇳 for brands everywhere",

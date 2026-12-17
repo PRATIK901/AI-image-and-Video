@@ -8,6 +8,8 @@ Plain settings files that are not secrets.
 
 - `landing.ts` — all landing-page words, prices and claims: hero, How it works, demo script, features, use cases, languages, comparison table, final CTA. Notes beside each price explain how to keep it provable.
 - `pricing.ts` — plans, prices (₹ and $), credits, credit costs, free trial and helpers. The single source of truth for every price on the site (and later billing).
+- `company.ts` — company legal details (`[placeholders]` to fill in before launch), grievance officer, About and Contact page words.
+- `legal/` — the text of the six legal pages, one file per page (templates — a lawyer must review them).
 - `showcase.ts` — showcase gallery items (typed) + filter options + page words. Files in `public/showcase/`. See DOCUMENTATION.md → "Adding a showcase ad".
 - `samples.ts` — sample ads (video wall, use-case tabs, demo) and `languageSamples` (the same ad in 3 languages). Files in `public/samples/`.
 

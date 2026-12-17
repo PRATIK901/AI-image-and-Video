@@ -30,6 +30,7 @@ Components used only on the public website.
 - `pricing-calculator.tsx` — "Which plan do I need?" slider + quality select.
 - `credits-table.tsx`, `free-trial-callout.tsx`, `pricing-faq.tsx`, `pricing-skeleton.tsx` — pricing page parts.
 - `pricing-section.tsx` — home-page pricing section.
+- `contact-form.tsx` — contact form; checks fields with zod (`src/lib/validation/contact.ts`), email sending comes later.
 
 All names and links are read from `config/site.ts`.
 

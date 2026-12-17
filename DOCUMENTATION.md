@@ -9,25 +9,26 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                     | Status                                                   |
-| ------------------------------------------------------------------------ | -------------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                                              | Done                                                     |
-| Next.js web app                                                          | Skeleton done (placeholder home page, folders made)      |
-| Design system (colours, fonts, components)                               | Done — review at `/design`                               |
-| Git                                                                      | Initialised, commits on `main`                           |
-| Configuration (env variables, client stubs)                              | Done — keys still to be filled in `.env.local`           |
-| Marketing layout (navbar, mobile menu, footer)                           | Done — pages behind most links not built yet (404)       |
-| Landing hero (headline, link form, video wall)                           | Done — uses placeholder sample videos                    |
-| How it works (4 steps) + interactive demo                                | Done — front-end animation only, sample video            |
-| Landing sections: features, use cases, languages, comparison, final CTA  | Done — placeholder videos; verify claims before launch   |
-| Showcase gallery (`/showcase` + home section)                            | Done — 12 placeholder ads with stand-in sound            |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ) | Done — FAQ policies marked DRAFT; payments not connected |
-| Supabase (auth, database, credits ledger)                                | Not started                                              |
-| AI generation (fal.ai / Prodia / OpenRouter)                             | Not started                                              |
-| Webhooks + Cloudflare R2 storage                                         | Not started                                              |
-| Render worker (`/worker`, FFmpeg)                                        | Not started (folder only)                                |
-| Billing layer (provider-agnostic)                                        | Not started                                              |
-| Deployment (Vercel + Railway)                                            | Not started                                              |
+| Area                                                                     | Status                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                                              | Done                                                                               |
+| Next.js web app                                                          | Skeleton done (placeholder home page, folders made)                                |
+| Design system (colours, fonts, components)                               | Done — review at `/design`                                                         |
+| Git                                                                      | Initialised, commits on `main`                                                     |
+| Configuration (env variables, client stubs)                              | Done — keys still to be filled in `.env.local`                                     |
+| Marketing layout (navbar, mobile menu, footer)                           | Done — pages behind most links not built yet (404)                                 |
+| Landing hero (headline, link form, video wall)                           | Done — uses placeholder sample videos                                              |
+| How it works (4 steps) + interactive demo                                | Done — front-end animation only, sample video                                      |
+| Landing sections: features, use cases, languages, comparison, final CTA  | Done — placeholder videos; verify claims before launch                             |
+| Showcase gallery (`/showcase` + home section)                            | Done — 12 placeholder ads with stand-in sound                                      |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ) | Done — FAQ policies marked DRAFT; payments not connected                           |
+| About, Contact (form checks only) and 6 legal pages                      | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed |
+| Supabase (auth, database, credits ledger)                                | Not started                                                                        |
+| AI generation (fal.ai / Prodia / OpenRouter)                             | Not started                                                                        |
+| Webhooks + Cloudflare R2 storage                                         | Not started                                                                        |
+| Render worker (`/worker`, FFmpeg)                                        | Not started (folder only)                                                          |
+| Billing layer (provider-agnostic)                                        | Not started                                                                        |
+| Deployment (Vercel + Railway)                                            | Not started                                                                        |
 
 ---
 
@@ -71,7 +72,9 @@ I am rich/
 │   ├── landing.ts           # All landing-page words, prices and claims (every section)
 │   ├── samples.ts           # Sample ads for the hero video wall, use-case tabs, language switcher
 │   ├── showcase.ts          # Showcase gallery items + filter options (typed)
-│   └── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
+│   ├── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
+│   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
+│   └── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
@@ -84,7 +87,9 @@ I am rich/
 └── src/
     ├── app/
     │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/"),
-    │   │                    #   showcase/page.tsx ("/showcase"), pricing/page.tsx ("/pricing")
+    │   │                    #   showcase/page.tsx ("/showcase"), pricing/page.tsx ("/pricing"),
+    │   │                    #   about/, contact/, terms/, privacy/, refunds/, acceptable-use/,
+    │   │                    #   ai-content-policy/, grievance/
     │   ├── (auth)/          # Login / sign-up pages
     │   ├── (dashboard)/     # Logged-in app pages
     │   ├── admin/           # Admin panel at /admin
@@ -99,12 +104,15 @@ I am rich/
     │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
     │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame,
     │   │                    #   ShowcaseGallery, ShowcasePlayer, ShowcaseSection, TierBadge,
-    │   │                    #   PricingSection, PlanCards, PricingCalculator, CreditsTable, PricingFaq…
+    │   │                    #   PricingSection, PlanCards, PricingCalculator, CreditsTable, PricingFaq…,
+    │   │                    #   ContactForm
+    │   ├── legal/           # LegalPage: shared reading layout for all legal pages
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
+    │   ├── validation/      # zod rules for forms: contact.ts (contact form)
     │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
     │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS) — stubs
     │   ├── r2.ts            # Cloudflare R2 storage — stub
@@ -243,6 +251,23 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 | The three language videos               | `languageSamples` in `config/samples.ts` (files `public/samples/lang-*.mp4/.jpg`)                                     |
 | Card sizes / icons of the features grid | `layout` at the top of `src/components/marketing/features-bento.tsx`                                                  |
 
+### About, Contact and legal pages
+
+- **`/about`:** why we started, three values (India first, honest AI, fast and affordable), "How we use AI responsibly", buttons to sign up / contact. Words: `aboutContent` in `config/company.ts`.
+- **`/contact`:** contact cards (support, report misuse, grievance officer) and a form: name, work email, brand (optional), topic, message (20–2,000 characters, with a counter). Pressing **Send message** checks the fields with zod (`src/lib/validation/contact.ts`): errors appear under each field and the cursor jumps to the first wrong one; once valid, a thank-you message replaces the form. **Nothing is sent yet** — a later prompt will add a Server Action that re-checks with the same `contactSchema`, rate-limits (Upstash) and emails it (Resend).
+- **Legal pages:** `/terms`, `/privacy`, `/refunds`, `/acceptable-use`, `/ai-content-policy`, `/grievance`. All use one reading layout (`src/components/legal/legal-page.tsx`): title, "Last updated", "The short version" summary, table of contents (sticky on desktop, foldable on phones), numbered sections, related policies. Email addresses in the text become clickable automatically.
+- **What the templates cover:** AI-generated content labelling (IT Rules 2021 as amended in 2026 — notified 10 Feb 2026, in force 20 Feb 2026), no real person's likeness without signed consent, banned content (adult, hate, violence, illegal products, misleading health / income claims, fake testimonials, deepfakes, impersonation), automatic credit refunds for failed generations, DPDP Act 2023 / DPDP Rules 2025 privacy rights, and the grievance officer's contact details and response times.
+
+**Editing the legal pages**
+
+| What                                                                     | Where                                                                       |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Company name, address, CIN, GSTIN, court city, emails, grievance officer | `config/company.ts` → `company`                                             |
+| "Last updated" date on all legal pages                                   | `company.legalLastUpdated`                                                  |
+| Text of one policy                                                       | `config/legal/<page>.ts` (each section = title + paragraphs / bullet lists) |
+| Grievance response times (24 h / 7 days / 2 h)                           | `grievanceTimelines` in `config/legal/grievance.ts`                         |
+| Plan billing period, free-trial credits                                  | come from `config/pricing.ts` automatically                                 |
+
 ### Pricing
 
 - **`/pricing` page:** currency switch (₹ INR / $ USD), disabled "Yearly — coming soon" switch, Starter / Growth / Agency cards (Growth = "Most popular"), each with price, monthly credits, "about X standard ads" (plus HD / Premium counts and price per standard ad) and **Choose …** → `/signup?plan=starter|growth|agency`. Then the free-trial callout (600 credits = 3 watermarked standard ads, no card needed), the "What credits buy" table, the **calculator** (slider "How many ads per month?" 1–100 + ad quality → cheapest plan that covers it, or "contact us" above Agency) and the FAQ accordion.
@@ -285,13 +310,13 @@ Currency: `currencyForCountry("IN")` → `"INR"`, any other country → `"USD"`,
 
 **Links:** all marketing links live in `config/site.ts`:
 
-| Key                 | Contains                                                                      |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `siteConfig.links`  | features, useCases, showcase, pricing, blog (`siteConfig.links.pricing.href`) |
-| `siteConfig.nav`    | Top navbar links                                                              |
-| `siteConfig.auth`   | "Log in" (`/login`) and "Start free" (`/signup`)                              |
-| `siteConfig.footer` | `product`, `useCases`, `company`, `legal` link lists                          |
-| `siteConfig.madeIn` | "Made in India 🇮🇳 for brands everywhere" (flag drawn as SVG)                  |
+| Key                 | Contains                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `siteConfig.links`  | features, useCases, showcase, pricing, blog, about, contact and the legal pages (terms, privacy, refunds, acceptableUse, aiContentPolicy, grievance) |
+| `siteConfig.nav`    | Top navbar links                                                                                                                                     |
+| `siteConfig.auth`   | "Log in" (`/login`) and "Start free" (`/signup`)                                                                                                     |
+| `siteConfig.footer` | `product`, `useCases`, `company`, `legal` link lists                                                                                                 |
+| `siteConfig.madeIn` | "Made in India 🇮🇳 for brands everywhere" (flag drawn as SVG)                                                                                         |
 
 To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing else.
 
@@ -383,6 +408,16 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 5. Phone view (`F12` → `Ctrl + Shift + M`, pick a phone, reload): 2 columns, tiles play by themselves when on screen, filters scroll sideways, the player's button stays pinned at the bottom.
 6. Home page: scroll to "See what brands can make": 8 ads, **See all ads** → `/showcase`.
 
+**About, Contact and legal pages**
+
+1. Open http://localhost:3000/about: story, three value cards, "How we use AI responsibly", two buttons.
+2. Open http://localhost:3000/contact and press **Send message** with everything empty: red messages appear under name, email, topic and message, and the cursor jumps to "Your name".
+3. Type a name, then `priya@brand` as email: the email error stays until you finish it (`priya@brand.com`). Pick a topic, write at least 20 characters (watch the counter), press **Send message**: "Thanks — message received" appears. **Send another message** brings back an empty form.
+4. Scroll to the footer → Legal: every link opens its page (Terms, Privacy, Refund Policy, Acceptable Use, AI Content Policy, Grievance Officer).
+5. On a legal page, click a heading in "On this page": it jumps to that section without hiding under the navbar. On a phone-size window, "On this page" is a foldable box.
+6. Email addresses in the text (e.g. on /terms) open your mail app.
+7. `/grievance` shows the officer's contact card — with [placeholders] until you fill in `config/company.ts`.
+
 **Pricing**
 
 1. Open http://localhost:3000/pricing. "Pricing" is highlighted in the navbar; ₹ INR is selected (no Vercel header on your computer = India default).
@@ -456,6 +491,9 @@ npm run format:check
 - **Keep the database in sync with `creditCosts`.** CLAUDE.md says the app reads model costs and credit prices from the database `models` table. When that table is built, seed its credit prices from `creditCosts` in `config/pricing.ts` so the website and the app always charge the same.
 - **FAQ answers marked DRAFT are business decisions** (credit rollover, cancellation, refunds). Confirm them and make the Terms / Refund Policy say the same before launch. "No card needed" for the trial and "Taxes may apply at checkout" also need confirming once a payment provider (and GST handling) is chosen.
 - **`x-vercel-ip-country` only exists on Vercel.** Locally there is no header, so you always see INR first. The header only picks the starting currency; it never affects what anyone is charged.
+- **The legal pages are templates.** Each page file and each `config/legal/*.ts` file starts with `// Template — have a lawyer review before launch.` Before launch: fill in every `[placeholder]` in `config/company.ts`, create the `legal@`, `abuse@` and `grievance@` inboxes, have a lawyer review all six pages, and make sure the product really does what they promise (AI labels + metadata on every output, moderation before generating, automatic credit refunds, 30-day file deletion, response times). Sources summarising the 2026 IT Rules amendment disagree on the exact grievance deadlines, so the timelines are kept in one place (`grievanceTimelines`) for the lawyer to confirm.
+- **Refund Policy and pricing FAQ must agree.** Both say: failed generations refunded in credits automatically, no credit rollover, cancel anytime until the end of the paid period. Payment-refund rules (7-day first-plan refund under 10% use) are a DRAFT until a payment provider is chosen.
+- **Legal pages moved from `/legal/...` to top-level URLs** (`/terms`, `/privacy`, …) as requested. All links come from `siteConfig.links`, so nothing else needed changing.
 - **Build fails with `EPERM: operation not permitted, unlink '...\.next\...'`?** OneDrive turned a build folder into a cloud placeholder that Next.js can't delete. Stop `npm run dev` / `npm start`, delete the `.next` folder (it is rebuilt every time), and build again. Moving the project out of OneDrive avoids this for good.
 - **Showcase sound is a placeholder.** The generated showcase clips have a soft chord as stand-in audio so the "with sound" player can be tested. Grid tiles are always muted; only the player plays sound.
 - **Showcase config lives in `config/showcase.ts`** (not `src/config/`): all config files sit together in the root `config/` folder, imported as `@config/...`.
@@ -467,6 +505,24 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 11 — 2026-12-17 — About, Contact and legal pages
+
+- **Request:** `/about`, `/contact` (form that later sends email; for now validates with zod and shows success) and legal pages `/terms`, `/privacy`, `/refunds`, `/acceptable-use`, `/ai-content-policy`, `/grievance` with template text for an Indian AI SaaS selling to businesses: AI-content labelling (IT Rules 2026), no real-person likeness without consent, banned content (adult, hate, misleading health/income claims, deepfakes), credit refund rules (auto refund on failed generations), grievance officer placeholder. A "Template — have a lawyer review before launch." code comment at the top of each legal page, clean readable prose layout.
+- **Done:**
+  - Checked the 2026 IT Rules amendment (notified 10 Feb 2026, in force 20 Feb 2026: AI-content labels, metadata / unique identifier, user declarations, faster takedowns) and the DPDP Rules 2025 (grievance answers within 90 days, Data Protection Board) before writing.
+  - `config/company.ts`: company details with `[placeholders]`, grievance officer, last-updated date, About and Contact words.
+  - `config/legal/` (`types.ts` + one file per policy): structured text (sections of paragraphs and bullet lists). Numbers like billing period and trial credits come from `config/pricing.ts`.
+  - `src/components/legal/legal-page.tsx`: shared reading layout (68-character line length, sticky / foldable table of contents, summary box, auto-linked emails, related policies).
+  - 6 legal routes, each with the lawyer-review comment; `/grievance` adds a contact card.
+  - `/contact`: `ContactForm` (client) with zod rules in `src/lib/validation/contact.ts` (reusable by the future email Server Action), per-field errors, focus on the first error, live re-check after the first submit, accessible success message.
+  - `/about` page.
+  - `config/site.ts`: named links for about, contact and every legal page; footer now points to the new top-level URLs.
+  - Verified: format, lint, typecheck, build (all 8 pages static). All 8 pages return 200, titles and h1s correct, footer links point to the new URLs, table-of-contents jump lands below the navbar, no sideways scroll at 1280 px or 390 px, no console errors. Contact form: empty submit → 4 errors + focus on name; bad email stays flagged; valid → thank-you with focus; "Send another message" resets.
+  - Fixed: an outline button on /about had an invisible border (used `buttonVariants` without `cn()`); switched to the site's usual `<Button render={<Link/>}>` pattern.
+- **Files:** `config/company.ts` (new), `config/legal/{types,terms,privacy,refunds,acceptable-use,ai-content-policy,grievance}.ts` (new), `config/site.ts`, `src/components/legal/legal-page.tsx` (new), `src/components/marketing/contact-form.tsx` (new), `src/lib/validation/contact.ts` (new), `src/app/(marketing)/{about,contact,terms,privacy,refunds,acceptable-use,ai-content-policy,grievance}/page.tsx` (new), READMEs, `DOCUMENTATION.md`.
+- **Commands:** none.
+- **New env variables:** none.
 
 ### Prompt 10 — 2026-12-17 — Pricing page + home pricing section
 
