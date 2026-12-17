@@ -121,6 +121,11 @@ All via **fal.ai** unless noted.
 - The catalog and the tier presets live in `scripts/seed-models.ts` → `npm run db:seed-models` (re-runnable, matched by slug / tier). Change models there, not in the dashboard; document what was checked on the provider page and when.
 - Read models only through `src/server/models.ts` (`getEnabledModels(type)`, `getTierPreset(tier)`); they never return our costs. A tier's price is its preset's presenter model `credits`.
 
+**Provider rules (built in Prompt 18):**
+
+- Call AI providers only through `src/lib/providers` (`getProvider(name)` → `submit` / `getStatus` / `getResult`; `generateJson` for text). Handle `ProviderError` (`retryable` = try again later).
+- fal jobs report back by webhook (verify with `parseFalWebhook`); Prodia has no webhooks, so its jobs are polled. Files in that folder import with `.ts` endings and no `@/`, so `npm run providers:test` can run them.
+
 ---
 
 ## 8. Design

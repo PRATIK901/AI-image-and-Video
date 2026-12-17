@@ -29,6 +29,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                 | Done — sections show real data or empty states; ad studio, editors and payments come later |
 | Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts` | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
 | AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)            | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)        |
+| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                   | Done — unit-tested; live test waits for your API keys                                      |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                                 | Not started                                                                                |
 | Webhooks + Cloudflare R2 storage                                                                             | Not started                                                                                |
 | Render worker (`/worker`, FFmpeg)                                                                            | Not started (folder only)                                                                  |
@@ -53,6 +54,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | zod                                                     | 4.6.7                  | Input validation (also checks env variables in `src/lib/env.ts`)                                                      |
 | Vitest (dev dependency)                                 | 5.1.2                  | Unit tests: `npm test`. Config in `vitest.config.mts`; test files sit next to the code (`*.test.ts`)                  |
 | @types/node (dev dependency)                            | 22                     | Matches Node.js 22 on your computer (Vitest 5 needs it)                                                               |
+| @fal-ai/client                                          | 1.11.0                 | fal.ai's official client (queue API); used only in `src/lib/providers/fal.ts`                                         |
 | @next/mdx + @mdx-js/loader + @mdx-js/react + @types/mdx | 16.5 / 3.1 / 3.1 / 2.0 | Blog posts written in MDX (Markdown + React), styled in `src/mdx-components.tsx`                                      |
 | server-only                                             | latest                 | Marks files that must never be bundled for the browser                                                                |
 | clsx + tailwind-merge                                   | latest                 | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
@@ -91,7 +93,8 @@ I am rich/
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   ├── check-env.ts         # npm run env:check: lists missing/invalid env variables
-│   └── seed-models.ts       # npm run db:seed-models: AI model catalog + ad tier presets → database
+│   ├── seed-models.ts       # npm run db:seed-models: AI model catalog + ad tier presets → database
+│   └── test-providers.ts    # npm run providers:test: one cheap real call to fal, Prodia, OpenRouter
 ├── supabase/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
@@ -155,7 +158,8 @@ I am rich/
     │   ├── r2.ts            # Cloudflare R2 storage — stub
     │   ├── redis.ts         # Upstash rate limits — stub
     │   ├── email.ts         # Resend email — stub
-    │   └── providers/       # fal.ts, prodia.ts, openrouter.ts — stubs (server-only)
+    │   └── providers/       # AI providers (server-only): types.ts (AIProvider), fal.ts, prodia.ts,
+    │                        #   openrouter.ts (generateJson), index.ts (getProvider) + tests
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
     │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists),
     │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests,
@@ -183,21 +187,22 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 **Other useful commands:**
 
-| Command                    | What it does                                                              |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `npm run build`            | Makes a production build (catches errors before deploying)                |
-| `npm run start`            | Runs the production build locally (after `npm run build`)                 |
-| `npm run lint`             | Checks code for common mistakes (ESLint)                                  |
-| `npm run typecheck`        | Checks TypeScript types                                                   |
-| `npm run format`           | Auto-formats all files with Prettier                                      |
-| `npm run format:check`     | Checks formatting without changing files                                  |
-| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports                          |
-| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems              |
-| `npm run db:push`          | Applies new database migrations to the linked Supabase project            |
-| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database            |
-| `npm test`                 | Runs the unit tests (Vitest)                                              |
-| `npm run db:test`          | Runs the SQL tests (credits, catalog) on the linked database (rolls back) |
-| `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat)               |
+| Command                    | What it does                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run build`            | Makes a production build (catches errors before deploying)                              |
+| `npm run start`            | Runs the production build locally (after `npm run build`)                               |
+| `npm run lint`             | Checks code for common mistakes (ESLint)                                                |
+| `npm run typecheck`        | Checks TypeScript types                                                                 |
+| `npm run format`           | Auto-formats all files with Prettier                                                    |
+| `npm run format:check`     | Checks formatting without changing files                                                |
+| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports                                        |
+| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems                            |
+| `npm run db:push`          | Applies new database migrations to the linked Supabase project                          |
+| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database                          |
+| `npm test`                 | Runs the unit tests (Vitest)                                                            |
+| `npm run db:test`          | Runs the SQL tests (credits, catalog) on the linked database (rolls back)               |
+| `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat)                             |
+| `npm run providers:test`   | One cheap REAL call to fal, Prodia and OpenRouter (costs < $0.01); add `-- fal` for one |
 
 ### Database setup (Supabase CLI) — step by step
 
@@ -411,6 +416,22 @@ Credits are like a prepaid wallet. Every change is one row in `credit_ledger` (a
 - **Security:** only the service role may call these functions; signed-in users and visitors get "permission denied" (tested).
 - **Price of an order — `estimateCredits(adConfig)`:** reads prices from the `models` table (never hard-coded) and adds up: ads (variations × tier price) + extra hooks (variations × hooks × hook price) + other languages (every finished video × extra languages × language price). Example: 2 HD ads with 2 extra hooks in English + Hindi = 2×400 + 4×50 + 6×50 = **1,300 credits**. Limits per order: 5 variations, 5 extra hooks each, 4 languages. The maths lives in `src/lib/credit-estimate.ts` (works in the browser too).
 - **Prices come from the tier presets** (see "AI model catalog" below): a tier costs what its preset's presenter model costs (`credits`, `credits_per_hook`); other languages cost the lip-sync model's `credits`. These match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
+
+### AI providers (fal.ai, Prodia, OpenRouter)
+
+All AI calls go through `src/lib/providers/` (server-only), so the rest of the app never talks to a provider directly. Checked against each provider's docs on 2026-12-17.
+
+- **Jobs (images, video, voice, presenters):** `getProvider(name)` (`index.ts`) returns an `AIProvider` for `"fal"` or `"prodia"` (the name stored in `models.provider` / `jobs.provider`). Every provider has the same 3 calls:
+  - `submit(modelEndpoint, input, webhookUrl?)` → `{ requestId }` — queues the job and returns at once (never waits for a video).
+  - `getStatus(modelEndpoint, requestId)` → `{ state: "queued" | "running" | "succeeded" | "failed", queuePosition, error }` (the same words as the jobs table's status).
+  - `getResult(modelEndpoint, requestId)` → `{ output, files, costUsd }`. `files` are links (fal) or file bytes (Prodia): copy them to R2 straight away.
+  - Both status and result also take the model id, because fal builds its status URL from it (store `model_id` + `provider_request_id` on the job and you have both).
+  - Failures throw a `ProviderError` with `provider`, HTTP `status` and `retryable` (true for "busy / rate limit / provider down": try again later).
+- **fal.ai** (`fal.ts`): the official `@fal-ai/client` queue API (`queue.submit / status / result`). fal calls our webhook URL when a job ends. `parseFalWebhook(request)` checks fal's ED25519 signature (headers `X-Fal-Webhook-*`, keys from `rest.fal.ai/.well-known/jwks.json`, max 5 minutes old) and returns `{ requestId, ok, output, files, error }`. fal doesn't report the price of a job: we compute it from the models table.
+- **Prodia** (`prodia.ts`): **no webhooks**. `submit` uses Prodia's async API (beta): the job must be polled with `getStatus`, and results are kept for 1 hour only. Some job types refuse async (HTTP 400): `runProdiaJob(type, config)` is the direct call that waits (fine for a 1-second image, never for a video in a web request). Prodia reports the exact price of each job.
+- **OpenRouter** (`openrouter.ts`): text is a direct call, not a job. `generateJson({ model, system, prompt, schema, schemaName })` makes the model answer in JSON of the given zod shape (`response_format: json_schema`, only routed to providers that support it), checks it, and returns `{ data, model, usage: { promptTokens, completionTokens, costUsd } }`.
+
+**Live check:** `npm run providers:test` makes one real call to each: a 512×512 FLUX schnell image on fal (~$0.003), a 512×512 FLUX schnell (fast) image on Prodia (exact price printed, docs examples show $0.001–0.0025) and 3 ad hooks from Gemini 2.5 Flash-Lite on OpenRouter (a tiny fraction of a cent). It prints the image link (fal), saves the Prodia image in your temp folder, prints the hooks, and shows what each call cost. `npm run providers:test -- prodia` runs just one.
 
 ### AI model catalog and ad tier presets
 
@@ -764,6 +785,13 @@ npm run format:check
 4. Supabase → Database → Functions: `get_balance`, `has_trial_only`, `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`.
 5. Optional, by hand in SQL Editor (use your workspace id from `workspaces`): `select * from grant_credits('<workspace-id>', 100, 'grant', 'Test bonus');` → returns the new balance, and the credits pill in `/app` counts up live. Remove it again with `-100` and a note.
 
+**AI providers**
+
+1. `npm test` → the provider tests pass (fake answers: fal queue states, webhook signatures incl. a tampered body, Prodia jobs and prices, OpenRouter JSON).
+2. Put real keys in `.env.local`: `FAL_KEY` (fal.ai/dashboard/keys, add a few dollars of balance), `PRODIA_API_KEY` (app.prodia.com/api, needs Prodia Pro), `OPENROUTER_API_KEY` (openrouter.ai/settings/keys, add credits). Run `npm run env:check`.
+3. `npm run providers:test`. You should see `✔ fal`, `✔ prodia`, `✔ openrouter`, each with seconds and cost, and a total under $0.01. Open the fal image link in the browser; open the Prodia image from the path printed.
+4. A missing key only fails that provider, with the name of the key to add.
+
 **AI model catalog**
 
 1. `npm run db:seed-models` → "Saved 13 models" and the 3 tier presets. Run it again → same counts (nothing duplicated).
@@ -806,6 +834,10 @@ npm run format:check
 - **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad must be lip-synced in 2–3 parts: about $0.28 (~₹24) plus the new voice, instead of ~₹10. 50 credits per language still leaves a margin, but recheck when the paid plans' price per credit is final.
 - **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
 - **Changing a model or preset:** edit `scripts/seed-models.ts` and run `npm run db:seed-models` (not the Supabase dashboard), so the script stays the record of what's in the database. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
+- **Prodia has no webhooks** (checked 2026-12-17): its jobs must be polled (`getStatus`) by a background check, and their results disappear after 1 hour. fal does call webhooks, but only on a public `https://` address — `localhost` calls are dropped, so testing fal webhooks locally needs a tunnel (e.g. a deployed preview).
+- **fal status/result need the model id**, not just the request id (fal's URL is built from it). The fal client handles the "owner/app only" status URL rule for us.
+- **Files in `src/lib/providers/` import each other with `.ts` endings and no `@/`** so `scripts/test-providers.ts` can run them with plain Node.js; Next.js accepts this too (checked with a build). Scripts that load `server-only` files run with `node --conditions=react-server` (see the `providers:test` npm script).
+- **OpenRouter `usage.cost` is in OpenRouter credits** (1 credit = $1). A 402 error means the OpenRouter balance is empty.
 - **Supabase typed queries need ONE string literal.** `.select("a, " + "b")` or a template string loses the types ("GenericStringError"); write the whole select as one literal (see `getTierPresets`).
 - **Writing a credit test?** Add checks to `supabase/tests/credits.test.sql` (keep the `begin … rollback`), and run it locally first if you can; `npm run db:test` runs it on the linked project.
 - **Plans exist twice on purpose:** `config/pricing.ts` is the source of truth for the website; the `plans` table copies it for billing (same ids `starter` / `growth` / `agency`). Change both together. The `plans`, `presenters` and `voices` tables start empty — they get filled in later prompts. `models` and `ad_tier_presets` are filled by `npm run db:seed-models` (Prompt 17).
@@ -852,6 +884,24 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 18 — 2026-12-17 — Provider-agnostic AI layer (fal, Prodia, OpenRouter)
+
+- **Request:** `src/lib/providers`: `types.ts` (`AIProvider` with submit / getStatus / getResult), `fal.ts` (official `@fal-ai/client` queue API with webhooks), `prodia.ts` (current Prodia API), `openrouter.ts` (chat helper with JSON output for scripts), `index.ts` (`getProvider(name)`); `scripts/test-providers.ts` making one cheap real call to each with results and approximate cost.
+- **Checked in the docs (2026-12-17):** fal queue + webhook docs (payload `{ request_id, status: OK|ERROR, payload, error }`, ED25519 signature, JWKS URL, retries for ~1 h) and the client's own type definitions (`queue.submit / status / result`); FLUX schnell on fal = $0.003 per megapixel, rounded up. Prodia v2: `POST /v2/job` is synchronous, the async API (beta) is polled, **no webhooks**, `?price=true` returns the price in dollars. OpenRouter: `response_format: json_schema`, `provider.require_parameters`, `usage.cost` returned by default.
+- **Done:**
+  - Installed `@fal-ai/client` 1.11.0 (free npm package).
+  - `types.ts`: `AIProvider`, `JobStatus` (same states as the jobs table), `JobResult` (output, files as links or bytes, cost), `ProviderError` (status + retryable). `getStatus`/`getResult` also take the model id (fal needs it); providers say whether they send webhooks.
+  - `fal.ts`: queue submit/status/result, `findFiles()`, `verifyFalWebhook()` / `parseFalWebhook()` (ED25519 with fal's public keys, 5-minute limit).
+  - `prodia.ts`: async submit/poll/result (downloads the files, exact price) + `runProdiaJob()` (direct call for quick images).
+  - `openrouter.ts`: `generateJson()` with a zod schema → strict JSON, checked, with tokens and USD cost.
+  - `index.ts`: `getProvider("fal" | "prodia")`; `http.ts`: shared fetch that turns errors into `ProviderError`s.
+  - `scripts/test-providers.ts` + `npm run providers:test` (a missing key only skips that provider).
+  - 20 new unit tests (`fal.test.ts`, `prodia.test.ts`, `openrouter.test.ts`) — 52 in total.
+- **Verified:** tests, format, lint, typecheck, build. A temporary route importing the providers built fine (then removed). `npm run providers:test` runs and names the missing keys; **the real calls weren't made because the 3 API keys in `.env.local` are empty.**
+- **Files:** new `src/lib/providers/{types,http,index}.ts`, `src/lib/providers/{fal,prodia,openrouter}.test.ts`, `scripts/test-providers.ts`; rewritten `src/lib/providers/{fal,prodia,openrouter}.ts` (were stubs); changed `package.json` (+ lock), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Commands:** after adding the keys: `npm run providers:test`.
+- **Env variables:** none new (uses the existing `FAL_KEY`, `PRODIA_API_KEY`, `OPENROUTER_API_KEY`).
 
 ### Prompt 17 — 2026-12-17 — AI model catalog, ad tier presets, model helpers
 

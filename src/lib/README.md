@@ -23,7 +23,7 @@ Shared helpers and service clients.
 | `r2.ts`                    | server                                            | Cloudflare R2 file storage                                                                                   |
 | `redis.ts`                 | server                                            | Upstash Redis rate limits                                                                                    |
 | `email.ts`                 | server                                            | Resend email                                                                                                 |
-| `providers/`               | server                                            | fal.ai, Prodia, OpenRouter                                                                                   |
+| `providers/`               | server                                            | AI providers: `getProvider()` (fal, Prodia jobs), `generateJson()` (OpenRouter text) — see its README        |
 
 Files that start with `import "server-only";` hold secrets. If a client component ("use client")
 imports one by mistake, the build fails on purpose, so secrets can never reach the browser.

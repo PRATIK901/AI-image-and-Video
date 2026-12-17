@@ -16,10 +16,12 @@
     "db:push": "supabase db push",
     "db:types": "supabase gen types --linked --lang=typescript --schema public > src/lib/supabase/types.ts",
     "db:seed-models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/seed-models.ts",
+    "providers:test": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/test-providers.ts",
     "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql && supabase db query --linked -f supabase/tests/catalog.test.sql"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@fal-ai/client": "^1.11.0",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@next/mdx": "^16.5.3",
