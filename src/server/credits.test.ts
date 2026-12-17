@@ -4,22 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const supabase = vi.hoisted(() => ({
-  models: [] as unknown[],
   rpcResult: { data: null as unknown, error: null as unknown },
   rpcCalls: [] as [string, unknown][],
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
-    // from("models").select(…).eq(…).in(…) → the fake model rows
-    from: () => {
-      const query = {
-        select: () => query,
-        eq: () => query,
-        in: () => Promise.resolve({ data: supabase.models, error: null }),
-      };
-      return query;
-    },
     rpc: (name: string, args: unknown) => {
       supabase.rpcCalls.push([name, args]);
       const result = Promise.resolve(supabase.rpcResult);
@@ -28,38 +18,35 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
+// The catalog as the seed script writes it (only the fields pricing needs).
+const catalog = vi.hoisted(() => {
+  const avatar = (slug: string, credits: number) => ({
+    slug,
+    credits,
+    credits_per_hook: 50,
+    enabled: true,
+  });
+  const seeded = [
+    { tier: "standard", avatar: avatar("flashtalk", 200) },
+    { tier: "hd", avatar: avatar("kling-avatar-v2-standard", 400) },
+    { tier: "premium", avatar: avatar("kling-avatar-v2-pro", 1000) },
+  ];
+  return {
+    seeded,
+    presets: seeded,
+    lipsync: [{ type: "lipsync", credits: 50, sort_order: 40, enabled: true }],
+  };
+});
+
+vi.mock("@/server/models", () => ({
+  getTierPresets: async () => catalog.presets,
+  getEnabledModels: async () => catalog.lipsync,
+}));
+
 const { CreditError, estimateCredits, reserveCredits } = await import("@/server/credits");
 
-const seededModels = [
-  {
-    type: "avatar",
-    tier: "standard",
-    credits: 200,
-    credits_per_hook: 50,
-    sort_order: 10,
-    enabled: true,
-  },
-  { type: "avatar", tier: "hd", credits: 400, credits_per_hook: 50, sort_order: 20, enabled: true },
-  {
-    type: "avatar",
-    tier: "premium",
-    credits: 1000,
-    credits_per_hook: 50,
-    sort_order: 30,
-    enabled: true,
-  },
-  {
-    type: "lipsync",
-    tier: null,
-    credits: 50,
-    credits_per_hook: null,
-    sort_order: 40,
-    enabled: true,
-  },
-];
-
 beforeEach(() => {
-  supabase.models = seededModels;
+  catalog.presets = catalog.seeded;
   supabase.rpcCalls = [];
 });
 
@@ -76,7 +63,11 @@ describe("estimateCredits", () => {
   });
 
   it("follows price changes in the database", async () => {
-    supabase.models = seededModels.map((m) => (m.tier === "premium" ? { ...m, credits: 900 } : m));
+    catalog.presets = catalog.seeded.map((preset) =>
+      preset.tier === "premium"
+        ? { ...preset, avatar: { ...preset.avatar, credits: 900 } }
+        : preset,
+    );
     const estimate = await estimateCredits({
       tier: "premium",
       variations: 1,
@@ -87,10 +78,11 @@ describe("estimateCredits", () => {
   });
 
   it("rejects an invalid order before asking the database", async () => {
-    supabase.models = [];
+    catalog.presets = [];
+    // A ZodError (invalid order), not "No model preset" (which would mean it asked the database)
     await expect(
       estimateCredits({ tier: "standard", variations: 0, extraHooks: 0, languages: ["english"] }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ name: "ZodError" });
   });
 });
 

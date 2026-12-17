@@ -14,3 +14,5 @@ Never import anything from here into a client component (`"use client"`).
 - `credits.ts` — the ONLY way to change credits: `reserveCredits`, `commitCredits`,
   `refundCredits`, `grantCredits`, plus `getBalance`, `hasTrialOnly`, `estimateCredits` and
   `CreditError`. Wraps the Postgres credit functions (service role). Tests: `credits.test.ts`.
+- `models.ts` — the AI model catalog: `getEnabledModels(type)`, `getTierPresets()`,
+  `getTierPreset(tier)` (presenter / voice / B-roll models of a tier). Never returns our costs.

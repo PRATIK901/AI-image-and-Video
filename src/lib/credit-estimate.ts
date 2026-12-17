@@ -1,6 +1,6 @@
 // How many credits an ad order costs. Pure functions (no database), so they are easy to test
 // and can also run in the browser (e.g. a live price on the Create ad page).
-// The prices themselves come from the database `models` table: see estimateCredits() in
+// The prices come from the database (models + ad_tier_presets): see estimateCredits() in
 // src/server/credits.ts, which loads them and calls calculateCredits().
 
 import { z } from "zod";
@@ -44,40 +44,45 @@ export type CreditPrices = {
   language: number;
 };
 
-export type PricedModel = Pick<
-  ModelRow,
-  "type" | "tier" | "credits" | "credits_per_hook" | "sort_order" | "enabled"
->;
+/** A tier preset as far as pricing needs it: its presenter (avatar) model. */
+export type PricedPreset = {
+  tier: AdTier;
+  avatar: Pick<ModelRow, "slug" | "credits" | "credits_per_hook" | "enabled">;
+};
+
+export type PricedModel = Pick<ModelRow, "type" | "credits" | "sort_order" | "enabled">;
 
 /**
- * Turns models table rows into prices. Per tier the enabled presenter (avatar) model with
- * the lowest sort_order sets the ad and hook price; the first enabled lip-sync model sets
- * the price per extra language. Throws if a price is missing.
+ * Turns the catalog into prices. A tier costs what its preset's presenter (avatar) model
+ * costs, so the price always matches the model that makes the ad. The first enabled
+ * lip-sync model sets the price per extra language. Throws if a price is missing.
  */
-export function pricesFromModels(models: PricedModel[]): CreditPrices {
-  const enabled = models
-    .filter((model) => model.enabled)
-    .sort((a, b) => a.sort_order - b.sort_order);
-
+export function pricesFromCatalog(presets: PricedPreset[], models: PricedModel[]): CreditPrices {
   const presenter = (tier: AdTier) => {
-    const model = enabled.find((m) => m.type === "avatar" && m.tier === tier);
-    if (!model || model.credits_per_hook == null) {
-      throw new Error(`No enabled presenter model with prices for the ${tier} tier.`);
+    const avatar = presets.find((preset) => preset.tier === tier)?.avatar;
+    if (!avatar) throw new Error(`No model preset for the ${tier} tier.`);
+    if (!avatar.enabled) {
+      throw new Error(`The ${tier} presenter model (${avatar.slug}) is switched off.`);
     }
-    return model;
+    if (avatar.credits_per_hook == null) {
+      throw new Error(`The ${tier} presenter model (${avatar.slug}) has no hook price.`);
+    }
+    return { credits: avatar.credits, hook: avatar.credits_per_hook };
   };
-  const lipsync = enabled.find((model) => model.type === "lipsync");
+  const lipsync = models
+    .filter((model) => model.enabled && model.type === "lipsync")
+    .sort((a, b) => a.sort_order - b.sort_order)[0];
   if (!lipsync) throw new Error("No enabled lip-sync model for other languages.");
 
   const tiers = Constants.public.Enums.ad_tier;
-  return {
-    ad: Object.fromEntries(tiers.map((tier) => [tier, presenter(tier).credits])) as Record<
+  const byTier = (pick: (price: { credits: number; hook: number }) => number) =>
+    Object.fromEntries(tiers.map((tier) => [tier, pick(presenter(tier))])) as Record<
       AdTier,
       number
-    >,
-    hook: Object.fromEntries(
-      tiers.map((tier) => [tier, presenter(tier).credits_per_hook ?? 0]),
-    ) as Record<AdTier, number>,
+    >;
+  return {
+    ad: byTier((price) => price.credits),
+    hook: byTier((price) => price.hook),
     language: lipsync.credits,
   };
 }

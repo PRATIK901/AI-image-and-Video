@@ -39,14 +39,14 @@ We do **NOT** run GPUs. We resell AI models from **fal.ai** and **Prodia** via t
 
 ## 4. What we sell (credits) and our approximate cost
 
-| Product                     | What it uses                                                      | Our cost | Credits |
-| --------------------------- | ----------------------------------------------------------------- | -------- | ------- |
-| Standard ad 20s             | Flashtalk presenter + MiniMax voice + two Seedance 2.0 Fast clips | ~₹60     | 200     |
-| HD ad 20s                   | Kling AI Avatar v2 Standard + same B-roll                         | ~₹125    | 400     |
-| Premium ad 20s              | Kling AI Avatar v2 Pro + two Kling 3.0 clips                      | ~₹335    | 1,000   |
-| Extra hook variation        | New first 5s                                                      | ₹10–30   | 50      |
-| Product image set           | 4 images, Seedream 4.5                                            | ~₹15     | 40      |
-| Same ad in another language | Kling LipSync + new voice                                         | ~₹10     | 50      |
+| Product                     | What it uses                                                       | Our cost | Credits |
+| --------------------------- | ------------------------------------------------------------------ | -------- | ------- |
+| Standard ad 20s             | Flashtalk presenter + MiniMax voice + two Kling 3.0 Standard clips | ~₹111    | 200     |
+| HD ad 20s                   | Kling AI Avatar v2 Standard + same B-roll                          | ~₹175    | 400     |
+| Premium ad 20s              | Kling AI Avatar v2 Pro + two Kling 3.0 clips                       | ~₹335    | 1,000   |
+| Extra hook variation        | New first 5s                                                       | ₹10–30   | 50      |
+| Product image set           | 4 images, Seedream 4.5                                             | ~₹15     | 40      |
+| Same ad in another language | Kling LipSync + new voice                                          | ~₹10     | 50      |
 
 ---
 
@@ -62,7 +62,7 @@ All via **fal.ai** unless noted.
   - `fal-ai/bytedance/omnihuman/v1.5` — $0.16/s
 - **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per input-video second, rounded up to 5 s; clips of 2–10 s only (checked 2026-12-17; the old note said per 5 s)
 - **Voice:** MiniMax Speech 2.8 Turbo on fal — $0.06 per 1,000 characters
-- **B-roll video:** Seedance 2.0 Fast, Kling 3.0 (fal)
+- **B-roll video:** Kling 3.0 (fal; Standard $0.084/s for Standard + HD ads, Pro $0.112/s for Premium, audio off). Seedance 2.0 Fast (`bytedance/seedance-2.0/fast/image-to-video`, $0.2419/s at 720p) was dropped on 2026-12-17: too expensive. Costs in §4 updated the same day (at ~₹88/$).
 - **Images:** Seedream 4.5 (fal), FLUX family (fal)
 - **Cheap draft video:** Wan 2.2 Lightning (**Prodia**)
 - **Scripts / hooks:** a cheap text model via **OpenRouter** (OpenAI-compatible API)
@@ -115,6 +115,11 @@ All via **fal.ai** unless noted.
 - Change credits only through `src/server/credits.ts` (Postgres functions `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`; service role only) — never insert into `credit_ledger` directly. Handle `CreditError` codes (e.g. `INSUFFICIENT_CREDITS`, `TRIAL_STANDARD_ONLY`).
 - Prices of an ad order come from `estimateCredits()` (reads the `models` table); keep the seeded model credits equal to `creditCosts` in `config/pricing.ts`.
 - Tests: `npm test` (Vitest, `*.test.ts` next to the code) and `npm run db:test` (`supabase/tests/*.sql`, always `begin … rollback`). Run both before saying a credit change is done.
+
+**Model catalog rules (built in Prompt 17):**
+
+- The catalog and the tier presets live in `scripts/seed-models.ts` → `npm run db:seed-models` (re-runnable, matched by slug / tier). Change models there, not in the dashboard; document what was checked on the provider page and when.
+- Read models only through `src/server/models.ts` (`getEnabledModels(type)`, `getTierPreset(tier)`); they never return our costs. A tier's price is its preset's presenter model `credits`.
 
 ---
 

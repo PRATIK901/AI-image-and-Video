@@ -4,11 +4,12 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import {
   adConfigSchema,
   calculateCredits,
-  pricesFromModels,
+  pricesFromCatalog,
   type AdConfig,
   type CreditEstimate,
 } from "@/lib/credit-estimate";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getEnabledModels, getTierPresets } from "@/server/models";
 
 // Typed wrappers around the credit functions in Postgres
 // (supabase/migrations/20261217150000_credit_functions.sql). They use the admin (service
@@ -141,16 +142,12 @@ export async function grantCredits(input: {
 }
 
 /**
- * Credits an ad order will cost, priced from the enabled models in the database (tier,
- * variations, extra hooks, languages). Throws a ZodError for an invalid order.
+ * Credits an ad order will cost (tier, variations, extra hooks, languages). Prices come from
+ * the database: each tier's preset presenter model and the lip-sync model. Throws a ZodError
+ * for an invalid order.
  */
 export async function estimateCredits(adConfig: AdConfig): Promise<CreditEstimate> {
   const config = adConfigSchema.parse(adConfig);
-  const { data, error } = await db()
-    .from("models")
-    .select("type, tier, credits, credits_per_hook, sort_order, enabled")
-    .eq("enabled", true)
-    .in("type", ["avatar", "lipsync"]);
-  if (error) throw new Error(`Couldn't load model prices: ${error.message}`);
-  return calculateCredits(pricesFromModels(data), config);
+  const [presets, lipsync] = await Promise.all([getTierPresets(), getEnabledModels("lipsync")]);
+  return calculateCredits(pricesFromCatalog(presets, lipsync), config);
 }

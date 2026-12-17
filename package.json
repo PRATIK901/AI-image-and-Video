@@ -15,7 +15,8 @@
     "env:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-env.ts",
     "db:push": "supabase db push",
     "db:types": "supabase gen types --linked --lang=typescript --schema public > src/lib/supabase/types.ts",
-    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql"
+    "db:seed-models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/seed-models.ts",
+    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql && supabase db query --linked -f supabase/tests/catalog.test.sql"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

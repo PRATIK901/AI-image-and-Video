@@ -1,0 +1,353 @@
+// Writes the AI model catalog (CLAUDE.md §5) and the ad tier presets into the database.
+// Usage: npm run db:seed-models   (safe to run again: rows are matched by slug / tier and updated)
+//
+// What each column means:
+// - endpoint_id: the provider's model id (fal endpoint, Prodia job type, OpenRouter model)
+// - cost_usd_per_unit: what WE pay per `unit_size` units of `unit` (e.g. $0.06 per 1000 characters)
+// - credits: what the USER pays for one use:
+//     avatar  = one whole ad in that tier (presenter + voice + B-roll + script + render)
+//     lipsync = one video in one extra language
+//     image   = one product image set (4 images)
+//     voice / video / text = 0, because they are parts of an ad and included in its price
+// - credits_per_hook: avatar models only, one extra hook variation (new first 5 seconds)
+//
+// Checked 2026-12-17 on the providers' own pages. "CHECK" marks values to confirm by hand
+// (see DOCUMENTATION.md → "AI model catalog"). Keep credits equal to creditCosts in
+// config/pricing.ts.
+
+import { createClient } from "@supabase/supabase-js";
+import { publicEnv, serverEnv } from "../src/lib/env.ts";
+import type { Database } from "../src/lib/supabase/types.ts";
+
+type ModelInsert = Database["public"]["Tables"]["models"]["Insert"];
+type Tier = Database["public"]["Enums"]["ad_tier"];
+
+const models: ModelInsert[] = [
+  // ---------- talking presenters (avatar) ----------
+  {
+    // Confirmed $0.02/s. fal marks this endpoint DEPRECATED ("no longer supported"):
+    // pick a replacement Standard presenter before launch.
+    slug: "flashtalk",
+    name: "FlashTalk",
+    provider: "fal",
+    endpoint_id: "fal-ai/flashtalk",
+    type: "avatar",
+    tier: "standard",
+    cost_usd_per_unit: 0.02,
+    unit: "second",
+    unit_size: 1,
+    credits: 200,
+    credits_per_hook: 50,
+    badge: "Fast",
+    description: "Standard AI presenter.",
+    sort_order: 10,
+  },
+  {
+    // Confirmed $0.0562/s.
+    slug: "kling-avatar-v2-standard",
+    name: "Kling AI Avatar v2 Standard",
+    provider: "fal",
+    endpoint_id: "fal-ai/kling-video/ai-avatar/v2/standard",
+    type: "avatar",
+    tier: "hd",
+    cost_usd_per_unit: 0.0562,
+    unit: "second",
+    unit_size: 1,
+    credits: 400,
+    credits_per_hook: 50,
+    badge: "HD",
+    description: "Sharper, more realistic AI presenter.",
+    sort_order: 20,
+  },
+  {
+    // Confirmed $0.115/s.
+    slug: "kling-avatar-v2-pro",
+    name: "Kling AI Avatar v2 Pro",
+    provider: "fal",
+    endpoint_id: "fal-ai/kling-video/ai-avatar/v2/pro",
+    type: "avatar",
+    tier: "premium",
+    cost_usd_per_unit: 0.115,
+    unit: "second",
+    unit_size: 1,
+    credits: 1000,
+    credits_per_hook: 50,
+    badge: "Premium",
+    description: "Our most lifelike AI presenter.",
+    sort_order: 30,
+  },
+  {
+    // Confirmed $0.16/s (an older fal docs page still says $0.14). Not used by any tier
+    // yet, so it stays switched off.
+    slug: "omnihuman-1.5",
+    name: "OmniHuman 1.5",
+    provider: "fal",
+    endpoint_id: "fal-ai/bytedance/omnihuman/v1.5",
+    type: "avatar",
+    tier: "premium",
+    cost_usd_per_unit: 0.16,
+    unit: "second",
+    unit_size: 1,
+    credits: 1000,
+    credits_per_hook: 50,
+    badge: "Premium",
+    description: "Expressive full-body AI presenter.",
+    enabled: false,
+    sort_order: 35,
+  },
+
+  // ---------- lip-sync (same ad, another language) ----------
+  {
+    // Confirmed $0.014 per input-video second, rounded up to 5 s. Input clips 2–10 s only,
+    // so a 20 s ad is lip-synced in parts.
+    slug: "kling-lipsync",
+    name: "Kling LipSync",
+    provider: "fal",
+    endpoint_id: "fal-ai/kling-video/lipsync/audio-to-video",
+    type: "lipsync",
+    tier: null,
+    cost_usd_per_unit: 0.014,
+    unit: "second",
+    unit_size: 1,
+    credits: 50,
+    credits_per_hook: null,
+    badge: null,
+    description: "Re-voices an ad in another language, lip-synced.",
+    sort_order: 40,
+  },
+
+  // ---------- voice ----------
+  {
+    // Confirmed $0.06 per 1,000 characters (max 5,000 characters per request).
+    slug: "minimax-speech-2.8-turbo",
+    name: "MiniMax Speech 2.8 Turbo",
+    provider: "fal",
+    endpoint_id: "fal-ai/minimax/speech-2.8-turbo",
+    type: "voice",
+    tier: null,
+    cost_usd_per_unit: 0.06,
+    unit: "character",
+    unit_size: 1000,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Natural AI voice-over.",
+    sort_order: 50,
+  },
+
+  // ---------- B-roll video ----------
+  {
+    // Confirmed $0.2419/s at 720p (no "fal-ai/" prefix in this id). 480p exists but its
+    // price isn't listed (CHECK). Clips 4–15 s. Too expensive for our prices, so no preset
+    // uses it any more (2026-12-17).
+    slug: "seedance-2.0-fast",
+    name: "Seedance 2.0 Fast",
+    provider: "fal",
+    endpoint_id: "bytedance/seedance-2.0/fast/image-to-video",
+    type: "video",
+    tier: null,
+    cost_usd_per_unit: 0.2419,
+    unit: "second",
+    unit_size: 1,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Product B-roll clips.",
+    sort_order: 60,
+  },
+  {
+    // Confirmed $0.084/s with audio off. B-roll of Standard and HD ads (chosen 2026-12-17
+    // instead of Seedance 2.0 Fast, which made Standard ads lose money).
+    slug: "kling-3.0-standard",
+    name: "Kling 3.0 Standard",
+    provider: "fal",
+    endpoint_id: "fal-ai/kling-video/v3/standard/image-to-video",
+    type: "video",
+    tier: null,
+    cost_usd_per_unit: 0.084,
+    unit: "second",
+    unit_size: 1,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Product B-roll clips.",
+    sort_order: 65,
+  },
+  {
+    // Confirmed $0.112/s with audio off ($0.168 with audio). Clips 3–15 s.
+    slug: "kling-3.0-pro",
+    name: "Kling 3.0 Pro",
+    provider: "fal",
+    endpoint_id: "fal-ai/kling-video/v3/pro/image-to-video",
+    type: "video",
+    tier: "premium",
+    cost_usd_per_unit: 0.112,
+    unit: "second",
+    unit_size: 1,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Cinematic product B-roll clips.",
+    sort_order: 70,
+  },
+  {
+    // Prodia's documented Wan 2.2 Lightning job types (…lightning.img2vid.v0 / txt2vid.v0)
+    // have NO published price (CHECK with ?price=true). This Tenstorrent-hosted variant of
+    // the same model has a published flat price of $0.084 per video.
+    slug: "wan-2.2-lightning",
+    name: "Wan 2.2 Lightning (draft)",
+    provider: "prodia",
+    endpoint_id: "inference.tenstorrent.wan2-2-lightning.img2vid.v1",
+    type: "video",
+    tier: null,
+    cost_usd_per_unit: 0.084,
+    unit: "request",
+    unit_size: 1,
+    credits: 0,
+    credits_per_hook: null,
+    badge: "Draft",
+    description: "Fast, cheap draft preview of a clip.",
+    sort_order: 80,
+  },
+
+  // ---------- images ----------
+  {
+    // Confirmed $0.04 per image (edit = starts from the product photo).
+    slug: "seedream-4.5-edit",
+    name: "Seedream 4.5",
+    provider: "fal",
+    endpoint_id: "fal-ai/bytedance/seedream/v4.5/edit",
+    type: "image",
+    tier: null,
+    cost_usd_per_unit: 0.04,
+    unit: "image",
+    unit_size: 1,
+    credits: 40,
+    credits_per_hook: null,
+    badge: null,
+    description: "Studio and lifestyle product photos from your photo.",
+    sort_order: 90,
+  },
+  {
+    // Confirmed $0.04 per image (FLUX family).
+    slug: "flux-kontext-pro",
+    name: "FLUX.1 Kontext [pro]",
+    provider: "fal",
+    endpoint_id: "fal-ai/flux-pro/kontext",
+    type: "image",
+    tier: null,
+    cost_usd_per_unit: 0.04,
+    unit: "image",
+    unit_size: 1,
+    credits: 40,
+    credits_per_hook: null,
+    badge: null,
+    description: "Precise product photo edits.",
+    sort_order: 95,
+  },
+
+  // ---------- text (scripts and hooks) ----------
+  {
+    // Model id confirmed. OpenRouter lists several provider prices ($0.05–0.18 input,
+    // $0.20–0.72 output per million tokens). Stored: $0.40 per million OUTPUT tokens, the
+    // usual Google price (CHECK). Input tokens cost less.
+    slug: "gemini-2.5-flash-lite",
+    name: "Gemini 2.5 Flash-Lite",
+    provider: "openrouter",
+    endpoint_id: "google/gemini-2.5-flash-lite",
+    type: "text",
+    tier: null,
+    cost_usd_per_unit: 0.4,
+    unit: "token",
+    unit_size: 1_000_000,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Writes scripts and hooks.",
+    sort_order: 100,
+  },
+];
+
+// Which models each ad tier uses (CLAUDE.md §4). Change a slug here and run the script again.
+const presets: {
+  tier: Tier;
+  avatar: string;
+  voice: string;
+  broll: string;
+  brollClips: number;
+  brollClipSeconds: number;
+}[] = [
+  {
+    tier: "standard",
+    avatar: "flashtalk",
+    voice: "minimax-speech-2.8-turbo",
+    broll: "kling-3.0-standard",
+    brollClips: 2,
+    brollClipSeconds: 5,
+  },
+  {
+    tier: "hd",
+    avatar: "kling-avatar-v2-standard",
+    voice: "minimax-speech-2.8-turbo",
+    broll: "kling-3.0-standard",
+    brollClips: 2,
+    brollClipSeconds: 5,
+  },
+  {
+    tier: "premium",
+    avatar: "kling-avatar-v2-pro",
+    voice: "minimax-speech-2.8-turbo",
+    broll: "kling-3.0-pro",
+    brollClips: 2,
+    brollClipSeconds: 5,
+  },
+];
+
+const supabase = createClient<Database>(
+  publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+  serverEnv.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false } },
+);
+
+const saved = await supabase
+  .from("models")
+  .upsert(
+    models.map((model) => ({ enabled: true, ...model })),
+    { onConflict: "slug" },
+  )
+  .select("id, slug");
+if (saved.error) throw new Error(`Saving models failed: ${saved.error.message}`);
+
+const idOf = new Map(saved.data.map((model) => [model.slug, model.id]));
+const id = (slug: string) => {
+  const value = idOf.get(slug);
+  if (!value) throw new Error(`Preset uses an unknown model: ${slug}`);
+  return value;
+};
+
+const savedPresets = await supabase.from("ad_tier_presets").upsert(
+  presets.map((preset) => ({
+    tier: preset.tier,
+    avatar_model_id: id(preset.avatar),
+    voice_model_id: id(preset.voice),
+    broll_model_id: id(preset.broll),
+    broll_clips: preset.brollClips,
+    broll_clip_seconds: preset.brollClipSeconds,
+  })),
+  { onConflict: "tier" },
+);
+if (savedPresets.error) throw new Error(`Saving presets failed: ${savedPresets.error.message}`);
+
+console.log(`Saved ${saved.data.length} models:`);
+for (const model of models) {
+  console.log(
+    `  ${model.type.padEnd(8)} ${model.slug.padEnd(26)} ${String(model.credits).padStart(5)} credits` +
+      `${model.enabled === false ? "  (off)" : ""}`,
+  );
+}
+console.log("Tier presets:");
+for (const preset of presets) {
+  console.log(
+    `  ${preset.tier.padEnd(9)} ${preset.avatar} + ${preset.voice} + ${preset.brollClips}× ${preset.broll}`,
+  );
+}

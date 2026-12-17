@@ -28,6 +28,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                   | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
 | App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                 | Done — sections show real data or empty states; ad studio, editors and payments come later |
 | Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts` | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
+| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)            | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)        |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                                 | Not started                                                                                |
 | Webhooks + Cloudflare R2 storage                                                                             | Not started                                                                                |
 | Render worker (`/worker`, FFmpeg)                                                                            | Not started (folder only)                                                                  |
@@ -89,12 +90,13 @@ I am rich/
 │   └── blog.ts              # Blog post list (title, date, description, tags)
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
-│   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
+│   ├── check-env.ts         # npm run env:check: lists missing/invalid env variables
+│   └── seed-models.ts       # npm run db:seed-models: AI model catalog + ad tier presets → database
 ├── supabase/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
-│   └── tests/               # credits.test.sql: checks for the credit functions (npm run db:test, rolls back)
+│   └── tests/               # credits.test.sql + catalog.test.sql (npm run db:test, always rolled back)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
 │   ├── demo/serum.svg       # Product picture used in the fake demo
@@ -156,7 +158,8 @@ I am rich/
     │   └── providers/       # fal.ts, prodia.ts, openrouter.ts — stubs (server-only)
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
     │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists),
-    │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests
+    │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests,
+    │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
@@ -180,20 +183,21 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 **Other useful commands:**
 
-| Command                    | What it does                                                   |
-| -------------------------- | -------------------------------------------------------------- |
-| `npm run build`            | Makes a production build (catches errors before deploying)     |
-| `npm run start`            | Runs the production build locally (after `npm run build`)      |
-| `npm run lint`             | Checks code for common mistakes (ESLint)                       |
-| `npm run typecheck`        | Checks TypeScript types                                        |
-| `npm run format`           | Auto-formats all files with Prettier                           |
-| `npm run format:check`     | Checks formatting without changing files                       |
-| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports               |
-| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems   |
-| `npm run db:push`          | Applies new database migrations to the linked Supabase project |
-| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database |
-| `npm test`                 | Runs the unit tests (Vitest)                                   |
-| `npm run db:test`          | Runs the SQL credit tests on the linked database (rolls back)  |
+| Command                    | What it does                                                              |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `npm run build`            | Makes a production build (catches errors before deploying)                |
+| `npm run start`            | Runs the production build locally (after `npm run build`)                 |
+| `npm run lint`             | Checks code for common mistakes (ESLint)                                  |
+| `npm run typecheck`        | Checks TypeScript types                                                   |
+| `npm run format`           | Auto-formats all files with Prettier                                      |
+| `npm run format:check`     | Checks formatting without changing files                                  |
+| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports                          |
+| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems              |
+| `npm run db:push`          | Applies new database migrations to the linked Supabase project            |
+| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database            |
+| `npm test`                 | Runs the unit tests (Vitest)                                              |
+| `npm run db:test`          | Runs the SQL tests (credits, catalog) on the linked database (rolls back) |
+| `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat)               |
 
 ### Database setup (Supabase CLI) — step by step
 
@@ -230,6 +234,10 @@ The database is built from the SQL files in `supabase/migrations/` (run oldest f
    npm run typecheck
    ```
    Use the npm script, not `npx supabase gen types … > file` typed straight into Windows PowerShell 5 — PowerShell's `>` saves the file as UTF-16 and TypeScript can't read it.
+9. Fill the AI model catalog and the ad tier presets (safe to run again any time — it updates rows by name):
+   ```bash
+   npm run db:seed-models
+   ```
 
 **Check it worked:** Supabase dashboard → **Table Editor** shows 20 tables (+ the view `workspace_credit_balance`), each with a "RLS enabled" badge; **Database → Policies** lists the rules; **Advisors → Security Advisor** should show no errors.
 
@@ -402,7 +410,51 @@ Credits are like a prepaid wallet. Every change is one row in `credit_ledger` (a
 - **Errors** are short codes (INSUFFICIENT_CREDITS, TRIAL_STANDARD_ONLY, NO_RESERVATION, …) with a sentence for people; in TypeScript they arrive as a `CreditError` with `.code` and `.message`.
 - **Security:** only the service role may call these functions; signed-in users and visitors get "permission denied" (tested).
 - **Price of an order — `estimateCredits(adConfig)`:** reads prices from the `models` table (never hard-coded) and adds up: ads (variations × tier price) + extra hooks (variations × hooks × hook price) + other languages (every finished video × extra languages × language price). Example: 2 HD ads with 2 extra hooks in English + Hindi = 2×400 + 4×50 + 6×50 = **1,300 credits**. Limits per order: 5 variations, 5 extra hooks each, 4 languages. The maths lives in `src/lib/credit-estimate.ts` (works in the browser too).
-- **Models table:** now holds the 4 models the prices come from (FlashTalk = Standard, Kling Avatar v2 Standard = HD, Kling Avatar v2 Pro = Premium, Kling LipSync = other languages), with a new `credits_per_hook` column. Their credits match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
+- **Prices come from the tier presets** (see "AI model catalog" below): a tier costs what its preset's presenter model costs (`credits`, `credits_per_hook`); other languages cost the lip-sync model's `credits`. These match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
+
+### AI model catalog and ad tier presets
+
+`scripts/seed-models.ts` (`npm run db:seed-models`) writes every AI model we resell into the `models` table: provider id, **our cost per unit in USD** (`cost_usd_per_unit` per `unit_size` `unit`s) and **our credit price** (`credits`). Run it again after editing it — rows are matched by `slug` and updated, never duplicated. Code reads the catalog through `src/server/models.ts`: `getEnabledModels(type)` (switched-on models of one type, in order; our costs are left out so the result is safe for the browser) and `getTierPreset(tier)`.
+
+**What `credits` means per type:** avatar = one whole ad in that tier (presenter + voice + B-roll + script + render) and `credits_per_hook` = one extra hook; lipsync = one video in one extra language; image = one set of 4 images; voice / video / text = 0 (parts of an ad, included in its price — their cost is still stored so we can see our margin).
+
+**Ad tier presets** (`ad_tier_presets` table, one row per tier; change them in the script's `presets` list and re-run):
+
+| Tier     | Presenter (price)                 | Voice                    | B-roll                     |
+| -------- | --------------------------------- | ------------------------ | -------------------------- |
+| Standard | FlashTalk (200 credits)           | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Standard |
+| HD       | Kling AI Avatar v2 Standard (400) | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Standard |
+| Premium  | Kling AI Avatar v2 Pro (1,000)    | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Pro      |
+
+The database refuses a preset with the wrong kind of model (e.g. a voice model as presenter), won't delete a model a preset uses, and `getTierPreset` refuses a preset whose model is switched off.
+
+**The catalog — checked on the providers' pages on 2026-12-17:**
+
+| Model (slug)                       | Provider id                                         | Our cost                                 | Credits         | Status                                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------- | ---------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FlashTalk (`flashtalk`)            | `fal-ai/flashtalk`                                  | $0.02 / s                                | 200, hook 50    | ✅ confirmed — ⚠ **deprecated on fal**                                                                                                            |
+| Kling AI Avatar v2 Standard        | `fal-ai/kling-video/ai-avatar/v2/standard`          | $0.0562 / s                              | 400, hook 50    | ✅ confirmed                                                                                                                                      |
+| Kling AI Avatar v2 Pro             | `fal-ai/kling-video/ai-avatar/v2/pro`               | $0.115 / s                               | 1000, hook 50   | ✅ confirmed                                                                                                                                      |
+| OmniHuman 1.5 (switched off)       | `fal-ai/bytedance/omnihuman/v1.5`                   | $0.16 / s                                | 1000, hook 50   | ✅ confirmed (an old fal docs page still says $0.14)                                                                                              |
+| Kling LipSync                      | `fal-ai/kling-video/lipsync/audio-to-video`         | $0.014 / input second, rounded up to 5 s | 50              | ✅ confirmed (2–10 s clips only)                                                                                                                  |
+| MiniMax Speech 2.8 Turbo           | `fal-ai/minimax/speech-2.8-turbo`                   | $0.06 / 1,000 characters                 | 0 (included)    | ✅ confirmed                                                                                                                                      |
+| Seedance 2.0 Fast                  | `bytedance/seedance-2.0/fast/image-to-video`        | $0.2419 / s (720p)                       | 0 (included)    | ✅ confirmed (no `fal-ai/` prefix) — not used by a preset (too expensive); 480p price not listed                                                  |
+| Kling 3.0 Standard                 | `fal-ai/kling-video/v3/standard/image-to-video`     | $0.084 / s (audio off)                   | 0 (included)    | ✅ confirmed — B-roll of Standard + HD (replaced Seedance)                                                                                        |
+| Kling 3.0 Pro                      | `fal-ai/kling-video/v3/pro/image-to-video`          | $0.112 / s (audio off)                   | 0 (included)    | ✅ confirmed                                                                                                                                      |
+| Wan 2.2 Lightning, draft (Prodia)  | `inference.tenstorrent.wan2-2-lightning.img2vid.v1` | $0.084 per video (flat)                  | 0 (included)    | ⚠ **check manually**: Prodia's main job type `inference.wan2-2.lightning.img2vid.v0` has no published price — ask with `?price=true` and pick one |
+| Seedream 4.5 (edit)                | `fal-ai/bytedance/seedream/v4.5/edit`               | $0.04 / image                            | 40 per set of 4 | ✅ confirmed                                                                                                                                      |
+| FLUX.1 Kontext [pro]               | `fal-ai/flux-pro/kontext`                           | $0.04 / image                            | 40 per set of 4 | ✅ confirmed (FLUX family; `fal-ai/flux-2-pro/edit` at $0.03 / MP is an alternative)                                                              |
+| Gemini 2.5 Flash-Lite (OpenRouter) | `google/gemini-2.5-flash-lite`                      | stored $0.40 / million output tokens     | 0 (included)    | ⚠ **check manually**: id confirmed, but OpenRouter shows several provider prices ($0.20–0.72 / M output)                                          |
+
+**What an ad really costs us** (20 s presenter, ~350-character voice-over, 2 × 5 s B-roll; at ~₹88 per $; script cost is tiny). A credit earns us ₹1.00 (Starter), ₹0.91 (Growth) or ₹0.83 (Agency). The presets first used Seedance 2.0 Fast as CLAUDE.md said; on 2026-12-17 Standard and HD were switched to Kling 3.0 Standard (last column = today):
+
+| Tier (credits)  | Our cost with Seedance B-roll | Revenue per ad | Result                | Today: Kling 3.0 Standard B-roll |
+| --------------- | ----------------------------- | -------------- | --------------------- | -------------------------------- |
+| Standard (200)  | ~$2.84 ≈ ₹250                 | ₹167–200       | **loss of ₹50–83/ad** | ~$1.26 ≈ ₹111 → profit ₹56–89    |
+| HD (400)        | ~$3.56 ≈ ₹314                 | ₹333–400       | thin: ₹19–86 profit   | ~$1.99 ≈ ₹175 → profit ₹158–225  |
+| Premium (1,000) | ~$3.44 ≈ ₹303                 | ₹833–1,000     | healthy               | —                                |
+
+Seedance 2.0 Fast ($0.2419/s) was the problem: two 5-second clips cost ~₹213, more than CLAUDE.md's whole ~₹60 budget for a Standard ad, and a free trial (3 Standard ads) would have cost ~₹750 (now ~₹330). Our real costs are still higher than CLAUDE.md's first estimates (~₹111 vs ~₹60 for Standard): keep an eye on margins, especially at Agency prices.
 
 ### Database (Supabase) — tables and security
 
@@ -712,6 +764,13 @@ npm run format:check
 4. Supabase → Database → Functions: `get_balance`, `has_trial_only`, `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`.
 5. Optional, by hand in SQL Editor (use your workspace id from `workspaces`): `select * from grant_credits('<workspace-id>', 100, 'grant', 'Test bonus');` → returns the new balance, and the credits pill in `/app` counts up live. Remove it again with `-100` and a note.
 
+**AI model catalog**
+
+1. `npm run db:seed-models` → "Saved 13 models" and the 3 tier presets. Run it again → same counts (nothing duplicated).
+2. Supabase → Table Editor → `models`: 13 rows (OmniHuman has `enabled` = false). `ad_tier_presets`: 3 rows (standard, hd, premium).
+3. `npm test` → 32 tests pass (includes `getEnabledModels` / `getTierPreset`). `npm run db:test` → `all_credit_tests_passed: 45` and `all_catalog_tests_passed: 10`.
+4. Try the safety rule: in SQL Editor run `update ad_tier_presets set broll_model_id = avatar_model_id where tier = 'hd';` → error "The B-roll of the hd preset must be a video model." (nothing changes).
+
 **Database (after the "Database setup" steps in section 4)**
 
 1. Supabase dashboard → **Table Editor**: 20 tables, each marked "RLS enabled".
@@ -745,8 +804,11 @@ npm run format:check
 - **Change credits only through `src/server/credits.ts`** (the Postgres functions), never with a direct `insert into credit_ledger`: the functions lock the workspace, check the balance and trial rules, and make retries safe. Only exception: the free trial, written by `complete_onboarding`.
 - **FlashTalk (our Standard presenter) is deprecated on fal** ("This endpoint is deprecated … no longer supported", checked 2026-12-17). It still has a price ($0.02/s), but choose a replacement Standard model before building ad generation: change the `flashtalk` row in a new migration (endpoint, cost) and keep its credits at 200.
 - **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad must be lip-synced in 2–3 parts: about $0.28 (~₹24) plus the new voice, instead of ~₹10. 50 credits per language still leaves a margin, but recheck when the paid plans' price per credit is final.
+- **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
+- **Changing a model or preset:** edit `scripts/seed-models.ts` and run `npm run db:seed-models` (not the Supabase dashboard), so the script stays the record of what's in the database. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
+- **Supabase typed queries need ONE string literal.** `.select("a, " + "b")` or a template string loses the types ("GenericStringError"); write the whole select as one literal (see `getTierPresets`).
 - **Writing a credit test?** Add checks to `supabase/tests/credits.test.sql` (keep the `begin … rollback`), and run it locally first if you can; `npm run db:test` runs it on the linked project.
-- **Plans exist twice on purpose:** `config/pricing.ts` is the source of truth for the website; the `plans` table copies it for billing (same ids `starter` / `growth` / `agency`). Change both together. The `plans`, `presenters` and `voices` tables start empty — they get filled in later prompts. `models` has its first 4 rows (Prompt 16).
+- **Plans exist twice on purpose:** `config/pricing.ts` is the source of truth for the website; the `plans` table copies it for billing (same ids `starter` / `growth` / `agency`). Change both together. The `plans`, `presenters` and `voices` tables start empty — they get filled in later prompts. `models` and `ad_tier_presets` are filled by `npm run db:seed-models` (Prompt 17).
 - **Route groups:** folders in brackets like `(marketing)` organise files but do not appear in the URL.
 - **Folders with only a README are not pages.** A URL only exists once a folder has a `page.tsx`.
 - **shadcn components and `cn`:** new shadcn versions import `cn` from a package called `cn`, and the toast adds `next-themes`. We use our own `cn` in `src/lib/utils.ts` (clsx + tailwind-merge) and no theme switcher. Always add components with `npm run ui:add -- <name>`, which fixes the import for you.
@@ -790,6 +852,22 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 17 — 2026-12-17 — AI model catalog, ad tier presets, model helpers
+
+- **Request:** `scripts/seed-models.ts` inserting the CLAUDE.md model catalog (avatars, lip-sync, voice, B-roll, images, text) with USD cost per unit and credit price, after checking fal.ai / Prodia docs (report confirmed vs to-check ids); ad tier presets (standard / hd / premium → avatar, voice, B-roll model); `src/server/models.ts` with `getEnabledModels(type)` and `getTierPreset(tier)`.
+- **Done:**
+  - Checked every id and price on the fal.ai, Prodia and OpenRouter pages: 11 confirmed; Prodia's Wan 2.2 Lightning price and the OpenRouter text price must be checked by hand; FlashTalk is deprecated; Seedance 2.0 Fast is far more expensive than CLAUDE.md assumed (see "AI model catalog").
+  - Migration `20261217160000_ad_tier_presets.sql` (pushed): `ad_tier_presets` table (presenter, voice, B-roll model + clip count / length), checks the model types, blocks type changes / deletes of models in use; signed-in users read, only the service role writes.
+  - `scripts/seed-models.ts` + `npm run db:seed-models`: 13 models (1 switched off) and 3 presets, safe to re-run (ran twice on the project).
+  - `src/server/models.ts`: `getEnabledModels(type)`, `getTierPresets()`, `getTierPreset(tier)` (refuses switched-off models; never returns our costs).
+  - `estimateCredits` now prices each tier from its preset's presenter model (`pricesFromCatalog`, replaces `pricesFromModels`), so the price always matches the model that makes the ad.
+  - Tests: `supabase/tests/catalog.test.sql` (10 checks; `npm run db:test` now runs both SQL files), `src/server/models.test.ts`, updated credit tests — 32 unit tests.
+- **Verified:** SQL tests on PGlite and on the real project (45 + 10); seed run twice → 13 models, 3 presets; the presets query run live returns all three tiers without the cost column; format, lint, typecheck, build pass.
+- **Files:** new `scripts/seed-models.ts`, `supabase/migrations/20261217160000_ad_tier_presets.sql`, `supabase/tests/catalog.test.sql`, `src/server/models.ts`, `src/server/models.test.ts`; changed `src/lib/credit-estimate.ts` (+ test), `src/server/credits.ts` (+ test), `src/lib/supabase/types.ts` (regenerated), `package.json` (`db:seed-models`, `db:test`), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Follow-up (your decision):** Standard and HD B-roll switched from Seedance 2.0 Fast to Kling 3.0 Standard (2 × 5 s ≈ ₹74 instead of ₹213) and re-seeded; CLAUDE.md §4 updated.
+- **Commands:** none for you (already pushed and seeded). On a new database: `npm run db:push`, `npm run db:types`, `npm run db:seed-models`.
+- **Env variables:** none.
 
 ### Prompt 16 — 2026-12-17 — Credit system (Postgres functions, TypeScript wrappers, price estimate, tests)
 

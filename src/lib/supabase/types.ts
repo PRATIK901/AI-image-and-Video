@@ -93,6 +93,62 @@ export type Database = {
           },
         ]
       }
+      ad_tier_presets: {
+        Row: {
+          avatar_model_id: string
+          broll_clip_seconds: number
+          broll_clips: number
+          broll_model_id: string
+          created_at: string
+          tier: Database["public"]["Enums"]["ad_tier"]
+          updated_at: string
+          voice_model_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_model_id: string
+          broll_clip_seconds?: number
+          broll_clips?: number
+          broll_model_id: string
+          created_at?: string
+          tier: Database["public"]["Enums"]["ad_tier"]
+          updated_at?: string
+          voice_model_id: string
+        }
+        Update: {
+          avatar_model_id?: string
+          broll_clip_seconds?: number
+          broll_clips?: number
+          broll_model_id?: string
+          created_at?: string
+          tier?: Database["public"]["Enums"]["ad_tier"]
+          updated_at?: string
+          voice_model_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_tier_presets_avatar_model_id_fkey"
+            columns: ["avatar_model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_tier_presets_broll_model_id_fkey"
+            columns: ["broll_model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_tier_presets_voice_model_id_fkey"
+            columns: ["voice_model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_variants: {
         Row: {
           ai_label_embedded: boolean

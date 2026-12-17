@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { creditCosts } from "@config/pricing";
 import {
   calculateCredits,
-  pricesFromModels,
+  pricesFromCatalog,
   type CreditPrices,
   type PricedModel,
+  type PricedPreset,
 } from "@/lib/credit-estimate";
 
 // Same prices as the seeded models table (and config/pricing.ts).
@@ -14,22 +15,20 @@ const prices: CreditPrices = {
   language: 50,
 };
 
-const model = (overrides: Partial<PricedModel>): PricedModel => ({
-  type: "avatar",
-  tier: "standard",
-  credits: 200,
+const avatar = (slug: string, credits: number): PricedPreset["avatar"] => ({
+  slug,
+  credits,
   credits_per_hook: 50,
-  sort_order: 0,
   enabled: true,
-  ...overrides,
 });
 
-const seededModels: PricedModel[] = [
-  model({ tier: "standard", credits: 200, sort_order: 10 }),
-  model({ tier: "hd", credits: 400, sort_order: 20 }),
-  model({ tier: "premium", credits: 1000, sort_order: 30 }),
-  model({ type: "lipsync", tier: null, credits: 50, credits_per_hook: null, sort_order: 40 }),
+// Same as the seeded catalog (scripts/seed-models.ts).
+const presets: PricedPreset[] = [
+  { tier: "standard", avatar: avatar("flashtalk", 200) },
+  { tier: "hd", avatar: avatar("kling-avatar-v2-standard", 400) },
+  { tier: "premium", avatar: avatar("kling-avatar-v2-pro", 1000) },
 ];
+const lipsync: PricedModel = { type: "lipsync", credits: 50, sort_order: 40, enabled: true };
 
 describe("calculateCredits", () => {
   it("one Standard ad in one language costs one Standard ad", () => {
@@ -141,13 +140,13 @@ describe("calculateCredits", () => {
   });
 });
 
-describe("pricesFromModels", () => {
-  it("reads ad, hook and language prices from the models", () => {
-    expect(pricesFromModels(seededModels)).toEqual(prices);
+describe("pricesFromCatalog", () => {
+  it("prices each tier from its preset's presenter model", () => {
+    expect(pricesFromCatalog(presets, [lipsync])).toEqual(prices);
   });
 
   it("matches the prices on the website (config/pricing.ts)", () => {
-    const fromDb = pricesFromModels(seededModels);
+    const fromDb = pricesFromCatalog(presets, [lipsync]);
     expect(fromDb.ad).toEqual({
       standard: creditCosts.standardAd.credits,
       hd: creditCosts.hdAd.credits,
@@ -157,22 +156,37 @@ describe("pricesFromModels", () => {
     expect(fromDb.language).toBe(creditCosts.translateAd.credits);
   });
 
-  it("ignores disabled models and prefers the lowest sort order", () => {
-    const models = [
-      ...seededModels,
-      model({ tier: "standard", credits: 999, sort_order: 1, enabled: false }),
-      model({ tier: "standard", credits: 180, sort_order: 5 }),
-    ];
-    expect(pricesFromModels(models).ad.standard).toBe(180);
+  it("follows the preset when a tier switches presenter", () => {
+    const swapped = presets.map((preset) =>
+      preset.tier === "premium" ? { ...preset, avatar: avatar("omnihuman-1.5", 1200) } : preset,
+    );
+    expect(pricesFromCatalog(swapped, [lipsync]).ad.premium).toBe(1200);
   });
 
-  it("fails clearly when a tier has no presenter model", () => {
-    const models = seededModels.filter((m) => m.tier !== "hd");
-    expect(() => pricesFromModels(models)).toThrow(/hd tier/);
+  it("uses the first enabled lip-sync model", () => {
+    const models: PricedModel[] = [
+      { ...lipsync, credits: 99, sort_order: 1, enabled: false },
+      { ...lipsync, credits: 45, sort_order: 30 },
+      lipsync,
+    ];
+    expect(pricesFromCatalog(presets, models).language).toBe(45);
+  });
+
+  it("fails clearly when a tier has no preset", () => {
+    const missing = presets.filter((preset) => preset.tier !== "hd");
+    expect(() => pricesFromCatalog(missing, [lipsync])).toThrow(/hd tier/);
+  });
+
+  it("fails clearly when a preset's presenter is switched off", () => {
+    const off = presets.map((preset) =>
+      preset.tier === "standard"
+        ? { ...preset, avatar: { ...preset.avatar, enabled: false } }
+        : preset,
+    );
+    expect(() => pricesFromCatalog(off, [lipsync])).toThrow(/flashtalk\) is switched off/);
   });
 
   it("fails clearly without a lip-sync model", () => {
-    const models = seededModels.filter((m) => m.type !== "lipsync");
-    expect(() => pricesFromModels(models)).toThrow(/lip-sync/);
+    expect(() => pricesFromCatalog(presets, [])).toThrow(/lip-sync/);
   });
 });
