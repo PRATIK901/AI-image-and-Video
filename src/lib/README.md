@@ -31,5 +31,7 @@ imports one by mistake, the build fails on purpose, so secrets can never reach t
 
 Business logic (credits, jobs, billing) goes in `src/server`, which uses these clients.
 
+- `use-job-status.ts` — `useJobStatus(jobId)`: live status of one AI job in the browser
+  (Supabase Realtime, members of the workspace only).
 - `credit-estimate.ts` — credit price of an ad order (pure maths, also usable in the browser);
   `src/server/credits.ts` → `estimateCredits()` feeds it the prices from the `models` table.

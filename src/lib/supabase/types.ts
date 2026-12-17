@@ -1400,6 +1400,20 @@ export type Database = {
         }
         Returns: string
       }
+      finish_job: {
+        Args: {
+          p_cost_usd?: number
+          p_error?: string
+          p_job_id: string
+          p_output?: Json
+          p_succeeded: boolean
+        }
+        Returns: {
+          changed: boolean
+          credits: number
+          status: Database["public"]["Enums"]["job_status"]
+        }[]
+      }
       get_balance: { Args: { p_workspace_id: string }; Returns: number }
       grant_credits: {
         Args: {
@@ -1439,6 +1453,12 @@ export type Database = {
           balance: number
           ledger_id: string
           watermark: boolean
+        }[]
+      }
+      start_job: {
+        Args: { p_job_id: string; p_provider_request_id: string }
+        Returns: {
+          status: Database["public"]["Enums"]["job_status"]
         }[]
       }
     }

@@ -16,3 +16,8 @@ Never import anything from here into a client component (`"use client"`).
   `CreditError`. Wraps the Postgres credit functions (service role). Tests: `credits.test.ts`.
 - `models.ts` — the AI model catalog: `getEnabledModels(type)`, `getTierPresets()`,
   `getTierPreset(tier)` (presenter / voice / B-roll models of a tier). Never returns our costs.
+- `jobs.ts` — the job system: `createJob()` (moderation → reserve credits → submit with a signed
+  webhook URL; refund at once if the provider refuses), `handleFalWebhook`, `syncJob`,
+  `syncStuckJobs` (cron). Jobs end only through the Postgres function `finish_job` (exactly once).
+  Tests: `jobs.test.ts`.
+- `moderation.ts` — content check before a job starts. A stub that allows everything for now.

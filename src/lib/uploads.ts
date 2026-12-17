@@ -7,7 +7,8 @@ import { z } from "zod";
 // Bucket layout:
 //   workspaces/{workspaceId}/products/…            product photos (browser uploads)
 //   workspaces/{workspaceId}/logos/…               brand logos (browser uploads)
-//   workspaces/{workspaceId}/renders/{variantId}/… finished ads and their parts (server)
+//   workspaces/{workspaceId}/renders/{variantId}/… finished ads (render worker)
+//   workspaces/{workspaceId}/jobs/{jobId}/…        AI outputs copied from providers (server)
 //   presenters/…                                   AI presenter faces and previews (admin)
 //   voices/samples/…                               voice preview clips (admin)
 
@@ -109,6 +110,8 @@ export function isUploadKeyOf(key: string, workspaceId: string, kind: UploadKind
 export const storageKeys = {
   render: (workspaceId: string, variantId: string, fileName: string) =>
     `workspaces/${workspaceId}/renders/${variantId}/${fileName}`,
+  jobOutput: (workspaceId: string, jobId: string, fileName: string) =>
+    `workspaces/${workspaceId}/jobs/${jobId}/${fileName}`,
   presenter: (fileName: string) => `presenters/${fileName}`,
   voiceSample: (fileName: string) => `voices/samples/${fileName}`,
 };

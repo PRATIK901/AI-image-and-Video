@@ -32,7 +32,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                        | Done — unit-tested; live test waits for your API keys                                      |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                                      | Not started                                                                                |
 | File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit) | Done — tested; real uploads wait for your R2 bucket                                        |
-| Webhooks (fal → jobs → R2)                                                                                        | Not started                                                                                |
+| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)         | Done — tested live; real AI jobs wait for API keys + R2                                    |
 | Render worker (`/worker`, FFmpeg)                                                                                 | Not started (folder only)                                                                  |
 | Billing layer (provider-agnostic)                                                                                 | Not started                                                                                |
 | Deployment (Vercel + Railway)                                                                                     | Not started                                                                                |
@@ -101,7 +101,8 @@ I am rich/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
-│   └── tests/               # credits.test.sql + catalog.test.sql (npm run db:test, always rolled back)
+│   └── tests/               # credits / catalog / jobs .test.sql (npm run db:test, always rolled back)
+├── vercel.json              # Vercel settings: the 5-minute job sync cron (needs the Pro plan)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
 │   ├── demo/serum.svg       # Product picture used in the fake demo
@@ -119,7 +120,8 @@ I am rich/
     │   │                    #   app/actions.ts (switch workspace), create/, ads/, products/, presenters/, brand-kit/,
     │   │                    #   images/, templates/, billing/, settings/
     │   ├── admin/           # Admin panel at /admin
-    │   ├── api/             # Server endpoints: uploads/ (signed upload links, + test); later generate, webhooks
+    │   ├── api/             # Server endpoints: uploads/ (signed upload links), webhooks/fal + webhooks/prodia
+    │   │                    #   (job results), cron/sync-jobs (stuck jobs); + tests
     │   ├── design/          # Hidden /design page showing the whole design system
     │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion, default SEO)
     │   ├── sitemap.ts       # /sitemap.xml        robots.ts → /robots.txt
@@ -145,6 +147,7 @@ I am rich/
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
+    │   ├── use-job-status.ts # useJobStatus(jobId): live job status in the browser (Realtime)
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
     │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts
     │   ├── redirects.ts     # Safe ?next= handling, protected paths, /app?url=&plan= links
@@ -168,7 +171,9 @@ I am rich/
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
     │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists),
     │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests,
-    │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests
+    │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
+    │                        #   jobs.ts (createJob, webhooks, syncJob, syncStuckJobs) + tests,
+    │                        #   moderation.ts (content check — stub for now)
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
@@ -252,6 +257,21 @@ The database is built from the SQL files in `supabase/migrations/` (run oldest f
 **Check it worked:** Supabase dashboard → **Table Editor** shows 20 tables (+ the view `workspace_credit_balance`), each with a "RLS enabled" badge; **Database → Policies** lists the rules; **Advisors → Security Advisor** should show no errors.
 
 **Optional — a local database on your computer** (needs Docker Desktop running): `npx supabase start` (first time downloads a few GB), `npx supabase db reset` (rebuilds the local database from the migrations), `npx supabase gen types --local --lang=typescript --schema public`, `npx supabase stop` when done. The local dashboard is at http://localhost:54323.
+
+### Webhooks on your computer (a tunnel) — step by step
+
+fal only sends webhooks to a public `https://` address, never to `localhost`. A **tunnel** gives your computer a temporary public address. Cloudflare's **Quick Tunnel** is free and needs no account (checked on developers.cloudflare.com on 2026-12-17; it's for testing only, the address changes every time, max 200 requests at once).
+
+1. **Install `cloudflared`** (once): download https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.msi and run it (64-bit Windows). Close and reopen the terminal, then check: `cloudflared --version`.
+2. **Start the app:** `npm run dev` (port 3000).
+3. **Start the tunnel** in a second terminal: `cloudflared tunnel --url http://localhost:3000`. After a few seconds it prints an address like `https://random-words-here.trycloudflare.com` — keep this terminal open.
+4. **Tell the app** to use it for webhooks: in `.env.local` set `WEBHOOK_BASE_URL=https://random-words-here.trycloudflare.com` (your address, no `/` at the end). Stop and restart `npm run dev` (env files are read at start).
+5. **Check it reaches you:** in a third terminal, `curl -X POST "https://random-words-here.trycloudflare.com/api/webhooks/fal?job=x&token=x"` → `{"error":"Invalid job token."}` (401). That answer came from your computer through the tunnel.
+6. Jobs created now get webhook URLs on the tunnel, and fal's results arrive on your computer. Watch the `npm run dev` terminal for `POST /api/webhooks/fal`.
+7. **Run the safety net by hand** (no scheduler on your computer): `curl -H "Authorization: Bearer <your CRON_SECRET>" http://localhost:3000/api/cron/sync-jobs` — Prodia jobs are only finished this way.
+8. When done: Ctrl+C in the tunnel terminal and empty `WEBHOOK_BASE_URL` again. Every new tunnel has a new address: repeat step 4.
+
+Anyone who knows the tunnel address can reach your local app while it runs — webhook routes still check the token and signature, but don't share the address.
 
 ### File storage setup (Cloudflare R2) — step by step
 
@@ -337,28 +357,30 @@ Each variable is checked (with zod) the first time it is used. If it is missing 
 
 **Public** = visible in the browser (fine for these). **Secret** = server only, never share.
 
-| Variable                        | Type   | Required?                   | Used for                                 | Where to get it                                                      |
-| ------------------------------- | ------ | --------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`           | Public | No (default localhost:3000) | Site address for links, emails, previews | You choose: `http://localhost:3000` now, real domain later           |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Public | Yes                         | Supabase project address                 | supabase.com → project → Project Settings → Data API → Project URL   |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Yes                         | Browser access to Supabase (RLS applies) | Project Settings → API Keys → Publishable key (or legacy `anon`)     |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Secret | Yes                         | Admin access (bypasses RLS)              | Project Settings → API Keys → Secret key (or legacy `service_role`)  |
-| `FAL_KEY`                       | Secret | Yes                         | Avatars, voice, B-roll, images           | fal.ai/dashboard/keys → Add key                                      |
-| `PRODIA_API_KEY`                | Secret | Yes                         | Cheap draft videos                       | app.prodia.com/api → Create token (**needs Prodia Pro plan**)        |
-| `OPENROUTER_API_KEY`            | Secret | Yes                         | Scripts and hooks                        | openrouter.ai/settings/keys → Create API key                         |
-| `R2_ACCOUNT_ID`                 | Secret | Yes                         | Cloudflare account for storage           | dash.cloudflare.com → R2 Object Storage → Overview → Account details |
-| `R2_ACCESS_KEY_ID`              | Secret | Yes                         | Storage login (ID)                       | R2 Overview → API Tokens → Manage → Create Account API token         |
-| `R2_SECRET_ACCESS_KEY`          | Secret | Yes                         | Storage login (password)                 | Same screen, shown once                                              |
-| `R2_BUCKET`                     | Secret | Yes                         | Bucket name                              | The name you gave the bucket (e.g. `yourbrand-media`)                |
-| `R2_PUBLIC_URL`                 | Secret | Yes                         | Public link prefix for stored files      | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)  |
-| `UPSTASH_REDIS_REST_URL`        | Secret | Yes                         | Rate limits                              | console.upstash.com → database → Connect / REST section              |
-| `UPSTASH_REDIS_REST_TOKEN`      | Secret | Yes                         | Rate limits                              | Same section (normal token, not read-only)                           |
-| `RESEND_API_KEY`                | Secret | Yes                         | Sending email                            | resend.com/api-keys → Create API Key                                 |
-| `NEXT_PUBLIC_SENTRY_DSN`        | Public | No (off if empty)           | Error tracking                           | sentry.io → project → Settings → Client Keys (DSN)                   |
-| `NEXT_PUBLIC_POSTHOG_KEY`       | Public | No (off if empty)           | Analytics                                | PostHog → Settings → Project → Project API key (`phc_…`)             |
-| `NEXT_PUBLIC_POSTHOG_HOST`      | Public | No (default US)             | Analytics server                         | `https://us.i.posthog.com` or `https://eu.i.posthog.com`             |
-| `WEBHOOK_SECRET`                | Secret | Yes                         | Proves webhook calls are for our jobs    | Make it yourself (32+ random characters, command below)              |
-| `WORKER_SECRET`                 | Secret | Yes                         | Lets only our app call the render worker | Make it yourself (different from `WEBHOOK_SECRET`)                   |
+| Variable                        | Type   | Required?                   | Used for                                 | Where to get it                                                       |
+| ------------------------------- | ------ | --------------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`           | Public | No (default localhost:3000) | Site address for links, emails, previews | You choose: `http://localhost:3000` now, real domain later            |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Public | Yes                         | Supabase project address                 | supabase.com → project → Project Settings → Data API → Project URL    |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Yes                         | Browser access to Supabase (RLS applies) | Project Settings → API Keys → Publishable key (or legacy `anon`)      |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Secret | Yes                         | Admin access (bypasses RLS)              | Project Settings → API Keys → Secret key (or legacy `service_role`)   |
+| `FAL_KEY`                       | Secret | Yes                         | Avatars, voice, B-roll, images           | fal.ai/dashboard/keys → Add key                                       |
+| `PRODIA_API_KEY`                | Secret | Yes                         | Cheap draft videos                       | app.prodia.com/api → Create token (**needs Prodia Pro plan**)         |
+| `OPENROUTER_API_KEY`            | Secret | Yes                         | Scripts and hooks                        | openrouter.ai/settings/keys → Create API key                          |
+| `R2_ACCOUNT_ID`                 | Secret | Yes                         | Cloudflare account for storage           | dash.cloudflare.com → R2 Object Storage → Overview → Account details  |
+| `R2_ACCESS_KEY_ID`              | Secret | Yes                         | Storage login (ID)                       | R2 Overview → API Tokens → Manage → Create Account API token          |
+| `R2_SECRET_ACCESS_KEY`          | Secret | Yes                         | Storage login (password)                 | Same screen, shown once                                               |
+| `R2_BUCKET`                     | Secret | Yes                         | Bucket name                              | The name you gave the bucket (e.g. `yourbrand-media`)                 |
+| `R2_PUBLIC_URL`                 | Secret | Yes                         | Public link prefix for stored files      | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)   |
+| `UPSTASH_REDIS_REST_URL`        | Secret | Yes                         | Rate limits                              | console.upstash.com → database → Connect / REST section               |
+| `UPSTASH_REDIS_REST_TOKEN`      | Secret | Yes                         | Rate limits                              | Same section (normal token, not read-only)                            |
+| `RESEND_API_KEY`                | Secret | Yes                         | Sending email                            | resend.com/api-keys → Create API Key                                  |
+| `NEXT_PUBLIC_SENTRY_DSN`        | Public | No (off if empty)           | Error tracking                           | sentry.io → project → Settings → Client Keys (DSN)                    |
+| `NEXT_PUBLIC_POSTHOG_KEY`       | Public | No (off if empty)           | Analytics                                | PostHog → Settings → Project → Project API key (`phc_…`)              |
+| `NEXT_PUBLIC_POSTHOG_HOST`      | Public | No (default US)             | Analytics server                         | `https://us.i.posthog.com` or `https://eu.i.posthog.com`              |
+| `WEBHOOK_SECRET`                | Secret | Yes                         | Proves webhook calls are for our jobs    | Make it yourself (32+ random characters, command below)               |
+| `WORKER_SECRET`                 | Secret | Yes                         | Lets only our app call the render worker | Make it yourself (different from `WEBHOOK_SECRET`)                    |
+| `CRON_SECRET`                   | Secret | Yes                         | Lets only the scheduler run the job sync | Make it yourself (32+ random characters); same value in Vercel        |
+| `WEBHOOK_BASE_URL`              | Secret | No                          | Public address for webhooks (a tunnel)   | Empty in production; your tunnel's https address when testing locally |
 
 Make a random secret:
 
@@ -448,6 +470,18 @@ Credits are like a prepaid wallet. Every change is one row in `credit_ledger` (a
 - **Security:** only the service role may call these functions; signed-in users and visitors get "permission denied" (tested).
 - **Price of an order — `estimateCredits(adConfig)`:** reads prices from the `models` table (never hard-coded) and adds up: ads (variations × tier price) + extra hooks (variations × hooks × hook price) + other languages (every finished video × extra languages × language price). Example: 2 HD ads with 2 extra hooks in English + Hindi = 2×400 + 4×50 + 6×50 = **1,300 credits**. Limits per order: 5 variations, 5 extra hooks each, 4 languages. The maths lives in `src/lib/credit-estimate.ts` (works in the browser too).
 - **Prices come from the tier presets** (see "AI model catalog" below): a tier costs what its preset's presenter model costs (`credits`, `credits_per_hook`); other languages cost the lip-sync model's `credits`. These match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
+
+### Jobs: running AI work and getting the results back
+
+A **job** is one request to an AI provider (a presenter clip, a voice-over, a B-roll clip, an image). Code: `src/server/jobs.ts` (server-only), the routes under `src/app/api/`, and two Postgres functions (`start_job`, `finish_job`, migration `20261217170000_job_system.sql`).
+
+1. **Start — `createJob({ workspaceId, kind, modelId, input, credits?, adVariantId? })`**, used by the Generate API (next prompts):
+   moderation check (`src/server/moderation.ts`, a stub that allows everything for now) → job row → **reserve credits** (default: the model's `credits`; `credits: 0` for parts already paid for) → **submit** to fal / Prodia with the webhook URL `{APP_URL}/api/webhooks/{provider}?job={id}&token={signed}` → save the provider's request id (status `running`) → return the job id at once. If the provider refuses, the job is marked failed and **the credits are refunded straight away**. Errors: `JobError` (`BLOCKED`, `MODEL_NOT_FOUND`, `MODEL_NOT_USABLE`, `SUBMIT_FAILED`) or `CreditError` (not enough credits, trial limits).
+2. **Finish — webhooks.** `POST /api/webhooks/fal` checks two things: our **token** (an HMAC of the job id with `WEBHOOK_SECRET`, so only jobs we created are accepted) and **fal's ED25519 signature**. On success it copies every output file to R2 (`workspaces/{id}/jobs/{jobId}/output-1.mp4`, labelled AI-generated) and saves them in `jobs.output` as `{ files: [{ key, url, contentType, size }], result }`; then `finish_job` marks the job succeeded and **commits** the credits. On failure it asks fal for the final state, marks the job failed and **refunds**.
+   - **Prodia can't send webhooks** (checked in its docs). `POST /api/webhooks/prodia` (same token) asks Prodia itself and finishes the job; the cron below does this for every Prodia job.
+3. **Exactly once.** `finish_job` locks the job and changes status + credits together in one transaction. A webhook sent twice, or a webhook and the cron at the same moment: the second one changes nothing (no double charge or refund). Output files have fixed names, so a repeat overwrites rather than duplicates.
+4. **Safety net — `GET /api/cron/sync-jobs`** (`vercel.json`: every 5 minutes, with `Authorization: Bearer <CRON_SECRET>`). It checks every unfinished Prodia job and every job waiting longer than 15 minutes (lost webhook) with the provider and finishes it. A job that never reached the provider is failed + refunded after 15 minutes; one still running after 2 hours is stopped + refunded. ⚠ **Vercel Hobby (free) only allows daily cron jobs** — a 5-minute schedule needs **Pro** (the deploy fails on Hobby). Any scheduler that calls the URL with the secret works too (e.g. a free one like cron-job.org).
+5. **Live status in the browser — `useJobStatus(jobId)`** (`src/lib/use-job-status.ts`): reads the job, then follows every change through Supabase Realtime (members of the workspace only; our cost column is never sent). Returns `{ job, isDone, error }`; `job.status` is `queued` → `running` → `succeeded` / `failed`, `job.output.files` has the R2 links.
 
 ### File storage and uploads (Cloudflare R2)
 
@@ -831,6 +865,13 @@ npm run format:check
 4. Supabase → Database → Functions: `get_balance`, `has_trial_only`, `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`.
 5. Optional, by hand in SQL Editor (use your workspace id from `workspaces`): `select * from grant_credits('<workspace-id>', 100, 'grant', 'Test bonus');` → returns the new balance, and the credits pill in `/app` counts up live. Remove it again with `-100` and a note.
 
+**Job system**
+
+1. `npm test` → the job tests pass (create, refund when the provider refuses, webhook twice = one finish, Prodia sync, stuck jobs, routes refuse bad tokens / signatures / missing cron secret). `npm run db:test` → `all_job_tests_passed: 25` (finish exactly once, refund once, late webhooks change nothing).
+2. Cron route: `npm run dev`, then `curl -i http://localhost:3000/api/cron/sync-jobs` → 401. With the secret from `.env.local`: `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/sync-jobs` → `{"checked":0,"finished":0,…}` (no jobs yet).
+3. Webhook routes: `curl -i -X POST "http://localhost:3000/api/webhooks/fal?job=x&token=x"` → 401 "Invalid job token."
+4. Real AI jobs (with fal keys, R2 and a tunnel — see "Webhooks on your computer") are tested end-to-end with the Generate API in the next prompts: the job's status in the browser goes `queued → running → succeeded` by itself, credits drop when it succeeds, and come back if it fails.
+
 **File uploads (Brand kit → Logo)**
 
 1. `npm test` → the upload tests pass (rules, R2 helper with fake storage, the API route: 401 / 403 / 400, and the logo action: wrong workspace, missing file, too-big file deleted).
@@ -889,6 +930,10 @@ npm run format:check
 - **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad must be lip-synced in 2–3 parts: about $0.28 (~₹24) plus the new voice, instead of ~₹10. 50 credits per language still leaves a margin, but recheck when the paid plans' price per credit is final.
 - **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
 - **Changing a model or preset:** edit `scripts/seed-models.ts` and run `npm run db:seed-models` (not the Supabase dashboard), so the script stays the record of what's in the database. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
+- **Change a job's status only through `finish_job` / `start_job`** (via `src/server/jobs.ts`), never with a plain update: they keep status and credits in step and make repeats harmless.
+- **Vercel Hobby can't run the 5-minute cron.** Deploying `vercel.json` with `*/5 * * * *` fails on the free plan ("Hobby accounts are limited to daily cron jobs"). Upgrade to Pro, or change the schedule to daily and call `/api/cron/sync-jobs` from another scheduler with the `CRON_SECRET` header. Vercel runs crons only on production deployments, never retries a failed run, and reads `CRON_SECRET` at build time (redeploy after changing it).
+- **Webhooks need a public https address.** fal drops `localhost` webhooks; jobs created while developing without a tunnel only finish through the cron route (call it by hand). See "Webhooks on your computer".
+- **Prodia jobs have no webhook**: they finish only when the cron (or `/api/webhooks/prodia`) asks Prodia — at most ~5 minutes late, and Prodia keeps results for 1 hour.
 - **R2 needs CORS for browser uploads.** Without the CORS policy (section 4) the upload stops with "Couldn't upload the file". Every site address (localhost, preview, live) must be listed.
 - **Signed upload links only work on the R2 address** (`….r2.cloudflarestorage.com`), never on a custom domain — that's how `getSignedUploadUrl` builds them. Custom domains are for reading files.
 - **Keep `requestChecksumCalculation: "WHEN_REQUIRED"`** in `src/lib/r2.ts`. New AWS SDK versions otherwise add checksum fields to signed links, and browser uploads fail (checked: the unit test watches for it).
@@ -943,6 +988,22 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 20 — 2026-12-17 — Job system (create, webhooks, cron safety net, live status)
+
+- **Request:** `src/server/jobs.ts` `createJob` (moderation stub, reserve credits, insert, submit with `{APP_URL}/api/webhooks/{provider}?job={id}&token={signed}`, refund at once if submit fails); `/api/webhooks/fal` + `/api/webhooks/prodia` (verify fal signature + our token, copy outputs to R2, commit / refund, idempotent); `/api/cron/sync-jobs` every 5 minutes for jobs stuck over 15 minutes; `useJobStatus(jobId)` with Supabase Realtime; how to expose localhost for webhooks.
+- **Checked (2026-12-17):** Vercel cron docs — GET with `Authorization: Bearer <CRON_SECRET>`, production deployments only, UTC, **Hobby = once a day** (a 5-minute schedule fails the deploy; Pro = every minute), no retries. Cloudflare Quick Tunnels — free, no account, `cloudflared tunnel --url http://localhost:3000`, random `trycloudflare.com` address, testing only. fal webhooks and Prodia (no webhooks) as checked in Prompt 18.
+- **Done:**
+  - Migration `20261217170000_job_system.sql` (pushed): `start_job` (never moves a job backwards), `finish_job` (status + output + cost + commit/refund in one transaction, exactly once; service role only); `jobs` added to Realtime.
+  - `src/server/jobs.ts`: `createJob`, `jobWebhookToken` / `verifyJobWebhookToken` / `jobWebhookUrl`, `handleFalWebhook`, `syncJob`, `syncStuckJobs`; outputs copied to `workspaces/{id}/jobs/{jobId}/output-N.ext` (AI-labelled). `src/server/moderation.ts` stub.
+  - Routes: `POST /api/webhooks/fal`, `POST /api/webhooks/prodia` (asks Prodia — it has no webhooks), `GET /api/cron/sync-jobs`; `vercel.json` cron.
+  - `src/lib/use-job-status.ts`: `useJobStatus(jobId)` → `{ job, isDone, error }`.
+  - New env variables `CRON_SECRET` (required) and `WEBHOOK_BASE_URL` (optional, for a tunnel). Your `.env.local`: `CRON_SECRET` and the empty `WEBHOOK_SECRET` were filled with random values.
+  - Tests: `supabase/tests/jobs.test.sql` (25 checks, part of `npm run db:test`), `src/server/jobs.test.ts`, `src/app/api/webhooks/routes.test.ts` — 104 unit tests in total.
+- **Verified:** SQL tests on PGlite and the real project (45 + 10 + 25); unit tests, format, lint, typecheck, build; live against the real database with a temporary user (deleted afterwards): a stuck job with 200 reserved credits was found by the cron route, failed and refunded, the user's live subscription received the change (without the cost column), webhook routes refused missing / wrong tokens and fake fal signatures, a repeat changed nothing. **Not tested: a real fal / Prodia job — their API keys and R2 aren't set up yet.**
+- **Files:** new `supabase/migrations/20261217170000_job_system.sql`, `supabase/tests/jobs.test.sql`, `src/server/jobs.ts` (+ test), `src/server/moderation.ts`, `src/app/api/webhooks/{fal,prodia}/route.ts`, `src/app/api/webhooks/routes.test.ts`, `src/app/api/cron/sync-jobs/route.ts`, `src/lib/use-job-status.ts`, `vercel.json`; changed `src/lib/env.ts`, `src/lib/uploads.ts` (`storageKeys.jobOutput`), `src/lib/supabase/types.ts` (regenerated), `package.json` (`db:test`), `.env.example`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Commands:** none (migration pushed). For local webhooks: see "Webhooks on your computer".
+- **Env variables:** `CRON_SECRET` (already added to your `.env.local`; add the same to Vercel later), `WEBHOOK_BASE_URL` (optional, only with a tunnel).
 
 ### Prompt 19 — 2026-12-17 — Cloudflare R2 storage, upload API, Uploader component
 

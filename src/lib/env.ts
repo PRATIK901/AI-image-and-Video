@@ -43,6 +43,10 @@ const serverSchema = {
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
   RESEND_API_KEY: z.string().startsWith("re_", "should start with re_"),
   WEBHOOK_SECRET: secret,
+  // Optional: public address providers send webhooks to (a tunnel while testing locally).
+  // Empty = NEXT_PUBLIC_APP_URL.
+  WEBHOOK_BASE_URL: z.url().startsWith("https://", "must start with https://").optional(),
+  CRON_SECRET: secret,
   WORKER_SECRET: secret,
 } satisfies Schema;
 

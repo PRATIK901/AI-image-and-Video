@@ -131,6 +131,12 @@ All via **fal.ai** unless noted.
 - Files go to R2 only through `src/lib/r2.ts`; keys are built with `src/lib/uploads.ts` (`newUploadKey`, `storageKeys`) — the bucket layout is documented there. Store keys in the database, not URLs (`getPublicUrl(key)` when showing).
 - Browser uploads: `<Uploader>` → `POST /api/uploads` (signed link) → `onUploaded` server action that checks `isUploadKeyOf()` + `getObjectInfo()` before saving. Upload limits live in `uploadKinds`. Pass `aiGenerated: true` when storing AI output.
 
+**Job rules (built in Prompt 20):**
+
+- Start AI work only with `createJob()` (`src/server/jobs.ts`); never insert into `jobs` or change a job's status directly. Jobs end only through the Postgres function `finish_job` (status + credits together, exactly once), reached via `handleFalWebhook` / `syncJob`.
+- Webhook URLs carry a signed token (`jobWebhookUrl`); webhook routes check it plus the provider's signature and must stay idempotent. Prodia has no webhooks: the cron route `/api/cron/sync-jobs` (Bearer `CRON_SECRET`) finishes its jobs and rescues stuck ones.
+- Show job progress in the browser with `useJobStatus(jobId)` (`src/lib/use-job-status.ts`).
+
 ---
 
 ## 8. Design

@@ -23,5 +23,7 @@ Rules:
 - After pushing, regenerate the TypeScript types: `npm run db:types`.
 - Credits change only through the functions in `20261217150000_credit_functions.sql`
   (called from `src/server/credits.ts`). Balance = sum of the credit ledger.
-- Tests for them: `supabase/tests/credits.test.sql` and `catalog.test.sql` (`npm run db:test`).
+- Jobs change status only through `start_job` / `finish_job` in `20261217170000_job_system.sql`
+  (called from `src/server/jobs.ts`); `finish_job` commits or refunds the credits in the same step.
+- Tests for them: `supabase/tests/credits.test.sql`, `catalog.test.sql` and `jobs.test.sql` (`npm run db:test`).
 - The `models` and `ad_tier_presets` rows come from `scripts/seed-models.ts` (`npm run db:seed-models`).
