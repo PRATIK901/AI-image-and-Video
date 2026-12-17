@@ -1,22 +1,24 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { pricingContent } from "@config/landing";
+import { pricingContent, pricingFaq } from "@config/landing";
 import { CreditsTable } from "@/components/marketing/credits-table";
 import { FreeTrialCallout } from "@/components/marketing/free-trial-callout";
 import { PricingCalculator } from "@/components/marketing/pricing-calculator";
-import { PricingFaq } from "@/components/marketing/pricing-faq";
+import { FaqAccordion, faqAsText } from "@/components/marketing/faq-accordion";
 import { PlanCards, PlanControls } from "@/components/marketing/pricing-plans";
 import { PricingSkeleton } from "@/components/marketing/pricing-skeleton";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { VisitorCurrency } from "@/components/marketing/visitor-currency";
 import { AnimatedGradient } from "@/components/motion/animated-gradient";
+import { JsonLd } from "@/components/seo/json-ld";
+import { faqJsonLd, pageMetadata } from "@/lib/seo";
 
 const { eyebrow, title, description } = pricingContent;
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Pricing",
   description,
-};
+  path: "/pricing",
+});
 
 // /pricing — plans, free trial, what credits buy, plan calculator and FAQ.
 // Plan data: config/pricing.ts. Words: config/landing.ts (pricingContent, pricingFaq).
@@ -51,7 +53,8 @@ export default function PricingPage() {
         </Suspense>
 
         <div className="mt-20 sm:mt-28">
-          <PricingFaq />
+          <FaqAccordion id="pricing-faq-title" title={pricingContent.faqTitle} items={pricingFaq} />
+          <JsonLd data={faqJsonLd(faqAsText(pricingFaq))} />
         </div>
       </div>
     </div>

@@ -1,16 +1,17 @@
 // Template — have a lawyer review before launch.
 // /grievance — text lives in config/legal/grievance.ts, officer details in config/company.ts.
 
-import type { Metadata } from "next";
 import { MailIcon, MapPinIcon, PhoneIcon, ClockIcon } from "lucide-react";
 import { company } from "@config/company";
 import { grievanceDoc, grievanceTimelines } from "@config/legal/grievance";
 import { LegalPage } from "@/components/legal/legal-page";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: grievanceDoc.title,
   description: grievanceDoc.description,
-};
+  path: "/grievance",
+});
 
 const officer = company.grievanceOfficer;
 

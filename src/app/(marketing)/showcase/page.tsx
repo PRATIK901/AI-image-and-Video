@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import { showcaseContent, showcaseItems } from "@config/showcase";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { ShowcaseGallery } from "@/components/marketing/showcase-gallery";
 import { AnimatedGradient } from "@/components/motion/animated-gradient";
+import { pageMetadata } from "@/lib/seo";
 
 const { eyebrow, title, description } = showcaseContent.page;
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Showcase",
   description,
-};
+  path: "/showcase",
+});
 
 // /showcase — every sample ad, with filters. Items live in config/showcase.ts.
 export default function ShowcasePage() {

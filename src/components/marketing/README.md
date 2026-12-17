@@ -20,7 +20,7 @@ Components used only on the public website.
 - `comparison-table.tsx` — brand vs creator UGC vs other AI tools (values in `config/landing.ts`).
 - `final-cta.tsx` — closing gradient call-to-action band.
 - `phone-frame.tsx` — reusable 9:16 phone mockup (`PhoneFrame`) and video label pill (`VideoChip`).
-- `showcase-gallery.tsx` — masonry gallery with filters; tiles play on hover (mouse) or in view (touch).
+- `showcase-gallery.tsx` — masonry gallery with filters; tiles play on hover (mouse) or in view (touch). `maxColumns={3}` for short lists.
 - `showcase-player.tsx` — modal player with sound, hook, presenter and "Make one like this".
 - `showcase-section.tsx` — home-page section: first 8 showcase ads + "See all ads".
 - `tier-badge.tsx` — Standard / HD / Premium badge.
@@ -28,7 +28,8 @@ Components used only on the public website.
 - `visitor-currency.tsx` — server component that picks INR/USD from the visitor's country. Always wrap it in `<Suspense>`.
 - `pricing-plans.tsx` — `PlanControls` (currency + yearly switch) and `PlanCards`.
 - `pricing-calculator.tsx` — "Which plan do I need?" slider + quality select.
-- `credits-table.tsx`, `free-trial-callout.tsx`, `pricing-faq.tsx`, `pricing-skeleton.tsx` — pricing page parts.
+- `credits-table.tsx`, `free-trial-callout.tsx`, `pricing-skeleton.tsx` — pricing page parts.
+- `faq-accordion.tsx` — `FaqAccordion` (pricing + use-case FAQs) and `faqAsText()` for FAQPage JSON-LD.
 - `pricing-section.tsx` — home-page pricing section.
 - `contact-form.tsx` — contact form; checks fields with zod (`src/lib/validation/contact.ts`), email sending comes later.
 

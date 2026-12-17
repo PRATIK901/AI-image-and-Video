@@ -8,6 +8,29 @@ export type Currency = "INR" | "USD";
 
 export type NavLink = { label: string; href: string };
 
+// SEO landing pages at /use-cases/<slug>. Their content is in config/use-cases.ts
+// (TypeScript makes sure every slug here has a page there).
+const useCasePages = {
+  "ai-ugc-video-ads": "AI UGC video ads",
+  "ai-product-video-maker": "AI product video maker",
+  "hindi-video-ads": "Hindi video ads",
+  "skincare-video-ads": "Skincare video ads",
+  "fashion-reels-ads": "Fashion Reels ads",
+  "diwali-sale-video-ads": "Diwali sale video ads",
+  "ugc-ads-for-agencies": "UGC ads for agencies",
+} as const;
+
+export type UseCaseSlug = keyof typeof useCasePages;
+
+export const pathForUseCase = (slug: UseCaseSlug) => `/use-cases/${slug}`;
+
+export const useCaseSlugs = Object.keys(useCasePages) as UseCaseSlug[];
+
+const useCaseLinks: NavLink[] = useCaseSlugs.map((slug) => ({
+  label: useCasePages[slug],
+  href: pathForUseCase(slug),
+}));
+
 // Pages that don't exist yet show the 404 page until they are built.
 const links = {
   features: { label: "Features", href: "/features" },
@@ -44,6 +67,8 @@ export const siteConfig = {
   },
   // Main marketing pages, e.g. siteConfig.links.pricing.href
   links,
+  // SEO landing pages, e.g. siteConfig.useCasePages["hindi-video-ads"] → "Hindi video ads"
+  useCasePages,
   // Top navigation (marketing pages)
   nav: [links.features, links.useCases, links.showcase, links.pricing, links.blog],
   auth: {
@@ -52,13 +77,7 @@ export const siteConfig = {
   },
   footer: {
     product: [links.features, links.showcase, links.pricing, links.blog],
-    useCases: [
-      { label: "Beauty & skincare", href: "/use-cases/beauty-skincare" },
-      { label: "Fashion", href: "/use-cases/fashion" },
-      { label: "Food & beverages", href: "/use-cases/food-beverages" },
-      { label: "Gadgets", href: "/use-cases/gadgets" },
-      { label: "Festival campaigns", href: "/use-cases/festivals" },
-    ],
+    useCases: useCaseLinks,
     company: [links.about, links.contact],
     legal: [
       links.terms,

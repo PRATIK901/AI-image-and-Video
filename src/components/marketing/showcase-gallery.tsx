@@ -125,11 +125,20 @@ type ShowcaseGalleryProps = {
   items: ShowcaseItem[];
   /** Show the filter chips (the /showcase page). The home page shows none. */
   filterable?: boolean;
+  /** Columns on large screens: 4 (default) or 3 for short lists like the use-case pages. */
+  maxColumns?: 3 | 4;
   className?: string;
 };
 
+const columnClasses = { 3: "md:columns-3", 4: "md:columns-3 lg:columns-4" };
+
 // Masonry gallery of sample ads, with optional filters and a modal player.
-export function ShowcaseGallery({ items, filterable = false, className }: ShowcaseGalleryProps) {
+export function ShowcaseGallery({
+  items,
+  filterable = false,
+  maxColumns = 4,
+  className,
+}: ShowcaseGalleryProps) {
   const canHover = useCanHover();
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [selected, setSelected] = useState<ShowcaseItem | null>(null);
@@ -197,7 +206,7 @@ export function ShowcaseGallery({ items, filterable = false, className }: Showca
 
       {visible.length > 0 ? (
         // CSS columns = masonry: tiles of different heights stack without gaps.
-        <ul className="columns-2 gap-3 sm:gap-4 md:columns-3 lg:columns-4">
+        <ul className={cn("columns-2 gap-3 sm:gap-4", columnClasses[maxColumns])}>
           {visible.map((item) => (
             <li key={item.id} className="mb-3 break-inside-avoid sm:mb-4">
               <ShowcaseCard

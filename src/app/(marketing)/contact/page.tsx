@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { MailIcon, ScaleIcon, ShieldAlertIcon } from "lucide-react";
 import { company, contactContent } from "@config/company";
@@ -7,13 +6,15 @@ import { ContactForm } from "@/components/marketing/contact-form";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { FadeIn } from "@/components/motion/fade-in";
 import { AnimatedGradient } from "@/components/motion/animated-gradient";
+import { pageMetadata } from "@/lib/seo";
 
 const { eyebrow, title, description } = contactContent;
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Contact",
   description,
-};
+  path: "/contact",
+});
 
 const channels = [
   {

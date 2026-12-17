@@ -110,6 +110,9 @@ export const freeTrial = {
   cardRequired: false,
 };
 
+/** "Start free with 3 standard ads, no card needed." — used under sign-up buttons. */
+export const freeTrialLine = `Start free with ${freeTrial.ads} standard ads${freeTrial.cardRequired ? "" : ", no card needed"}.`;
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------

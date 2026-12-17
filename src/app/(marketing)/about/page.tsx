@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeCheckIcon, IndianRupeeIcon, MapPinIcon, ShieldCheckIcon } from "lucide-react";
 import { aboutContent } from "@config/company";
@@ -8,13 +7,15 @@ import { AnimatedGradient } from "@/components/motion/animated-gradient";
 import { FadeIn } from "@/components/motion/fade-in";
 import { StaggerChildren, StaggerItem } from "@/components/motion/stagger-children";
 import { Button } from "@/components/ui/button";
+import { pageMetadata } from "@/lib/seo";
 
 const { eyebrow, title, intro, story, values, responsible } = aboutContent;
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "About",
   description: intro,
-};
+  path: "/about",
+});
 
 // One icon per value card, in the same order as aboutContent.values.
 const valueIcons = [MapPinIcon, ShieldCheckIcon, IndianRupeeIcon];

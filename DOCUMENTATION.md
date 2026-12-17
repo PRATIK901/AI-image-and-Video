@@ -9,46 +9,48 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                     | Status                                                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                                              | Done                                                                               |
-| Next.js web app                                                          | Skeleton done (placeholder home page, folders made)                                |
-| Design system (colours, fonts, components)                               | Done — review at `/design`                                                         |
-| Git                                                                      | Initialised, commits on `main`                                                     |
-| Configuration (env variables, client stubs)                              | Done — keys still to be filled in `.env.local`                                     |
-| Marketing layout (navbar, mobile menu, footer)                           | Done — pages behind most links not built yet (404)                                 |
-| Landing hero (headline, link form, video wall)                           | Done — uses placeholder sample videos                                              |
-| How it works (4 steps) + interactive demo                                | Done — front-end animation only, sample video                                      |
-| Landing sections: features, use cases, languages, comparison, final CTA  | Done — placeholder videos; verify claims before launch                             |
-| Showcase gallery (`/showcase` + home section)                            | Done — 12 placeholder ads with stand-in sound                                      |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ) | Done — FAQ policies marked DRAFT; payments not connected                           |
-| About, Contact (form checks only) and 6 legal pages                      | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed |
-| Supabase (auth, database, credits ledger)                                | Not started                                                                        |
-| AI generation (fal.ai / Prodia / OpenRouter)                             | Not started                                                                        |
-| Webhooks + Cloudflare R2 storage                                         | Not started                                                                        |
-| Render worker (`/worker`, FFmpeg)                                        | Not started (folder only)                                                          |
-| Billing layer (provider-agnostic)                                        | Not started                                                                        |
-| Deployment (Vercel + Railway)                                            | Not started                                                                        |
+| Area                                                                                        | Status                                                                             |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                                                                 | Done                                                                               |
+| Next.js web app                                                                             | Skeleton done (placeholder home page, folders made)                                |
+| Design system (colours, fonts, components)                                                  | Done — review at `/design`                                                         |
+| Git                                                                                         | Initialised, commits on `main`                                                     |
+| Configuration (env variables, client stubs)                                                 | Done — keys still to be filled in `.env.local`                                     |
+| Marketing layout (navbar, mobile menu, footer)                                              | Done — pages behind most links not built yet (404)                                 |
+| Landing hero (headline, link form, video wall)                                              | Done — uses placeholder sample videos                                              |
+| How it works (4 steps) + interactive demo                                                   | Done — front-end animation only, sample video                                      |
+| Landing sections: features, use cases, languages, comparison, final CTA                     | Done — placeholder videos; verify claims before launch                             |
+| Showcase gallery (`/showcase` + home section)                                               | Done — 12 placeholder ads with stand-in sound                                      |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                    | Done — FAQ policies marked DRAFT; payments not connected                           |
+| About, Contact (form checks only) and 6 legal pages                                         | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts) | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                  |
+| Supabase (auth, database, credits ledger)                                                   | Not started                                                                        |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                | Not started                                                                        |
+| Webhooks + Cloudflare R2 storage                                                            | Not started                                                                        |
+| Render worker (`/worker`, FFmpeg)                                                           | Not started (folder only)                                                          |
+| Billing layer (provider-agnostic)                                                           | Not started                                                                        |
+| Deployment (Vercel + Railway)                                                               | Not started                                                                        |
 
 ---
 
 ## 2. Tech versions installed
 
-| Tool                                   | Version        | Notes                                                                                                                 |
-| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Node.js                                | 22.24.0        | On your computer                                                                                                      |
-| Next.js                                | 16.5.2         | App Router, Turbopack, TypeScript. **Cache Components** and **Partial Prefetching** are on (new defaults in Next 16). |
-| React                                  | 19.3.1         |                                                                                                                       |
-| Tailwind CSS                           | 4.3.3          | v4: no `tailwind.config` file; theme lives in `src/app/globals.css`                                                   |
-| shadcn/ui                              | CLI 4.24.1     | Style `base-nova`, built on **Base UI** (`@base-ui/react`), restyled with our tokens                                  |
-| sonner                                 | 2.0.8          | Toast notifications (shadcn's recommended toast)                                                                      |
-| Fonts                                  | Google Fonts   | Space Grotesk (headings) + Inter (body), self-hosted by `next/font`                                                   |
-| Motion (formerly Framer Motion)        | 15.0.3         | Package `motion`. Same library, new name. Import with `import { motion } from "motion/react"`                         |
-| lucide-react                           | 1.93           | Icons                                                                                                                 |
-| zod                                    | 4.6.7          | Input validation (also checks env variables in `src/lib/env.ts`)                                                      |
-| server-only                            | latest         | Marks files that must never be bundled for the browser                                                                |
-| clsx + tailwind-merge                  | latest         | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
-| Prettier + prettier-plugin-tailwindcss | 3.10.3 / 0.8.1 | Auto-formats code and sorts Tailwind classes                                                                          |
+| Tool                                                    | Version                | Notes                                                                                                                 |
+| ------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Node.js                                                 | 22.24.0                | On your computer                                                                                                      |
+| Next.js                                                 | 16.5.2                 | App Router, Turbopack, TypeScript. **Cache Components** and **Partial Prefetching** are on (new defaults in Next 16). |
+| React                                                   | 19.3.1                 |                                                                                                                       |
+| Tailwind CSS                                            | 4.3.3                  | v4: no `tailwind.config` file; theme lives in `src/app/globals.css`                                                   |
+| shadcn/ui                                               | CLI 4.24.1             | Style `base-nova`, built on **Base UI** (`@base-ui/react`), restyled with our tokens                                  |
+| sonner                                                  | 2.0.8                  | Toast notifications (shadcn's recommended toast)                                                                      |
+| Fonts                                                   | Google Fonts           | Space Grotesk (headings) + Inter (body), self-hosted by `next/font`                                                   |
+| Motion (formerly Framer Motion)                         | 15.0.3                 | Package `motion`. Same library, new name. Import with `import { motion } from "motion/react"`                         |
+| lucide-react                                            | 1.93                   | Icons                                                                                                                 |
+| zod                                                     | 4.6.7                  | Input validation (also checks env variables in `src/lib/env.ts`)                                                      |
+| @next/mdx + @mdx-js/loader + @mdx-js/react + @types/mdx | 16.5 / 3.1 / 3.1 / 2.0 | Blog posts written in MDX (Markdown + React), styled in `src/mdx-components.tsx`                                      |
+| server-only                                             | latest                 | Marks files that must never be bundled for the browser                                                                |
+| clsx + tailwind-merge                                   | latest                 | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
+| Prettier + prettier-plugin-tailwindcss                  | 3.10.3 / 0.8.1         | Auto-formats code and sorts Tailwind classes                                                                          |
 
 ---
 
@@ -74,7 +76,9 @@ I am rich/
 │   ├── showcase.ts          # Showcase gallery items + filter options (typed)
 │   ├── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
 │   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
-│   └── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
+│   ├── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
+│   ├── use-cases.ts         # Content of the 7 SEO landing pages /use-cases/<slug>
+│   └── blog.ts              # Blog post list (title, date, description, tags)
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
@@ -89,13 +93,16 @@ I am rich/
     │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/"),
     │   │                    #   showcase/page.tsx ("/showcase"), pricing/page.tsx ("/pricing"),
     │   │                    #   about/, contact/, terms/, privacy/, refunds/, acceptable-use/,
-    │   │                    #   ai-content-policy/, grievance/
+    │   │                    #   ai-content-policy/, grievance/, use-cases/ (+ [slug]), blog/ (+ [slug])
     │   ├── (auth)/          # Login / sign-up pages
     │   ├── (dashboard)/     # Logged-in app pages
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: generate, webhooks
     │   ├── design/          # Hidden /design page showing the whole design system
-    │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion)
+    │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion, default SEO)
+    │   ├── sitemap.ts       # /sitemap.xml        robots.ts → /robots.txt
+    │   ├── opengraph-image.tsx, twitter-image.tsx  # Default share image
+    │   ├── icon.tsx, apple-icon.tsx                # Browser-tab / home-screen icon (brand mark)
     │   └── globals.css      # Design tokens: colours, fonts, gradient, glass, glow
     ├── components/
     │   ├── ui/              # 19 restyled shadcn/ui components (incl. Sheet, Accordion)
@@ -104,8 +111,9 @@ I am rich/
     │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
     │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame,
     │   │                    #   ShowcaseGallery, ShowcasePlayer, ShowcaseSection, TierBadge,
-    │   │                    #   PricingSection, PlanCards, PricingCalculator, CreditsTable, PricingFaq…,
+    │   │                    #   PricingSection, PlanCards, PricingCalculator, CreditsTable, FaqAccordion…,
     │   │                    #   ContactForm
+    │   ├── seo/             # JsonLd (structured data <script>)
     │   ├── legal/           # LegalPage: shared reading layout for all legal pages
     │   └── dashboard/       # App-only components
     ├── lib/
@@ -113,6 +121,12 @@ I am rich/
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
     │   ├── validation/      # zod rules for forms: contact.ts (contact form)
+    │   ├── seo.ts           # pageMetadata() + JSON-LD builders (Organization, SoftwareApplication, FAQPage, BlogPosting)
+    │   ├── og-image.tsx     # Branded share-image design (next/og)
+    │   ├── brand-mark.tsx   # Brand colours + logo tile for generated images
+    ├── content/blog/        # Blog posts (.mdx)
+    ├── assets/fonts/        # Font files for generated images (Open Font License)
+    ├── mdx-components.tsx   # Styles for blog posts (required by @next/mdx)
     │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
     │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS) — stubs
     │   ├── r2.ts            # Cloudflare R2 storage — stub
@@ -251,6 +265,38 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 | The three language videos               | `languageSamples` in `config/samples.ts` (files `public/samples/lang-*.mp4/.jpg`)                                     |
 | Card sizes / icons of the features grid | `layout` at the top of `src/components/marketing/features-bento.tsx`                                                  |
 
+### SEO
+
+- **Metadata on every page:** title, description, canonical URL, OpenGraph and Twitter tags. Pages call `pageMetadata({ title, description, path })` from `src/lib/seo.ts`; the home page uses the full title. `/design` is `noindex`.
+- **Share images** (what WhatsApp, LinkedIn, X and Slack show for a link), made with `next/og` at build time in the dark brand design (`src/lib/og-image.tsx`): one default image (`/opengraph-image`) and one per use-case page and blog post with its own headline. The browser-tab icon is now the brand mark (`src/app/icon.tsx`); the default Next.js favicon was removed.
+- **`/sitemap.xml`** lists every public page, use case and blog post (`src/app/sitemap.ts`). **`/robots.txt`** allows everything except `/api/`, `/admin` and `/design` and points to the sitemap.
+- **JSON-LD structured data** (`src/components/seo/json-ld.tsx` + builders in `src/lib/seo.ts`): Organization + SoftwareApplication (every plan in INR and USD from `config/pricing.ts`) on the home page, FAQPage on `/pricing` and every use-case page, BlogPosting on blog posts. No ratings or reviews — we don't have any yet, and fake ones are against Google's rules.
+- **All URLs use `NEXT_PUBLIC_APP_URL`.** Locally that's `http://localhost:3000`; in production it must be the real domain.
+
+### Use-case landing pages (`/use-cases/<slug>`)
+
+`/use-cases` lists them all; each page has a headline, intro, sign-up + pricing buttons, sample videos (from the showcase, with the player), 4 benefits, an FAQ, a closing call to action and links to the other use cases. Pages: `ai-ugc-video-ads`, `ai-product-video-maker`, `hindi-video-ads`, `skincare-video-ads`, `fashion-reels-ads`, `diwali-sale-video-ads`, `ugc-ads-for-agencies`. They are also in the footer.
+
+**Adding a use-case page:**
+
+1. `config/site.ts` → `useCasePages`: add `"my-slug": "Short label"`.
+2. `config/use-cases.ts` → `useCases`: add its content (TypeScript shows an error until you do). Pick sample ads by their showcase `id`.
+3. Done — the page, share image, footer link, `/use-cases` card and sitemap entry appear automatically.
+
+Prices and credits in the text come from `config/pricing.ts`, so they stay correct.
+
+### Blog (`/blog`)
+
+Posts are MDX files (Markdown that can also contain React components) in `src/content/blog/`. Their title, date, description and tags are in `config/blog.ts`, because `@next/mdx` doesn't read "front matter" headers.
+
+**Writing a post:**
+
+1. Create `src/content/blog/my-post.mdx`. Start with the first paragraph (no title — it comes from the config). Use `##` for section headings, `-` for lists, `>` for quotes, `[text](/pricing)` for links.
+2. Add `{ slug: "my-post", title, description, date: "YYYY-MM-DD", author, readingMinutes, tags }` at the **top** of `blogPosts` in `config/blog.ts`.
+3. Done — it appears on `/blog`, in the sitemap, with its own share image and structured data.
+
+Styles for headings, lists, quotes and links are in `src/mdx-components.tsx`. Don't type the brand name in posts (say "we"); follow the script rules (no fake testimonials, medical or income claims).
+
 ### About, Contact and legal pages
 
 - **`/about`:** why we started, three values (India first, honest AI, fast and affordable), "How we use AI responsibly", buttons to sign up / contact. Words: `aboutContent` in `config/company.ts`.
@@ -310,13 +356,14 @@ Currency: `currencyForCountry("IN")` → `"INR"`, any other country → `"USD"`,
 
 **Links:** all marketing links live in `config/site.ts`:
 
-| Key                 | Contains                                                                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `siteConfig.links`  | features, useCases, showcase, pricing, blog, about, contact and the legal pages (terms, privacy, refunds, acceptableUse, aiContentPolicy, grievance) |
-| `siteConfig.nav`    | Top navbar links                                                                                                                                     |
-| `siteConfig.auth`   | "Log in" (`/login`) and "Start free" (`/signup`)                                                                                                     |
-| `siteConfig.footer` | `product`, `useCases`, `company`, `legal` link lists                                                                                                 |
-| `siteConfig.madeIn` | "Made in India 🇮🇳 for brands everywhere" (flag drawn as SVG)                                                                                         |
+| Key                       | Contains                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `siteConfig.links`        | features, useCases, showcase, pricing, blog, about, contact and the legal pages (terms, privacy, refunds, acceptableUse, aiContentPolicy, grievance) |
+| `siteConfig.nav`          | Top navbar links                                                                                                                                     |
+| `siteConfig.auth`         | "Log in" (`/login`) and "Start free" (`/signup`)                                                                                                     |
+| `siteConfig.useCasePages` | Use-case slugs → short labels (footer, `/use-cases`, sitemap). Content in `config/use-cases.ts`                                                      |
+| `siteConfig.footer`       | `product`, `useCases`, `company`, `legal` link lists                                                                                                 |
+| `siteConfig.madeIn`       | "Made in India 🇮🇳 for brands everywhere" (flag drawn as SVG)                                                                                         |
 
 To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing else.
 
@@ -408,6 +455,16 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 5. Phone view (`F12` → `Ctrl + Shift + M`, pick a phone, reload): 2 columns, tiles play by themselves when on screen, filters scroll sideways, the player's button stays pinned at the bottom.
 6. Home page: scroll to "See what brands can make": 8 ads, **See all ads** → `/showcase`.
 
+**SEO, use cases and blog**
+
+1. Open http://localhost:3000/sitemap.xml — a list of every page (with `localhost:3000` addresses locally) — and http://localhost:3000/robots.txt.
+2. Open http://localhost:3000/opengraph-image to see the default share image. On a use-case page, right-click → **View page source**, search for `og:image` and open that address: the image shows that page's headline.
+3. In the page source, search for `application/ld+json` to see the structured data (home: Organization + SoftwareApplication; `/pricing`: FAQPage).
+4. The browser tab shows the gradient play icon.
+5. Open http://localhost:3000/use-cases → click a card. Check the headline, sample ads (click one to play with sound), benefits, FAQ (opens / closes), the bottom call to action and "More use cases". The footer "Use cases" column links to all 7.
+6. Open http://localhost:3000/blog → click a post. Headings, lists, quotes and links are styled; "All posts" goes back.
+7. After going live: paste a page URL into Google's [Rich Results Test](https://search.google.com/test/rich-results) and a share-preview checker (e.g. the LinkedIn Post Inspector) to confirm the structured data and images.
+
 **About, Contact and legal pages**
 
 1. Open http://localhost:3000/about: story, three value cards, "How we use AI responsibly", two buttons.
@@ -491,6 +548,12 @@ npm run format:check
 - **Keep the database in sync with `creditCosts`.** CLAUDE.md says the app reads model costs and credit prices from the database `models` table. When that table is built, seed its credit prices from `creditCosts` in `config/pricing.ts` so the website and the app always charge the same.
 - **FAQ answers marked DRAFT are business decisions** (credit rollover, cancellation, refunds). Confirm them and make the Terms / Refund Policy say the same before launch. "No card needed" for the trial and "Taxes may apply at checkout" also need confirming once a payment provider (and GST handling) is chosen.
 - **`x-vercel-ip-country` only exists on Vercel.** Locally there is no header, so you always see INR first. The header only picks the starting currency; it never affects what anyone is charged.
+- **Set `NEXT_PUBLIC_APP_URL` to the real domain in production** (Vercel → Settings → Environment Variables). Canonical links, the sitemap, robots.txt, structured data and share-image links are all built from it; left at `localhost` they would point search engines to your computer.
+- **Unknown use-case or blog addresses** (e.g. `/blog/typo`) show the 404 page with a `noindex` tag, but the status code is 200: with Cache Components the page frame is streamed before the slug is checked. Search engines still won't index them. Only addresses listed in the config are built.
+- **Share images and `pageMetadata`:** Next.js replaces (doesn't merge) a parent's `openGraph` settings, and an image named in a page's metadata beats the page's own `opengraph-image.tsx`. So `pageMetadata()` adds the default image, and pages with their own image file pass `ownImage: true`.
+- **Function names starting with `use`** (e.g. `useCaseHref`) are treated as React hooks by the linter. That's why the helpers are called `pathForUseCase` and `samplesFor`.
+- **Fonts in share images** come from `src/assets/fonts/` (next/og needs the raw files). Space Grotesk and Inter are free under the SIL Open Font License.
+- **Navbar "Features" still goes to `/features`**, which doesn't exist yet (404).
 - **The legal pages are templates.** Each page file and each `config/legal/*.ts` file starts with `// Template — have a lawyer review before launch.` Before launch: fill in every `[placeholder]` in `config/company.ts`, create the `legal@`, `abuse@` and `grievance@` inboxes, have a lawyer review all six pages, and make sure the product really does what they promise (AI labels + metadata on every output, moderation before generating, automatic credit refunds, 30-day file deletion, response times). Sources summarising the 2026 IT Rules amendment disagree on the exact grievance deadlines, so the timelines are kept in one place (`grievanceTimelines`) for the lawyer to confirm.
 - **Refund Policy and pricing FAQ must agree.** Both say: failed generations refunded in credits automatically, no credit rollover, cancel anytime until the end of the paid period. Payment-refund rules (7-day first-plan refund under 10% use) are a DRAFT until a payment provider is chosen.
 - **Legal pages moved from `/legal/...` to top-level URLs** (`/terms`, `/privacy`, …) as requested. All links come from `siteConfig.links`, so nothing else needed changing.
@@ -505,6 +568,24 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 12 — 2026-12-17 — SEO, use-case landing pages and MDX blog
+
+- **Request:** Metadata for every marketing page, OpenGraph/Twitter images with next/og (dark branded design), sitemap.xml, robots.txt, JSON-LD (Organization, SoftwareApplication, FAQPage on pricing); dynamic SEO pages `/use-cases/[slug]` from a config file (ai-ugc-video-ads, ai-product-video-maker, hindi-video-ads, skincare-video-ads, fashion-reels-ads, diwali-sale-video-ads, ugc-ads-for-agencies), each with headline, intro, benefits, sample videos, FAQ and CTA; a simple MDX blog with 2 starter posts.
+- **Done:**
+  - Read the Next.js 16 docs (MDX, opengraph-image, sitemap, robots, JSON-LD, dynamic routes with Cache Components).
+  - `src/lib/seo.ts`: `pageMetadata()` (title, description, canonical, OpenGraph, Twitter, default share image) used by every marketing page, plus JSON-LD builders; `src/components/seo/json-ld.tsx` (escapes `<`). Root layout got OpenGraph/Twitter defaults.
+  - Share images: `src/lib/og-image.tsx` (logo, eyebrow, headline, subtitle, language pills, domain, gradient glows) with bundled Space Grotesk / Inter fonts; default `opengraph-image` + `twitter-image`, and per-page ones for use cases and blog posts. Brand icon (`icon.tsx`, `apple-icon.tsx`, shared `brand-mark.tsx`) replaces the default Next.js favicon.
+  - `sitemap.ts`, `robots.ts`.
+  - JSON-LD: Organization + SoftwareApplication (7 offers from `config/pricing.ts`) on the home page, FAQPage on `/pricing` and use-case pages, BlogPosting on posts.
+  - Use cases: slugs + labels in `config/site.ts` (`useCasePages`, also feeds the footer), content in `config/use-cases.ts` (typed: every slug must have content; numbers from `config/pricing.ts`), `/use-cases` index and `/use-cases/[slug]` (prebuilt with `generateStaticParams`).
+  - Blog: `@next/mdx` (+ `@mdx-js/loader`, `@mdx-js/react`, `@types/mdx`), `next.config.ts` page extensions, `src/mdx-components.tsx`, `config/blog.ts`, posts "What are AI UGC ads?" and "5 hooks that work for Indian D2C ads", `/blog` and `/blog/[slug]`.
+  - Reuse: new `FaqAccordion` (replaces `PricingFaq`), `freeTrialLine` in `config/pricing.ts`, `ShowcaseGallery` got `maxColumns` (3 for short lists).
+  - Verified: format, lint, typecheck, build (51 pages, all use cases / posts / share images prebuilt). robots.txt and sitemap.xml (22 URLs) correct; every page has title, description, canonical, og/twitter tags and image; per-page share images render at 1200×630; JSON-LD parses (Organization, SoftwareApplication with 7 offers, FAQPage 6 / 4 questions, BlogPosting). Browser: all 7 use-case pages + index + blog pages at 1280 px and 390 px, sample players, FAQ, internal links, footer links; no sideways scroll, no console errors.
+  - Fixed along the way: default share image missing on pages with their own metadata; per-page images overridden by the default (`ownImage`); empty 4th gallery column on pages with 3 samples; quote marks in headings; OneDrive `.next` EPERM again.
+- **Files:** `config/use-cases.ts`, `config/blog.ts`, `src/content/blog/*.mdx`, `src/mdx-components.tsx`, `src/lib/{seo.ts,og-image.tsx,brand-mark.tsx}`, `src/components/seo/json-ld.tsx`, `src/components/marketing/faq-accordion.tsx`, `src/assets/fonts/*`, `src/app/{sitemap.ts,robots.ts,opengraph-image.tsx,twitter-image.tsx,icon.tsx,apple-icon.tsx}`, `src/app/(marketing)/use-cases/**`, `src/app/(marketing)/blog/**` (all new); `config/site.ts`, `config/pricing.ts`, `next.config.ts`, `package.json`, `src/app/layout.tsx`, every marketing `page.tsx` (metadata), `src/components/marketing/showcase-gallery.tsx`, `.env.example`, READMEs, `CLAUDE.md`, `DOCUMENTATION.md`. Removed: `src/app/favicon.ico`, `src/components/marketing/pricing-faq.tsx`.
+- **Commands:** `npm install` (adds the MDX packages from `package.json`).
+- **New env variables:** none (but `NEXT_PUBLIC_APP_URL` must be the real domain in production).
 
 ### Prompt 11 — 2026-12-17 — About, Contact and legal pages
 
