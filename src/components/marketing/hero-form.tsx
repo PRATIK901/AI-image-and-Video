@@ -3,24 +3,12 @@
 import { ArrowRightIcon, LinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { z } from "zod";
 import { heroContent } from "@config/landing";
 import { siteConfig } from "@config/site";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { normalizeProductUrl } from "@/lib/product-url";
 import { cn } from "@/lib/utils";
-
-// A real web address: http(s) + a domain with a dot (e.g. myshop.in).
-const productUrl = z.url({ protocol: /^https?$/, hostname: z.regexes.domain });
-
-/** Accepts "myshop.in/p/1" as well as "https://myshop.in/p/1". Returns null if invalid. */
-function normalizeProductUrl(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  const result = productUrl.safeParse(withProtocol);
-  return result.success ? result.data : null;
-}
 
 // "Paste your product link" + "Generate my ad".
 // For now it sends the visitor to /signup?url=… (the link is used after sign-up).

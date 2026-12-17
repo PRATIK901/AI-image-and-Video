@@ -98,6 +98,12 @@ All via **fal.ai** unless noted.
 - Workspace data is protected by RLS via `is_workspace_member()` / `has_workspace_role()`. Credits, jobs, models, payments are written only by trusted server code with the admin (service-role) client.
 - `models`, `jobs`, `payments`, `reports` hide some columns from users: select columns by name, never `select('*')`, from user-facing clients.
 
+**Auth rules (built in Prompt 14):**
+
+- Route protection lives in `src/proxy.ts` (Next 16's middleware) + `protectedPrefixes` in `src/lib/redirects.ts`; keep both in sync. The proxy is only a quick check: every signed-in page calls `requireOnboardedUser()` (`src/server/account.ts`) inside `<Suspense>`.
+- Redirect targets from the URL (`?next=`) always go through `safeNextPath()`. Sign-in texts and onboarding choices live in `config/onboarding.ts`; auth routes in `siteConfig.auth`.
+- Anything that adds credits or creates workspaces runs in a Postgres function called with the admin client from a server action (see `complete_onboarding`).
+
 ---
 
 ## 8. Design

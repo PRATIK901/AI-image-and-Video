@@ -1,7 +1,8 @@
 # src/app/(dashboard)
 
-The logged-in app: create ad, my ads, presenters, brand kit, credits and billing, settings.
+The signed-in app under `/app`: create ad, my ads, presenters, brand kit, credits and billing,
+settings. The group name `(dashboard)` is NOT part of the URL: `src/app/(dashboard)/app/page.tsx` → `/app`.
 
-- Route group: `(dashboard)` is NOT part of the URL. `src/app/(dashboard)/ads/page.tsx` → `/ads`.
-- Every page here requires a logged-in user.
+- Every page here needs a signed-in user who finished onboarding: call `requireOnboardedUser()`
+  (`src/server/account.ts`) inside `<Suspense>`. `src/proxy.ts` already sends signed-out visitors to /login.
 - Live job status comes from Supabase Realtime.

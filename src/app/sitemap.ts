@@ -21,6 +21,7 @@ const staticPaths = [
   links.acceptableUse.href,
   links.aiContentPolicy.href,
   links.grievance.href,
+  siteConfig.auth.signup.href,
 ];
 
 const url = (path: string) => new URL(path, siteConfig.url).toString();

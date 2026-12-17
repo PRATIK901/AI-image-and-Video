@@ -74,6 +74,11 @@ export const siteConfig = {
   auth: {
     login: { label: "Log in", href: "/login" },
     signup: { label: "Start free", href: "/signup" },
+    // Signed-in pages (protected by src/proxy.ts)
+    app: { label: "Dashboard", href: "/app" },
+    onboarding: { label: "Set up your workspace", href: "/onboarding" },
+    // Where Google sends people back after signing in (src/app/(auth)/auth/callback)
+    callback: { label: "Signing you in", href: "/auth/callback" },
   },
   footer: {
     product: [links.features, links.showcase, links.pricing, links.blog],

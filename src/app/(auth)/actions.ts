@@ -1,0 +1,111 @@
+"use server";
+
+import type { AuthError } from "@supabase/supabase-js";
+import { redirect } from "next/navigation";
+import { siteConfig } from "@config/site";
+import { publicEnv } from "@/lib/env";
+import { safeNextPath } from "@/lib/redirects";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { emailSchema, otpSchema } from "@/lib/validation/auth";
+import { afterSignInPath } from "@/server/account";
+
+// Sign-in actions (run on the server; the forms in src/components/auth call them).
+// Every input is checked again here: anyone can call a server action directly.
+
+export type AuthActionResult = { ok: true } | { error: string } | null;
+
+/** Plain-language message for a Supabase Auth error. */
+function authErrorMessage(error: AuthError): string {
+  switch (error.code) {
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many attempts. Please wait a minute and try again.";
+    case "otp_expired":
+      return "That code is wrong or has expired. Check the email or send a new code.";
+    case "email_address_invalid":
+      return "Please use a real email address.";
+    case "signup_disabled":
+    case "email_provider_disabled":
+      return "Email sign-in is switched off right now. Please try Google.";
+    default:
+      return error.status === 429
+        ? "Too many attempts. Please wait a minute and try again."
+        : "Something went wrong. Please try again.";
+  }
+}
+
+/** Is Google switched on in Supabase (Authentication → Sign In / Providers)? */
+async function isGoogleEnabled(): Promise<boolean> {
+  try {
+    const response = await fetch(`${publicEnv.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY },
+      cache: "no-store",
+    });
+    const settings = (await response.json()) as { external?: { google?: boolean } };
+    return settings.external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
+/** "Continue with Google": sends the browser to Google, which comes back to /auth/callback. */
+export async function signInWithGoogle(
+  _previous: AuthActionResult,
+  formData: FormData,
+): Promise<AuthActionResult> {
+  if (!(await isGoogleEnabled())) {
+    return { error: "Google sign-in isn't switched on yet. Please use your email for now." };
+  }
+  const callback = new URL(siteConfig.auth.callback.href, publicEnv.NEXT_PUBLIC_APP_URL);
+  callback.searchParams.set("next", safeNextPath(formData.get("next")));
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: callback.toString() },
+  });
+  if (error || !data.url) return { error: "Couldn't reach Google. Please try again." };
+  redirect(data.url);
+}
+
+/** Step 1 of email sign-in: email a 6-digit code (creates the account if it's new). */
+export async function sendEmailCode(email: string): Promise<AuthActionResult> {
+  const parsed = emailSchema.safeParse(email);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data,
+    options: { shouldCreateUser: true },
+  });
+  return error ? { error: authErrorMessage(error) } : { ok: true };
+}
+
+/** Step 2: check the code. On success, go to onboarding (new users) or `next`. */
+export async function verifyEmailCode(
+  email: string,
+  code: string,
+  next: string,
+): Promise<AuthActionResult> {
+  const parsedEmail = emailSchema.safeParse(email);
+  const parsedCode = otpSchema.safeParse(code);
+  if (!parsedEmail.success) return { error: parsedEmail.error.issues[0].message };
+  if (!parsedCode.success) return { error: parsedCode.error.issues[0].message };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: parsedEmail.data,
+    token: parsedCode.data,
+    type: "email",
+  });
+  if (error || !data.user) {
+    return { error: error ? authErrorMessage(error) : "Something went wrong. Please try again." };
+  }
+  redirect(await afterSignInPath(supabase, data.user.id, safeNextPath(next)));
+}
+
+export async function signOut() {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut();
+  redirect("/");
+}

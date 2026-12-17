@@ -117,6 +117,11 @@ export const freeTrialLine = `Start free with ${freeTrial.ads} standard ads${fre
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** True for "starter" | "growth" | "agency" (e.g. checking a ?plan= value from a link). */
+export function isPlanId(value: unknown): value is PlanId {
+  return plans.some((plan) => plan.id === value);
+}
+
 export function getPlan(id: PlanId): Plan {
   const plan = plans.find((candidate) => candidate.id === id);
   if (!plan) throw new Error(`Unknown plan: ${id}`);

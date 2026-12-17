@@ -25,7 +25,8 @@ A living guide to this project, written for a beginner. It is updated after ever
 | About, Contact (form checks only) and 6 legal pages                                         | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed |
 | SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts) | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                  |
 | Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)     | Done — not pushed yet: create a Supabase project and run `npm run db:push`         |
-| Supabase auth (sign-in) + credit functions                                                  | Not started                                                                        |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`  | Built — needs `npm run db:push` + the dashboard steps in "Sign-in setup"           |
+| Credit functions (reserve / spend / refund)                                                 | Not started                                                                        |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                | Not started                                                                        |
 | Webhooks + Cloudflare R2 storage                                                            | Not started                                                                        |
 | Render worker (`/worker`, FFmpeg)                                                           | Not started (folder only)                                                          |
@@ -86,6 +87,7 @@ I am rich/
 │   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
 ├── supabase/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
+│   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   └── migrations/          # SQL files that build the database: tables, RLS, credit ledger (run in order)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
@@ -98,8 +100,9 @@ I am rich/
     │   │                    #   showcase/page.tsx ("/showcase"), pricing/page.tsx ("/pricing"),
     │   │                    #   about/, contact/, terms/, privacy/, refunds/, acceptable-use/,
     │   │                    #   ai-content-policy/, grievance/, use-cases/ (+ [slug]), blog/ (+ [slug])
-    │   ├── (auth)/          # Login / sign-up pages
-    │   ├── (dashboard)/     # Logged-in app pages
+    │   ├── (auth)/          # layout.tsx (split: form + video wall), actions.ts (sign-in server actions),
+    │   │                    #   login/, signup/, onboarding/ (+ actions.ts), auth/callback/route.ts (Google)
+    │   ├── (dashboard)/     # Logged-in app: app/layout.tsx (header) + app/page.tsx ("/app")
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: generate, webhooks
     │   ├── design/          # Hidden /design page showing the whole design system
@@ -119,12 +122,15 @@ I am rich/
     │   │                    #   ContactForm
     │   ├── seo/             # JsonLd (structured data <script>)
     │   ├── legal/           # LegalPage: shared reading layout for all legal pages
-    │   └── dashboard/       # App-only components
+    │   ├── auth/            # AuthForm (Google + email code), OnboardingWizard, page parts, GoogleIcon
+    │   └── dashboard/       # AccountBar (credits + sign out), AppHome
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
-    │   ├── validation/      # zod rules for forms: contact.ts (contact form)
+    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts
+    │   ├── redirects.ts     # Safe ?next= handling, protected paths, /app?url=&plan= links
+    │   ├── product-url.ts   # Checks / tidies a pasted product link
     │   ├── seo.ts           # pageMetadata() + JSON-LD builders (Organization, SoftwareApplication, FAQPage, BlogPosting)
     │   ├── og-image.tsx     # Branded share-image design (next/og)
     │   ├── brand-mark.tsx   # Brand colours + logo tile for generated images
@@ -132,12 +138,13 @@ I am rich/
     ├── assets/fonts/        # Font files for generated images (Open Font License)
     ├── mdx-components.tsx   # Styles for blog posts (required by @next/mdx)
     │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
-    │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS) — stubs; types.ts (generated by npm run db:types)
+    │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS); types.ts (generated by npm run db:types)
     │   ├── r2.ts            # Cloudflare R2 storage — stub
     │   ├── redis.ts         # Upstash rate limits — stub
     │   ├── email.ts         # Resend email — stub
     │   └── providers/       # fal.ts, prodia.ts, openrouter.ts — stubs (server-only)
-    └── server/              # Server-only code (credits, R2, billing, email…)
+    ├── server/              # Server-only code: account.ts (current user, profile, workspace, credits)
+    └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
 ---
@@ -212,6 +219,40 @@ The database is built from the SQL files in `supabase/migrations/` (run oldest f
 **Check it worked:** Supabase dashboard → **Table Editor** shows 20 tables (+ the view `workspace_credit_balance`), each with a "RLS enabled" badge; **Database → Policies** lists the rules; **Advisors → Security Advisor** should show no errors.
 
 **Optional — a local database on your computer** (needs Docker Desktop running): `npx supabase start` (first time downloads a few GB), `npx supabase db reset` (rebuilds the local database from the migrations), `npx supabase gen types --local --lang=typescript --schema public`, `npx supabase stop` when done. The local dashboard is at http://localhost:54323.
+
+### Sign-in setup (Supabase Auth: email code + Google) — step by step
+
+Do the "Database setup" above first (onboarding needs the tables). `.env.local` must have the 3 Supabase keys and `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
+
+**A. Email sign-in with a 6-digit code (Supabase dashboard)**
+
+1. **Authentication → URL Configuration**
+   - **Site URL:** `http://localhost:3000` (change to `https://<your-domain>` at launch).
+   - **Redirect URLs → Add URL:** `http://localhost:3000/auth/callback` (at launch also `https://<your-domain>/auth/callback`).
+2. **Authentication → Emails → Templates.** Open **Magic link**, set the subject to `Your sign-in code`, and replace the body with the contents of `supabase/templates/sign-in-code.html` → **Save**. Do the same for **Confirm signup** (new users get that one). The `{{ .Token }}` in the template becomes the 6-digit code; without it Supabase sends a link instead of a code.
+3. **Authentication → Sign In / Providers → Email:** keep it enabled; check that **Email OTP length** is `6` (and set **Email OTP expiration** to e.g. `600` seconds = 10 minutes if you like).
+4. **Before launch — your own email sender.** Supabase's built-in sender only allows a few emails per hour and is meant for testing. Set up **Authentication → Emails → SMTP Settings** with Resend (already in our stack; free plan to start): host `smtp.resend.com`, port `465`, user `resend`, password = a Resend API key, sender e.g. `login@<your-domain>` (the domain must be verified in Resend).
+
+**B. Google sign-in — Google Cloud part**
+
+1. Go to https://console.cloud.google.com → project picker (top left) → **New project** → name it (e.g. your brand) → **Create**, then select it.
+2. Menu → **Google Auth Platform** (older screens: _APIs & Services → OAuth consent screen_) → **Get started**:
+   - **App information:** app name = your brand name, user support email = your email.
+   - **Audience:** **External**.
+   - **Contact information:** your email → agree to the policy → **Create**.
+3. **Branding** (left menu): add the **App home page** (`https://<your-domain>`), **Privacy policy** (`https://<your-domain>/privacy`) and **Terms of service** (`https://<your-domain>/terms`) links, and under **Authorized domains** add `<project-ref>.supabase.co` (and your own domain once you have one) → **Save**. A logo is optional (adding one requires Google's brand verification).
+4. **Data Access → Add or remove scopes:** tick `.../auth/userinfo.email`, `.../auth/userinfo.profile` and `openid` → **Update** → **Save**. These are basic scopes, so no Google security review is needed.
+5. **Clients → Create client:**
+   - **Application type:** Web application; **Name:** e.g. "Web app".
+   - **Authorized JavaScript origins:** `http://localhost:3000` (at launch add `https://<your-domain>`).
+   - **Authorized redirect URIs:** `https://<project-ref>.supabase.co/auth/v1/callback` — copy the exact value from Supabase (step C1, "Callback URL (for OAuth)"). Note: this is **Supabase's** address, not ours.
+   - **Create**, then copy the **Client ID** and **Client secret** (download the JSON — the secret may not be shown again).
+6. **Audience:** while the app is in **Testing**, only the Google accounts listed under **Test users** can sign in — add your own Gmail. Before launch click **Publish app** (status "In production").
+
+**C. Google sign-in — Supabase part**
+
+1. **Authentication → Sign In / Providers → Google** → turn **Enable Sign in with Google** on → paste the **Client ID** and **Client Secret** → **Save**. (The "Callback URL (for OAuth)" shown here is the one for step B5.)
+2. That's it — the "Continue with Google" button works now. (Until Google is enabled, the button shows "Google sign-in isn't switched on yet".) Our app never sees the Google secret: it stays in Supabase.
 
 **Tip (OneDrive):** this project lives inside OneDrive, which tries to sync the huge `node_modules` folder. That makes `npm install` slow (it took ~7 minutes). If it becomes annoying, move the project to a folder outside OneDrive (e.g. `C:\dev\yourbrand`) — Git (and later GitHub) will be your backup instead.
 
@@ -310,6 +351,14 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 | Which video each use-case tab shows     | `sampleId` in `useCasesContent` (ids from `config/samples.ts`)                                                        |
 | The three language videos               | `languageSamples` in `config/samples.ts` (files `public/samples/lang-*.mp4/.jpg`)                                     |
 | Card sizes / icons of the features grid | `layout` at the top of `src/components/marketing/features-bento.tsx`                                                  |
+
+### Sign-in and onboarding
+
+- **`/login` and `/signup`:** split layout — form on the left, the looping sample-ad wall on the right (large screens; phones get just the form). Two ways in: **Continue with Google**, or **email → 6-digit code** (new emails get an account automatically, no password). The code box accepts paste / phone auto-fill and signs in as soon as 6 digits are in; "Send a new code" unlocks after 60 seconds. `/signup?url=…&plan=…` shows the product link and plan picked on the home / pricing page and carries them through sign-in and onboarding to `/app?url=…&plan=…`.
+- **Protected pages (`src/proxy.ts`):** signed-out visitors on `/app/*`, `/admin/*` or `/onboarding` go to `/login?next=<page>` and come back after signing in; signed-in users opening `/login` or `/signup` go to their dashboard. The proxy also keeps the session fresh. (Next.js 16 renamed "middleware" to "proxy".) `?next=` only accepts our own pages, so a crafted link can't send users to another site.
+- **Onboarding (`/onboarding`, 3 steps with a progress bar):** 1) name, brand / company name, role (brand owner, marketer, agency); 2) country (sets INR or USD) and main category; 3) accept the AI-content declaration and the Acceptable Use Policy (both required, with links). Then one database function (`complete_onboarding`, called only by the server) saves the profile and both declarations (with version, IP and browser), creates the workspace with the user as owner, and adds the **600 free-trial credits** to the ledger (type `trial`) — all or nothing, and a double click can't create two workspaces. The user then lands on `/app` (keeping `?url=` / `?plan=`).
+- **`/app` (first dashboard page):** welcome, credit balance (≈ standard ads), the product link / plan carried over from sign-up, sign out. Ad creation comes in a later prompt. Every `/app` page checks the user and sends unfinished accounts to onboarding (`requireOnboardedUser()` in `src/server/account.ts`).
+- **Texts and choices** (roles, categories, countries, declaration wording and version): `config/onboarding.ts`.
 
 ### Database (Supabase) — tables and security
 
@@ -589,6 +638,17 @@ npm run typecheck
 npm run format:check
 ```
 
+**Sign-in and onboarding (after "Sign-in setup" in section 4)**
+
+1. Open http://localhost:3000/app while signed out → you land on `/login?next=/app`.
+2. Open http://localhost:3000/signup?url=myshop.in/serum&plan=growth → the box shows "Your first ad will use myshop.in" and "Growth plan chosen".
+3. Type your email → **Email me a code** → open the email → type the 6 digits (or paste them) → you land on **Set up your workspace**, step 1 of 3.
+4. Click **Continue** with empty fields → red messages appear under each field. Fill in name, brand and role → Continue → pick country (try "United States": the note switches to "$ USD") and a category → Continue → try **Create my workspace** without ticking the boxes (messages), then tick both → you land on `/app?url=…&plan=growth` with **600 credits** and your product link.
+5. Supabase dashboard → Table Editor: `workspaces` has your brand, `workspace_members` says `owner`, `credit_ledger` has one `trial` row of 600, `declarations` has 2 rows.
+6. Open http://localhost:3000/login while signed in → you go straight to `/app`. Click **Sign out** → home page; `/app` sends you to login again.
+7. Google (after steps B and C): **Continue with Google** → pick your account → onboarding (first time) or `/app`.
+8. Phone view (F12 → device toolbar): the video panel is hidden, the form fills the screen.
+
 **Database (after the "Database setup" steps in section 4)**
 
 1. Supabase dashboard → **Table Editor**: 20 tables, each marked "RLS enabled".
@@ -606,6 +666,12 @@ npm run format:check
 
 ## 8. Good to know (gotchas)
 
+- **Next.js 16: "middleware" is now `src/proxy.ts`** (same idea, new name; it runs on the Node.js runtime). Its `matcher` must be written out by hand — keep it in sync with `protectedPrefixes` in `src/lib/redirects.ts`. The proxy is only a quick check: pages still verify the user (`requireOnboardedUser()`), always inside `<Suspense>` because they read cookies.
+- **Sign-in emails send a link instead of a code?** The Supabase email templates ("Magic link" and "Confirm signup") must contain `{{ .Token }}` — see "Sign-in setup".
+- **"Too many attempts" when testing email sign-in:** Supabase's built-in email sender allows only a few emails per hour. Wait, use Google, or set up Resend SMTP (see "Sign-in setup", step A4).
+- **Google sends you to the home page instead of `/app`:** `http://localhost:3000/auth/callback` (or your domain's) is missing from Supabase → Authentication → URL Configuration → Redirect URLs.
+- **Google says "redirect_uri_mismatch":** the Authorized redirect URI in Google Cloud must be exactly Supabase's `https://<project-ref>.supabase.co/auth/v1/callback`.
+- **Google says "Access blocked … has not completed the Google verification process":** the app is in Testing and your Gmail isn't a test user — add it under Google Auth Platform → Audience, or publish the app.
 - **Database: never edit a pushed migration.** Supabase records which files ran. To change the database, add a new file (`npx supabase migration new <name>`), push it, then `npm run db:types`.
 - **Database: `select('*')` fails on `models`, `jobs`, `payments` and `reports`** for signed-in users ("permission denied"), because they hide some columns (our costs, raw payment data, reporter email). Ask for the columns you need by name, e.g. `.from("models").select("id, name, credits, badge")`. The server's admin client (service role) can read everything.
 - **Database: only the server writes credits, jobs, models, payments.** Use the admin client (`src/lib/supabase/admin.ts`, service role) in trusted server code; never give users a way to insert ledger rows.
@@ -653,6 +719,22 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 14 — 2026-12-17 — Sign-in (Google + email code), protected pages, onboarding
+
+- **Request:** Supabase Auth with Google and email OTP (6-digit code); dark split `/login` and `/signup` (form left, looping sample ads right); protect `/app/*` and `/admin/*`; 3-step onboarding with progress (name / brand / role → country + category → AI-content declaration and Acceptable Use Policy, stored in `declarations`); on completion create the workspace (user = owner), give 600 trial credits via the ledger and go to `/app`, keeping `?url=` / `?plan=`; exact Google setup steps.
+- **Done:**
+  - Supabase clients implemented (`@supabase/ssr` 0.12.7 + `@supabase/supabase-js` 2.120.1, free): browser, server (session cookies) and admin (secret key).
+  - `src/proxy.ts` (Next 16's middleware): refreshes the session, protects `/app`, `/admin`, `/onboarding`, sends signed-in users away from `/login` / `/signup`. Safe `?next=` handling (`src/lib/redirects.ts`).
+  - `/login`, `/signup` (split layout in `src/app/(auth)/layout.tsx`), `AuthForm` (Google button + email → code, resend timer, auto-submit), `/auth/callback` route for Google, server actions in `src/app/(auth)/actions.ts` with friendly error messages; the Google button explains when Google isn't enabled yet.
+  - `/onboarding`: `OnboardingWizard` (3 animated steps, progress bar, per-step checks with zod, accessible errors and focus), server action calling the new database function `complete_onboarding` (migration `20261217130000_onboarding.sql`: `profiles.job_role` + `onboarded_at`, `workspaces.category`; users can no longer write `onboarded_at` / `email` on their profile).
+  - `/app`: header with workspace, credits and sign out; welcome page with balance and the carried-over product link / plan.
+  - Sign-in code email template `supabase/templates/sign-in-code.html` (also wired into `supabase/config.toml` for local use); `config/onboarding.ts` for all texts and choices; `normalizeProductUrl` moved to `src/lib/product-url.ts`; `isPlanId()` in `config/pricing.ts`; `/signup` added to the sitemap; `/app`, `/onboarding`, `/auth/` blocked in robots.txt.
+- **Verified so far:** database function tested on Postgres (PGlite) — 81 checks incl. idempotent double submit, owner + 600 credits + 2 declarations, users can't call it or mark themselves onboarded. format, lint, typecheck, build pass. Against the real Supabase project: signed-out redirects for `/app`, `/onboarding`, `/admin`; `/auth/callback` without a valid code → `/login?error=google`; `?next=//evil.com` ignored; `/signup?url&plan` shows both and passes them on; Google button shows "isn't switched on yet"; desktop and phone screenshots checked. **Not yet tested:** the full code → onboarding → `/app` flow, because the migrations aren't pushed yet (the CLI is logged in to a different Supabase account than the project in `.env.local`).
+- **Note:** `src/lib/supabase/types.ts` is currently a stand-in generated from the migrations; `npm run db:types` replaces it with Supabase's own version after the push.
+- **Files:** new — `src/proxy.ts`, `src/app/(auth)/{layout.tsx,actions.ts}`, `src/app/(auth)/{login,signup,onboarding}/page.tsx`, `src/app/(auth)/onboarding/actions.ts`, `src/app/(auth)/auth/callback/route.ts`, `src/app/(dashboard)/app/{layout,page}.tsx`, `src/components/auth/*` (auth-form, auth-form-skeleton, auth-heading, google-icon, login-content, signup-content, onboarding-content, onboarding-wizard, README), `src/components/dashboard/{account-bar,app-home}.tsx`, `src/server/account.ts`, `src/lib/{redirects,product-url}.ts`, `src/lib/validation/{auth,onboarding}.ts`, `src/lib/supabase/types.ts`, `config/onboarding.ts`, `supabase/migrations/20261217130000_onboarding.sql`, `supabase/templates/sign-in-code.html`; changed — `src/lib/supabase/{client,server,admin}.ts`, `src/components/marketing/hero-form.tsx`, `config/{site,pricing}.ts`, `src/app/{robots,sitemap}.ts`, `supabase/config.toml`, `supabase/migrations/README.md`, `package.json`, `package-lock.json`, READMEs, `CLAUDE.md`, `DOCUMENTATION.md`.
+- **Commands:** `npm install`; then `npx supabase login` (with the account that owns the project), link, `npm run db:push`, `npm run db:types` (section 4).
+- **Env variables:** none new (`NEXT_PUBLIC_APP_URL` must be `http://localhost:3000` locally — it's the base of the Google return address).
 
 ### Prompt 13 — 2026-12-17 — Supabase database (tables, RLS, credit ledger)
 
