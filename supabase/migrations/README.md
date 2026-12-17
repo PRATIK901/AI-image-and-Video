@@ -1,7 +1,21 @@
 # supabase/migrations
 
-SQL files that build the database, applied in order (oldest first): tables, Row Level
-Security policies, and the Postgres functions that change credits atomically
-(reserve, spend, refund, top-up). Balance = sum of the credit ledger.
+SQL files that build the database, applied in order (oldest first) with `npm run db:push`
+(step-by-step guide: DOCUMENTATION.md, section 4 "Database setup").
 
-Never edit a migration that has already been applied. Add a new file instead.
+| File                                     | What it creates                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `20261217120000_accounts.sql`            | profiles, workspaces, workspace_members, RLS helper functions, sign-up trigger |
+| `20261217120100_brand_and_catalog.sql`   | brand_kits, products, product_images, presenters, voices                       |
+| `20261217120200_models_ads_jobs.sql`     | models, ad_projects, ad_variants, jobs, render_tasks                           |
+| `20261217120300_credits_and_billing.sql` | plans, subscriptions, payments, credit_ledger, workspace_credit_balance view   |
+| `20261217120400_compliance.sql`          | declarations, reports, audit_log                                               |
+
+Rules:
+
+- Never edit a migration that has already been pushed. Add a new file instead:
+  `npx supabase migration new <short_name>`.
+- Every new table: enable Row Level Security, add policies and explicit grants in the same file.
+- After pushing, regenerate the TypeScript types: `npm run db:types`.
+- Still to come: the Postgres functions that change credits atomically (reserve, commit,
+  refund, top-up). Balance = sum of the credit ledger.

@@ -11,7 +11,9 @@
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "ui:add": "node scripts/ui-add.mjs",
-    "env:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-env.ts"
+    "env:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-env.ts",
+    "db:push": "supabase db push",
+    "db:types": "supabase gen types --linked --lang=typescript --schema public > src/lib/supabase/types.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -42,6 +44,7 @@
     "eslint-config-next": "16.5.2",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^2.122.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

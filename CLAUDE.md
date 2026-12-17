@@ -92,6 +92,12 @@ All via **fal.ai** unless noted.
 5. **Every AI output is labelled as AI-generated** in its metadata, and users accept an AI-content declaration at signup (India IT Rules 2026). Presenters are AI-generated faces only — never a real person without signed consent.
 6. **The script generator must avoid** fake personal testimonials ("I used this for 30 days"), medical claims and income claims.
 
+**Database rules (built in Prompt 13):**
+
+- Schema changes only as new files in `supabase/migrations/` (`npx supabase migration new <name>`); never edit a pushed migration. Every new table gets RLS + explicit grants in the same file, then run `npm run db:types`.
+- Workspace data is protected by RLS via `is_workspace_member()` / `has_workspace_role()`. Credits, jobs, models, payments are written only by trusted server code with the admin (service-role) client.
+- `models`, `jobs`, `payments`, `reports` hide some columns from users: select columns by name, never `select('*')`, from user-facing clients.
+
 ---
 
 ## 8. Design
