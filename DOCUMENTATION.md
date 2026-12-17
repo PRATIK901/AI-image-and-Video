@@ -17,6 +17,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Git                                            | Initialised, commits on `main`                      |
 | Configuration (env variables, client stubs)    | Done — keys still to be filled in `.env.local`      |
 | Marketing layout (navbar, mobile menu, footer) | Done — pages behind most links not built yet (404)  |
+| Landing hero (headline, link form, video wall) | Done — uses placeholder sample videos               |
 | Supabase (auth, database, credits ledger)      | Not started                                         |
 | AI generation (fal.ai / Prodia / OpenRouter)   | Not started                                         |
 | Webhooks + Cloudflare R2 storage               | Not started                                         |
@@ -62,13 +63,16 @@ I am rich/
 ├── .env.example             # Every env variable name + where to get it (no real values, committed)
 ├── .env.local               # YOUR real keys (never committed, Git ignores it)
 ├── config/
-│   └── site.ts              # Brand, nav + footer links, socials, currency logic
+│   ├── site.ts              # Brand, nav + footer links, socials, currency logic
+│   ├── landing.ts           # Landing-page words (hero headline, form texts, stats)
+│   └── samples.ts           # Sample ads for the hero video wall
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
 ├── supabase/migrations/     # SQL files that build the database (tables, RLS, credit functions)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
+│   └── samples/             # Placeholder sample ads: sample-01…09 .mp4 + .jpg posters
 └── src/
     ├── app/
     │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/")
@@ -82,7 +86,7 @@ I am rich/
     ├── components/
     │   ├── ui/              # 18 restyled shadcn/ui components (incl. Sheet)
     │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
-    │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, social icons
+    │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
@@ -190,7 +194,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - Hidden review page at `/design`.
 - Env variable checking (`src/lib/env.ts`, `npm run env:check`).
 - Marketing layout for all public pages: sticky glass navbar (more solid on scroll), full-screen animated mobile menu, footer with link columns, social icons, current year and "Made in India" line. Skip-to-content link for keyboard users.
-- Temporary home hero (brand, tagline, Start free + See examples buttons).
+- Landing hero on `/`: gradient headline, sub-headline, product-link form (goes to `/signup?url=…`), trust row (Meta / Instagram / YouTube), stats (20s ads, 3 languages, 5 variations), and a 3-column auto-scrolling wall of phone mockups playing sample ads.
+
+### Replacing the sample ads with real ones
+
+1. Export each ad as a vertical **MP4** (9:16, H.264, no sound needed, ideally under 2 MB and 6–15 s) and a **poster JPG** (its first frame).
+2. Put both in `public/samples/` (e.g. `serum-hinglish.mp4` + `serum-hinglish.jpg`).
+3. Edit `config/samples.ts`: change `title`, `category`, `language`, `video` and `poster` for each entry. Keep 9 entries (3 per column) or a multiple of 3.
+4. Delete the old placeholder files. Placeholder poster command (if ever needed): `ffmpeg -ss 0.5 -i ad.mp4 -frames:v 1 -q:v 5 ad.jpg`.
+
+To change the hero words (headline, sub-headline, stats, trust row): edit `config/landing.ts`.
+
 - Typed placeholder files for Supabase, R2, Redis, email, fal, Prodia, OpenRouter (they throw "Not set up yet" until filled in).
 
 ### Design system cheat sheet
@@ -260,6 +274,16 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 6. Phone view (`F12` → `Ctrl + Shift + M`, pick a phone): links are replaced by a ☰ button. Tap it: a full-screen menu opens and the links slide in one by one. Tap ✕, press `Esc`, or tap a link to close it.
 7. Clicking most links shows the 404 page for now — those pages are built in later prompts.
 
+**Landing hero**
+
+1. With `npm run dev` running, open http://localhost:3000.
+2. Words, buttons and the phone wall fade/slide in when the page loads.
+3. The three columns of phones scroll slowly upward, each at a different speed, and the videos play (muted). Click the round ⏸ button at the bottom-right of the wall: everything stops. Click ▶ to resume.
+4. Type `hello` in the link box and press **Generate my ad**: a red message asks for a valid link. Type `myshop.in/products/serum` and press it again: you land on `/signup?url=https%3A%2F%2Fmyshop.in%2Fproducts%2Fserum` (404 for now — the signup page comes later).
+5. Phone view (`F12` → `Ctrl + Shift + M`): text, form and stats come first; scroll down to see the phone wall. Nothing scrolls sideways.
+6. Reduced motion (DevTools `Ctrl + Shift + P` → "Emulate CSS prefers-reduced-motion: reduce" → reload): the wall stands still and shows poster images only, no pause button.
+7. Speed check: DevTools → Network tab → filter "media". Only the videos visible on screen are downloaded.
+
 **Design system review page**
 
 1. With `npm run dev` running, open http://localhost:3000/design.
@@ -314,6 +338,8 @@ npm run format:check
 - **Brand icons:** lucide-react v1 removed brand logos (Instagram, YouTube…), so they are small SVGs in `src/components/marketing/social-icons.tsx`.
 - **Flag emoji on Windows:** Windows shows 🇮🇳 as the letters "IN", so the footer draws the flag as an SVG instead.
 - **Current year / dates:** with Next.js 16 Cache Components, `new Date()` in a server component breaks the build. The footer uses a `"use cache"` function with `cacheLife("days")`, so the home page stays pre-built and refreshes daily (that's why the build shows `/  1d`).
+- **Videos only load when visible.** `LazyVideo` waits until a phone is on screen before downloading its MP4, pauses it when it scrolls away, and never loads videos for "reduce motion" or "data saver" visitors. Keep sample MP4s small.
+- **"~70% cheaper" is a comparative claim.** Indian advertising rules (ASCI) and consumer law require it to be true and provable. Before launch, check competitors' current prices per ad, keep screenshots, and update `config/landing.ts` if needed.
 - **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
@@ -321,6 +347,22 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 6 — 2026-12-17 — Landing hero
+
+- **Request:** Premium hero: headline + sub-headline (AI presenters, Hindi/Hinglish/English, minutes, ~70% cheaper), product-link input + "Generate my ad" (→ `/signup?url=…`), 3-column auto-scrolling video wall of phone mockups with muted looping sample ads from a config array (posters, lazy-load), gradient glow, trust row, stats, Framer Motion entrance animations, reduced motion, perfect on mobile.
+- **Done:**
+  - `src/components/marketing/hero.tsx` (lowercase to match the other file names) + `hero-form.tsx`, `video-wall.tsx`, `lazy-video.tsx`. Home page now shows the hero.
+  - Words in `config/landing.ts`; sample ads in `config/samples.ts`.
+  - Generated 9 placeholder sample ads with FFmpeg (`public/samples/sample-01…09.mp4` + `.jpg` posters, ~540 KB total), labelled "Sample ad – replace me".
+  - Form accepts links with or without `https://`, validates them with zod (must have a real domain), shows an accessible error, then routes to `/signup?url=…`.
+  - Video wall: seamless CSS marquee (new `animate-marquee-up` in `globals.css`), 3 speeds, middle column offset, fade at top/bottom, glow behind, "AI" label + language chip on each phone, pause/play button.
+  - Videos load and play only while visible; none for reduced-motion or data-saver visitors.
+  - Changed the trial note to "3 watermarked ads" (removed "no card needed": payments aren't decided).
+  - Verified: lint, typecheck, build pass. Browser checks: 9 of 18 video slots load on desktop (only visible ones), columns move and stop with the pause button, invalid link shows the error, valid link routes correctly, no sideways scroll at 320/390 px, reduced motion = no videos and no animation.
+- **Files:** `config/landing.ts`, `config/samples.ts` (new), `public/samples/*` (new), `src/components/marketing/{hero,hero-form,video-wall,lazy-video}.tsx` (new), `src/app/(marketing)/page.tsx`, `src/app/globals.css`, READMEs, `CLAUDE.md`, `DOCUMENTATION.md`.
+- **Commands:** none new.
+- **New env variables:** none.
 
 ### Prompt 5 — 2026-12-16 — Marketing layout (navbar + footer)
 

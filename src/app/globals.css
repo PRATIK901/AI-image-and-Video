@@ -118,6 +118,17 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
+  /* Endless upward scroll used by the hero video wall. Speed: set --marquee-duration. */
+  --animate-marquee-up: marquee-up var(--marquee-duration, 40s) linear infinite;
+  @keyframes marquee-up {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, -50%, 0);
+    }
+  }
+
   /* Slow drifting blobs used by <AnimatedGradient /> */
   --animate-aurora: aurora 18s ease-in-out infinite alternate;
   @keyframes aurora {
