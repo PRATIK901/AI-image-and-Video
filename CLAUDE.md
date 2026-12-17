@@ -112,6 +112,8 @@ All via **fal.ai** unless noted.
 - Autoplaying video must be muted, lazy-loaded (only play on screen), pausable, and replaced by posters for reduced-motion users (see `LazyVideo` / `VideoWall`).
 - Navigation and footer links live in `config/site.ts` (`siteConfig.nav`, `siteConfig.links`, `siteConfig.footer`, `siteConfig.auth`). Never hard-code a marketing link.
 - Next.js 16 with Cache Components: don't call `new Date()` directly in a server component; put it in a `"use cache"` function (see `getCurrentYear` in the footer) or a client component.
+- Plan prices, credits, credit costs and the free trial come only from `config/pricing.ts` (single source of truth, also for billing). Never type a price or credit number into a component or into `config/landing.ts`.
+- With Cache Components, anything that reads `headers()`, `cookies()` or `searchParams` must sit inside `<Suspense>` (see `VisitorCurrency`).
 - Animations must respect `prefers-reduced-motion`. Don't add/remove elements based on `useReducedMotion()` during render (hydration error); hide them with `motion-reduce:hidden` instead.
 
 ---

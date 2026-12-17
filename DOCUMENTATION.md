@@ -9,24 +9,25 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                    | Status                                                 |
-| ----------------------------------------------------------------------- | ------------------------------------------------------ |
-| Project brief (`CLAUDE.md`)                                             | Done                                                   |
-| Next.js web app                                                         | Skeleton done (placeholder home page, folders made)    |
-| Design system (colours, fonts, components)                              | Done — review at `/design`                             |
-| Git                                                                     | Initialised, commits on `main`                         |
-| Configuration (env variables, client stubs)                             | Done — keys still to be filled in `.env.local`         |
-| Marketing layout (navbar, mobile menu, footer)                          | Done — pages behind most links not built yet (404)     |
-| Landing hero (headline, link form, video wall)                          | Done — uses placeholder sample videos                  |
-| How it works (4 steps) + interactive demo                               | Done — front-end animation only, sample video          |
-| Landing sections: features, use cases, languages, comparison, final CTA | Done — placeholder videos; verify claims before launch |
-| Showcase gallery (`/showcase` + home section)                           | Done — 12 placeholder ads with stand-in sound          |
-| Supabase (auth, database, credits ledger)                               | Not started                                            |
-| AI generation (fal.ai / Prodia / OpenRouter)                            | Not started                                            |
-| Webhooks + Cloudflare R2 storage                                        | Not started                                            |
-| Render worker (`/worker`, FFmpeg)                                       | Not started (folder only)                              |
-| Billing layer (provider-agnostic)                                       | Not started                                            |
-| Deployment (Vercel + Railway)                                           | Not started                                            |
+| Area                                                                     | Status                                                   |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                                              | Done                                                     |
+| Next.js web app                                                          | Skeleton done (placeholder home page, folders made)      |
+| Design system (colours, fonts, components)                               | Done — review at `/design`                               |
+| Git                                                                      | Initialised, commits on `main`                           |
+| Configuration (env variables, client stubs)                              | Done — keys still to be filled in `.env.local`           |
+| Marketing layout (navbar, mobile menu, footer)                           | Done — pages behind most links not built yet (404)       |
+| Landing hero (headline, link form, video wall)                           | Done — uses placeholder sample videos                    |
+| How it works (4 steps) + interactive demo                                | Done — front-end animation only, sample video            |
+| Landing sections: features, use cases, languages, comparison, final CTA  | Done — placeholder videos; verify claims before launch   |
+| Showcase gallery (`/showcase` + home section)                            | Done — 12 placeholder ads with stand-in sound            |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ) | Done — FAQ policies marked DRAFT; payments not connected |
+| Supabase (auth, database, credits ledger)                                | Not started                                              |
+| AI generation (fal.ai / Prodia / OpenRouter)                             | Not started                                              |
+| Webhooks + Cloudflare R2 storage                                         | Not started                                              |
+| Render worker (`/worker`, FFmpeg)                                        | Not started (folder only)                                |
+| Billing layer (provider-agnostic)                                        | Not started                                              |
+| Deployment (Vercel + Railway)                                            | Not started                                              |
 
 ---
 
@@ -69,7 +70,8 @@ I am rich/
 │   ├── site.ts              # Brand, nav + footer links, socials, currency logic
 │   ├── landing.ts           # All landing-page words, prices and claims (every section)
 │   ├── samples.ts           # Sample ads for the hero video wall, use-case tabs, language switcher
-│   └── showcase.ts          # Showcase gallery items + filter options (typed)
+│   ├── showcase.ts          # Showcase gallery items + filter options (typed)
+│   └── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
@@ -82,7 +84,7 @@ I am rich/
 └── src/
     ├── app/
     │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/"),
-    │   │                    #   showcase/page.tsx ("/showcase")
+    │   │                    #   showcase/page.tsx ("/showcase"), pricing/page.tsx ("/pricing")
     │   ├── (auth)/          # Login / sign-up pages
     │   ├── (dashboard)/     # Logged-in app pages
     │   ├── admin/           # Admin panel at /admin
@@ -91,16 +93,18 @@ I am rich/
     │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion)
     │   └── globals.css      # Design tokens: colours, fonts, gradient, glass, glow
     ├── components/
-    │   ├── ui/              # 18 restyled shadcn/ui components (incl. Sheet)
+    │   ├── ui/              # 19 restyled shadcn/ui components (incl. Sheet, Accordion)
     │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
     │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo,
     │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
     │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame,
-    │   │                    #   ShowcaseGallery, ShowcasePlayer, ShowcaseSection, TierBadge
+    │   │                    #   ShowcaseGallery, ShowcasePlayer, ShowcaseSection, TierBadge,
+    │   │                    #   PricingSection, PlanCards, PricingCalculator, CreditsTable, PricingFaq…
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
+    │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
     │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
     │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS) — stubs
     │   ├── r2.ts            # Cloudflare R2 storage — stub
@@ -222,7 +226,7 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
   - Presenters show initials until real AI-generated presenter faces exist.
   - The demo store uses the reserved `.example` domain so it can never point at a real shop.
 
-**Landing page order:** Hero → How it works (+ demo) → Showcase (first 8 ads) → Features → Use cases → Languages → Compare → Final CTA → footer. Each section has an id, so `/#showcase`, `/#features`, `/#use-cases`, `/#languages`, `/#compare` jump straight to it.
+**Landing page order:** Hero → How it works (+ demo) → Showcase (first 8 ads) → Features → Use cases → Languages → Compare → Pricing → Final CTA → footer. Each section has an id, so `/#showcase`, `/#features`, `/#use-cases`, `/#languages`, `/#compare`, `/#pricing` jump straight to it.
 
 - **Features bento grid** (`#features`): 10 glass cards in an uneven grid (big presenters card, wide voices / captions / festivals cards with small animated pictures). Cards lift, glow and tilt their icon on hover.
 - **Use-case tabs** (`#use-cases`): Beauty & skincare, Fashion, Food & beverage, Gadgets, Agencies. Each tab shows a sample ad video, a short pitch and 3 ✓ benefits. Keyboard: arrow keys move between tabs.
@@ -238,6 +242,25 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 | Which video each use-case tab shows     | `sampleId` in `useCasesContent` (ids from `config/samples.ts`)                                                        |
 | The three language videos               | `languageSamples` in `config/samples.ts` (files `public/samples/lang-*.mp4/.jpg`)                                     |
 | Card sizes / icons of the features grid | `layout` at the top of `src/components/marketing/features-bento.tsx`                                                  |
+
+### Pricing
+
+- **`/pricing` page:** currency switch (₹ INR / $ USD), disabled "Yearly — coming soon" switch, Starter / Growth / Agency cards (Growth = "Most popular"), each with price, monthly credits, "about X standard ads" (plus HD / Premium counts and price per standard ad) and **Choose …** → `/signup?plan=starter|growth|agency`. Then the free-trial callout (600 credits = 3 watermarked standard ads, no card needed), the "What credits buy" table, the **calculator** (slider "How many ads per month?" 1–100 + ad quality → cheapest plan that covers it, or "contact us" above Agency) and the FAQ accordion.
+- **Home page:** "Plans that grow with your ads" section with the currency switch, the 3 cards and a link to `/pricing`.
+- **Which currency first?** On Vercel every request carries `x-vercel-ip-country` (e.g. `IN`, `US`). India → INR, any other country → USD, no header (e.g. `localhost`) → INR. Visitors can always switch.
+- **How it works technically:** reading a request header makes that part of the page depend on the visitor. With Next.js 16 Cache Components it sits inside `<Suspense>`: the rest of the page is still prerendered ("◐ Partial Prerender" in the build output) and only the price cards stream in, with a skeleton for a split second.
+
+**Changing prices or credits** — edit only `config/pricing.ts`:
+
+| What                                                                           | Where in `config/pricing.ts` |
+| ------------------------------------------------------------------------------ | ---------------------------- |
+| Plan price (₹ and $), monthly credits, description, "Most popular"             | `plans`                      |
+| Credits per product (standard / HD / premium ad, hook, image set, translation) | `creditCosts`                |
+| Bullet list on every plan card                                                 | `planFeatures`               |
+| Free trial (credits, number of ads, watermark, card needed)                    | `freeTrial`                  |
+| Yearly billing on/off                                                          | `billing.yearlyAvailable`    |
+
+Everything else updates by itself: the cards, "about X ads", price per ad, the calculator, the credits table, the trial texts in the hero / CTA, the landing comparison table ("From ~₹200 / $2.9") and the Agency use-case bullet. Page words and FAQ answers are in `config/landing.ts` (`pricingContent`, `pricingFaq`).
 
 ### Showcase gallery
 
@@ -360,6 +383,17 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 5. Phone view (`F12` → `Ctrl + Shift + M`, pick a phone, reload): 2 columns, tiles play by themselves when on screen, filters scroll sideways, the player's button stays pinned at the bottom.
 6. Home page: scroll to "See what brands can make": 8 ads, **See all ads** → `/showcase`.
 
+**Pricing**
+
+1. Open http://localhost:3000/pricing. "Pricing" is highlighted in the navbar; ₹ INR is selected (no Vercel header on your computer = India default).
+2. Growth has the "Most popular" badge and a glowing border. Starter says "About 10 standard ads", Growth 27, Agency 60.
+3. Click **$ USD**: prices change to $29 / $79 / $149. The "Yearly — coming soon" switch can't be turned on.
+4. **Choose Growth** goes to `/signup?plan=growth` (404 until sign-up exists).
+5. Calculator: drag the slider (or click its knob and use ← → / Home / End). At 15 standard ads it recommends Growth (3,000 of 5,500 credits). Choose **Premium** in "Ad quality" and slide to 20+: it says it's more than the biggest plan and offers **Contact us**.
+6. FAQ: click a question to open it, click again to close.
+7. Pretend to be a US visitor (optional, Git Bash): `curl -s -H "x-vercel-ip-country: US" http://localhost:3000/pricing | grep -o '\$29' | head -1` prints `$29`; without the header you get rupees.
+8. Home page: scroll to "Plans that grow with your ads" → same cards + link to `/pricing`.
+
 **Design system review page**
 
 1. With `npm run dev` running, open http://localhost:3000/design.
@@ -418,7 +452,11 @@ npm run format:check
 - **Don't hide things with `useReducedMotion()` in the first render.** The server doesn't know the visitor's motion setting, so removing an element based on it makes the server and browser HTML differ (React "hydration error #418"). Hide it with the `motion-reduce:hidden` class instead (see the wall's pause button).
 - **"404" lines in the browser console** for `/features`, `/pricing`, `/login`, `/signup`… are the navbar prefetching pages that aren't built yet. Harmless; they disappear as those pages are added.
 - **"~70% cheaper" is a comparative claim.** Indian advertising rules (ASCI) and consumer law require it to be true and provable. Before launch, check competitors' current prices per ad, keep screenshots, and update `config/landing.ts` if needed. With the comparison values ($2.9 vs ~$11 per ad) it works out to about 74% cheaper, so the hero claim matches the table.
-- **Landing prices must follow the plans.** "From ~₹200 / $2.9 per standard ad" = Starter plan ₹1,999 / $29 ÷ 2,000 credits × 200 credits. "About 60 standard ads a month" = Agency plan 12,000 credits ÷ 200. If plan prices or credit costs change, update `comparisonContent`, `useCasesContent` and the footnote in `config/landing.ts`. (In the app itself, credit prices come from the database `models` table.)
+- **Prices live in one place: `config/pricing.ts`.** "From ~₹200 / $2.9 per standard ad" (Starter ₹1,999 / $29 ÷ 2,000 credits × 200) and "about 60 standard ads" (Agency 12,000 ÷ 200) are calculated from it, so they can't drift. Never type a price or credit number into a component or into `config/landing.ts`.
+- **Keep the database in sync with `creditCosts`.** CLAUDE.md says the app reads model costs and credit prices from the database `models` table. When that table is built, seed its credit prices from `creditCosts` in `config/pricing.ts` so the website and the app always charge the same.
+- **FAQ answers marked DRAFT are business decisions** (credit rollover, cancellation, refunds). Confirm them and make the Terms / Refund Policy say the same before launch. "No card needed" for the trial and "Taxes may apply at checkout" also need confirming once a payment provider (and GST handling) is chosen.
+- **`x-vercel-ip-country` only exists on Vercel.** Locally there is no header, so you always see INR first. The header only picks the starting currency; it never affects what anyone is charged.
+- **Build fails with `EPERM: operation not permitted, unlink '...\.next\...'`?** OneDrive turned a build folder into a cloud placeholder that Next.js can't delete. Stop `npm run dev` / `npm start`, delete the `.next` folder (it is rebuilt every time), and build again. Moving the project out of OneDrive avoids this for good.
 - **Showcase sound is a placeholder.** The generated showcase clips have a soft chord as stand-in audio so the "with sound" player can be tested. Grid tiles are always muted; only the player plays sound.
 - **Showcase config lives in `config/showcase.ts`** (not `src/config/`): all config files sit together in the root `config/` folder, imported as `@config/...`.
 - **"40+ presenters" must be true at launch.** Update `presenterCount` and the feature title in `config/landing.ts` to the real number of AI presenters.
@@ -429,6 +467,21 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 10 — 2026-12-17 — Pricing page + home pricing section
+
+- **Request:** `/pricing` and a home pricing section: ₹ INR / $ USD toggle (default from Vercel's `x-vercel-ip-country`, INR for India or unknown, else USD); Starter / Growth / Agency cards with credits and "about X standard ads", Growth "Most popular", monthly only with a disabled "Yearly — coming soon"; "What credits buy" table; free-trial callout (3 free standard ads, no card needed); calculator (ads per month slider + tier → recommended plan); FAQ accordion (rollover, watermark, languages, cancel, commercial use, refunds); all plan data in one config file used later by billing; buttons → `/signup?plan=…`.
+- **Done:**
+  - `config/pricing.ts` (root `config/` folder, like the other config files): `plans`, `creditCosts`, `adTiers`, `planFeatures`, `billing`, `freeTrial` + helpers `getPlan`, `adsFor`, `pricePerStandardAd`, `recommendPlan`, `signupHrefForPlan`.
+  - `src/lib/visitor-currency.ts` (server-only) reads `x-vercel-ip-country` via `headers()` and uses the existing `currencyForCountry()`; `VisitorCurrency` wraps the price area in `<Suspense>` (Cache Components rule) with a `PricingSkeleton` fallback, so `/` and `/pricing` stay mostly prerendered (◐ Partial Prerender).
+  - `CurrencyProvider` / `CurrencyToggle` share the chosen currency between the cards and the calculator.
+  - Components: `pricing-plans.tsx` (controls + cards, price re-animates on currency change), `free-trial-callout.tsx`, `credits-table.tsx`, `pricing-calculator.tsx` (slider + Select, progress bar, screen-reader summary, "contact us" above the biggest plan, digit grouping by currency), `pricing-faq.tsx` (new shadcn Accordion via `npm run ui:add -- accordion`), `pricing-section.tsx` (home).
+  - Landing comparison price, footnote, Agency bullet, hero trial note and final CTA now calculate their numbers from `config/pricing.ts`; `formatPrice()` got an optional decimals argument ($2.9); `siteConfig.links` gained `contact` and `refunds` (used by the footer, calculator and FAQ).
+  - Verified: format, lint, typecheck, build pass. `curl` with `x-vercel-ip-country` none/IN → ₹, US/DE → $. Browser: Growth popular, 10/27/60 ads, sign-up links with `?plan=`, yearly switch disabled, USD toggle, calculator (15 → Growth, 100 standard / premium → contact, 5 premium → Growth 91%), FAQ opens with Refund Policy link, home section, no sideways scroll at 390 px, no console errors.
+  - Fixed along the way: OneDrive made `.next` folders undeletable → deleted `.next` and rebuilt (documented in Gotchas).
+- **Files:** `config/pricing.ts` (new), `config/landing.ts`, `config/site.ts`, `src/app/(marketing)/pricing/page.tsx` (new), `src/components/marketing/{pricing-currency,visitor-currency,pricing-plans,free-trial-callout,credits-table,pricing-calculator,pricing-faq,pricing-skeleton,pricing-section}.tsx` (new), `src/components/ui/accordion.tsx` (new), `src/lib/visitor-currency.ts` (new), `src/app/(marketing)/page.tsx`, READMEs, `CLAUDE.md`, `DOCUMENTATION.md`.
+- **Commands:** none new (the Accordion was added with the existing `npm run ui:add`).
+- **New env variables:** none.
 
 ### Prompt 9 — 2026-12-17 — Showcase gallery
 

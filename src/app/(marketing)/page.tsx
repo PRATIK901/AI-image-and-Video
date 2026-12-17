@@ -4,6 +4,7 @@ import { FinalCta } from "@/components/marketing/final-cta";
 import { Hero } from "@/components/marketing/hero";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { LanguageSwitcher } from "@/components/marketing/language-switcher";
+import { PricingSection } from "@/components/marketing/pricing-section";
 import { ShowcaseSection } from "@/components/marketing/showcase-section";
 import { UseCasesTabs } from "@/components/marketing/use-cases-tabs";
 
@@ -18,6 +19,7 @@ export default function Home() {
       <UseCasesTabs />
       <LanguageSwitcher />
       <ComparisonTable />
+      <PricingSection />
       <FinalCta />
     </>
   );

@@ -1,0 +1,141 @@
+// Plans, prices and credit costs: the SINGLE SOURCE OF TRUTH.
+// The pricing page, the home page, the landing comparison table and (later) the billing
+// code all read from here. Change a number here and it changes everywhere.
+//
+// NOTE: the database `models` table (CLAUDE.md §5) stores what each AI model costs US and
+// what each generation charges in credits. Seed it from `creditCosts` below and keep the
+// two in sync, so the website never shows a different price than the app charges.
+
+import { siteConfig, type Currency } from "@config/site";
+
+// ---------------------------------------------------------------------------
+// What credits buy
+// ---------------------------------------------------------------------------
+
+export const creditCosts = {
+  standardAd: {
+    label: "Standard ad (20s)",
+    detail: "AI presenter, voice, B-roll and captions",
+    credits: 200,
+  },
+  hdAd: { label: "HD ad (20s)", detail: "Sharper, more realistic presenter", credits: 400 },
+  premiumAd: {
+    label: "Premium ad (20s)",
+    detail: "Our most lifelike presenter and B-roll",
+    credits: 1000,
+  },
+  extraHook: { label: "Extra hook variation", detail: "A new first 5 seconds", credits: 50 },
+  imageSet: { label: "Product image set", detail: "4 product images", credits: 40 },
+  translateAd: {
+    label: "Same ad in another language",
+    detail: "New voice, lip-synced",
+    credits: 50,
+  },
+} as const;
+
+export type CreditProduct = keyof typeof creditCosts;
+
+/** Ad quality tiers (used by the calculator and the "about X ads" lines). */
+export const adTiers = [
+  { id: "standard", label: "Standard", credits: creditCosts.standardAd.credits },
+  { id: "hd", label: "HD", credits: creditCosts.hdAd.credits },
+  { id: "premium", label: "Premium", credits: creditCosts.premiumAd.credits },
+] as const;
+
+export type AdTierId = (typeof adTiers)[number]["id"];
+
+// ---------------------------------------------------------------------------
+// Plans (monthly). Yearly billing is not offered yet.
+// ---------------------------------------------------------------------------
+
+export type PlanId = "starter" | "growth" | "agency";
+
+export type Plan = {
+  id: PlanId;
+  name: string;
+  /** Monthly price in whole units (₹ or $). */
+  price: Record<Currency, number>;
+  /** Credits added every month. */
+  credits: number;
+  description: string;
+  /** Shown with a "Most popular" badge. */
+  popular?: boolean;
+};
+
+export const plans: Plan[] = [
+  {
+    id: "starter",
+    name: "Starter",
+    price: { INR: 1999, USD: 29 },
+    credits: 2000,
+    description: "For brands testing their first AI ads.",
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    price: { INR: 4999, USD: 79 },
+    credits: 5500,
+    description: "For brands launching new ads every week.",
+    popular: true,
+  },
+  {
+    id: "agency",
+    name: "Agency",
+    price: { INR: 9999, USD: 149 },
+    credits: 12000,
+    description: "For agencies and teams running many brands.",
+  },
+];
+
+/** Included in every paid plan. NOTE: confirm before launch. */
+export const planFeatures = [
+  "Standard, HD and Premium ads",
+  "English, Hindi and Hinglish",
+  "9:16, 4:5 and 1:1 exports",
+  "No watermark, commercial use",
+];
+
+export const billing = {
+  /** Only monthly billing for now. */
+  period: "month",
+  yearlyAvailable: false,
+};
+
+export const freeTrial = {
+  credits: 600,
+  /** 600 credits = 3 standard ads. */
+  ads: 3,
+  tier: "Standard",
+  watermarked: true,
+  cardRequired: false,
+};
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+export function getPlan(id: PlanId): Plan {
+  const plan = plans.find((candidate) => candidate.id === id);
+  if (!plan) throw new Error(`Unknown plan: ${id}`);
+  return plan;
+}
+
+/** How many ads of one tier a number of credits buys: adsFor(2000) -> 10 standard ads. */
+export function adsFor(credits: number, creditsPerAd: number = creditCosts.standardAd.credits) {
+  return Math.floor(credits / creditsPerAd);
+}
+
+/** Price of one standard ad on a plan: Starter in INR -> 199.9. */
+export function pricePerStandardAd(plan: Plan, currency: Currency): number {
+  return (plan.price[currency] / plan.credits) * creditCosts.standardAd.credits;
+}
+
+/** Cheapest plan that covers the credits needed, or null if even the biggest plan is too small. */
+export function recommendPlan(creditsNeeded: number): Plan | null {
+  return plans.find((plan) => plan.credits >= creditsNeeded) ?? null;
+}
+
+/** Sign-up link that remembers the chosen plan: /signup?plan=growth */
+export function signupHrefForPlan(id: PlanId): string {
+  return `${siteConfig.auth.signup.href}?plan=${id}`;
+}

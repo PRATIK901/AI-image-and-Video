@@ -15,6 +15,8 @@ const links = {
   showcase: { label: "Showcase", href: "/showcase" },
   pricing: { label: "Pricing", href: "/pricing" },
   blog: { label: "Blog", href: "/blog" },
+  contact: { label: "Contact", href: "/contact" },
+  refunds: { label: "Refund Policy", href: "/legal/refunds" },
 } satisfies Record<string, NavLink>;
 
 export const siteConfig = {
@@ -50,14 +52,11 @@ export const siteConfig = {
       { label: "Gadgets", href: "/use-cases/gadgets" },
       { label: "Festival campaigns", href: "/use-cases/festivals" },
     ],
-    company: [
-      { label: "About", href: "/about" },
-      { label: "Contact", href: "/contact" },
-    ],
+    company: [{ label: "About", href: "/about" }, links.contact],
     legal: [
       { label: "Terms of Service", href: "/legal/terms" },
       { label: "Privacy Policy", href: "/legal/privacy" },
-      { label: "Refund Policy", href: "/legal/refunds" },
+      links.refunds,
       { label: "Acceptable Use", href: "/legal/acceptable-use" },
       { label: "AI Content Policy", href: "/legal/ai-content-policy" },
       { label: "Grievance Officer", href: "/legal/grievance-officer" },
@@ -78,11 +77,15 @@ export function currencyForCountry(countryCode?: string | null): Currency {
   return countryCode.toUpperCase() === "IN" ? "INR" : "USD";
 }
 
-/** Formats a whole-unit price: formatPrice(1999, "INR") -> "₹1,999", formatPrice(29, "USD") -> "$29". */
-export function formatPrice(amount: number, currency: Currency): string {
+/**
+ * Formats a price: formatPrice(1999, "INR") -> "₹1,999", formatPrice(29, "USD") -> "$29".
+ * maxDecimals allows e.g. formatPrice(2.9, "USD", 1) -> "$2.9".
+ */
+export function formatPrice(amount: number, currency: Currency, maxDecimals = 0): string {
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
   }).format(amount);
 }

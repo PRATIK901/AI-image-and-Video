@@ -24,6 +24,12 @@ Components used only on the public website.
 - `showcase-player.tsx` — modal player with sound, hook, presenter and "Make one like this".
 - `showcase-section.tsx` — home-page section: first 8 showcase ads + "See all ads".
 - `tier-badge.tsx` — Standard / HD / Premium badge.
+- `pricing-currency.tsx` — `CurrencyProvider`, `useCurrency()` and the ₹ / $ `CurrencyToggle`.
+- `visitor-currency.tsx` — server component that picks INR/USD from the visitor's country. Always wrap it in `<Suspense>`.
+- `pricing-plans.tsx` — `PlanControls` (currency + yearly switch) and `PlanCards`.
+- `pricing-calculator.tsx` — "Which plan do I need?" slider + quality select.
+- `credits-table.tsx`, `free-trial-callout.tsx`, `pricing-faq.tsx`, `pricing-skeleton.tsx` — pricing page parts.
+- `pricing-section.tsx` — home-page pricing section.
 
 All names and links are read from `config/site.ts`.
 

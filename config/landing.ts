@@ -1,4 +1,12 @@
 // Landing-page copy. Edit the words here; the components only handle layout.
+// Prices and credit numbers come from config/pricing.ts, so they always match the plans.
+
+import { adsFor, creditCosts, freeTrial, getPlan, pricePerStandardAd } from "@config/pricing";
+import { formatPrice, siteConfig, type NavLink } from "@config/site";
+
+const starter = getPlan("starter");
+const agency = getPlan("agency");
+const standardCredits = creditCosts.standardAd.credits;
 
 export const heroContent = {
   badge: "New: Hindi & Hinglish AI presenters",
@@ -14,7 +22,7 @@ export const heroContent = {
     placeholder: "Paste your product link",
     button: "Generate my ad",
     invalid: "Please paste a valid product link, e.g. yourstore.in/product",
-    note: "Free trial: 3 watermarked ads to try it out.",
+    note: `Free trial: ${freeTrial.ads} watermarked ads, no card needed.`,
   },
   trust: {
     label: "Built for brands on",
@@ -211,7 +219,7 @@ export const useCasesContent = {
       benefits: [
         "A separate brand kit for every client",
         "Many variations per brief for A/B testing",
-        "Agency plan: about 60 standard ads a month",
+        `Agency plan: about ${adsFor(agency.credits)} standard ads a month`,
       ],
     },
   ],
@@ -252,8 +260,8 @@ export const languageContent = {
 };
 
 // Comparison table.
-// NOTE: keep these provable. Ours: Starter plan ₹1,999 / $29 for 2,000 credits; a standard
-// 20s ad uses 200 credits = ₹199.90 / $2.90. Update if plans or credit prices change.
+// NOTE: keep these provable. Our numbers are calculated from config/pricing.ts
+// (Starter plan price ÷ credits × credits per standard ad = ~₹200 / $2.9).
 // Competitor figures are typical market prices: re-check them and keep screenshots as proof.
 export const comparisonContent = {
   eyebrow: "Compare",
@@ -264,7 +272,10 @@ export const comparisonContent = {
   rows: [
     {
       label: "Price per ad",
-      ours: { value: "From ~₹200", note: "$2.9 per standard 20s ad" },
+      ours: {
+        value: `From ~${formatPrice(pricePerStandardAd(starter, "INR"), "INR")}`,
+        note: `${formatPrice(pricePerStandardAd(starter, "USD"), "USD", 1)} per standard 20s ad`,
+      },
       creator: { value: "$150–500", note: "per video" },
       ai: { value: "~$11", note: "per talking video" },
     },
@@ -287,12 +298,81 @@ export const comparisonContent = {
       ai: { value: "Usually a new full video" },
     },
   ],
-  footnote:
-    "Prices as of December 2026. Ours: Starter plan, ₹1,999 / $29 for 2,000 credits; a standard 20-second ad uses 200 credits. Creator UGC: typical freelance creator rates. Other AI tools: typical entry-plan price per talking video. Competitor prices vary by plan and change often.",
+  footnote: `Prices as of December 2026. Ours: Starter plan, ${formatPrice(starter.price.INR, "INR")} / ${formatPrice(starter.price.USD, "USD")} for ${starter.credits.toLocaleString("en-IN")} credits; a standard 20-second ad uses ${standardCredits} credits. Creator UGC: typical freelance creator rates. Other AI tools: typical entry-plan price per talking video. Competitor prices vary by plan and change often.`,
 };
 
 export const finalCtaContent = {
   title: "Your next winning ad is one link away",
-  description: "Start free with 3 watermarked ads. No shoot, no actors, no waiting.",
+  description: `Start free with ${freeTrial.ads} watermarked ads, no card needed. No shoot, no actors, no waiting.`,
   secondary: "See pricing",
 };
+
+// Pricing page + home pricing section. Plan data itself lives in config/pricing.ts.
+export const pricingContent = {
+  eyebrow: "Pricing",
+  title: "Simple plans. Pay in credits.",
+  description:
+    "Every plan includes monthly credits you can spend on any ad, hook, image set or translation.",
+  homeTitle: "Plans that grow with your ads",
+  homeLink: "Compare credits, calculator & FAQ",
+  currencyLabel: "Currency",
+  yearly: "Yearly — coming soon",
+  priceNote: "Billed monthly. Taxes may apply at checkout.",
+  trial: {
+    title: `Try it free: ${freeTrial.ads} ${freeTrial.tier.toLowerCase()} ads`,
+    description: `Get ${freeTrial.credits} trial credits — enough for ${freeTrial.ads} ${freeTrial.tier.toLowerCase()} ads (watermarked). No card needed.`,
+    button: "Start free trial",
+  },
+  creditsTable: {
+    title: "What credits buy",
+    description: "Spend your credits on any mix of these.",
+  },
+  calculator: {
+    title: "Which plan do I need?",
+    description: "Tell us how many ads you want each month.",
+    adsLabel: "How many ads per month?",
+    tierLabel: "Ad quality",
+    tooBig: (credits: string) =>
+      `That's more than our biggest plan (${credits} credits). Talk to us about a custom plan.`,
+    contact: "Contact us",
+  },
+  faqTitle: "Pricing questions",
+};
+
+// FAQ answers. NOTE: items marked DRAFT are business decisions — confirm them (and match
+// the Terms / Refund Policy) before launch.
+export const pricingFaq: { question: string; answer: string; link?: NavLink }[] = [
+  {
+    // DRAFT: rollover policy not decided yet.
+    question: "Do unused credits roll over?",
+    answer:
+      "Plan credits refresh on each billing date and unused credits don't roll over, so pick the plan that matches a normal month. You can switch plans at any time.",
+  },
+  {
+    question: "Is there a watermark?",
+    answer: `Only on the free trial: the ${freeTrial.ads} trial ads carry a small watermark. Ads made on any paid plan have no watermark.`,
+  },
+  {
+    question: "Which languages can my ads use?",
+    answer:
+      "English, Hindi and Hinglish today, with AI presenters and natural voices. Tamil, Telugu, Bengali and Marathi are coming next. You can also turn any ad into another language with lip-sync.",
+  },
+  {
+    // DRAFT: confirm with the payment provider's subscription rules.
+    question: "Can I cancel anytime?",
+    answer:
+      "Yes. Cancel from your billing settings in a few clicks. Your plan and credits stay active until the end of the month you've paid for.",
+  },
+  {
+    question: "Can I use the ads commercially?",
+    answer:
+      "Yes. Ads made on a paid plan can run on Meta, Instagram, YouTube and anywhere else you advertise. Every presenter is AI-generated (never a real person without consent) and each ad is labelled as AI-generated in its file details, as Indian rules require.",
+  },
+  {
+    // DRAFT: must match the Refund Policy page.
+    question: "Do you offer refunds?",
+    answer:
+      "If a generation fails, its credits are returned to your balance automatically. For plan payments, see our",
+    link: siteConfig.links.refunds,
+  },
+];
