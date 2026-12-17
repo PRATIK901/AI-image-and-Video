@@ -20,6 +20,10 @@ Components used only on the public website.
 - `comparison-table.tsx` — brand vs creator UGC vs other AI tools (values in `config/landing.ts`).
 - `final-cta.tsx` — closing gradient call-to-action band.
 - `phone-frame.tsx` — reusable 9:16 phone mockup (`PhoneFrame`) and video label pill (`VideoChip`).
+- `showcase-gallery.tsx` — masonry gallery with filters; tiles play on hover (mouse) or in view (touch).
+- `showcase-player.tsx` — modal player with sound, hook, presenter and "Make one like this".
+- `showcase-section.tsx` — home-page section: first 8 showcase ads + "See all ads".
+- `tier-badge.tsx` — Standard / HD / Premium badge.
 
 All names and links are read from `config/site.ts`.
 

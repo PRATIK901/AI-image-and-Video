@@ -5,6 +5,7 @@ Shared helpers and service clients.
 | File                 | Where it can run                                  | Purpose                                             |
 | -------------------- | ------------------------------------------------- | --------------------------------------------------- |
 | `utils.ts`           | anywhere                                          | `cn()` class-name helper                            |
+| `use-can-hover.ts`   | browser (client components)                       | `useCanHover()`: mouse device vs touch device       |
 | `env.ts`             | anywhere (`publicEnv`), server only (`serverEnv`) | Checked environment variables                       |
 | `supabase/client.ts` | browser                                           | Supabase client for client components               |
 | `supabase/server.ts` | server                                            | Supabase client acting as the logged-in user        |

@@ -20,6 +20,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Landing hero (headline, link form, video wall)                          | Done — uses placeholder sample videos                  |
 | How it works (4 steps) + interactive demo                               | Done — front-end animation only, sample video          |
 | Landing sections: features, use cases, languages, comparison, final CTA | Done — placeholder videos; verify claims before launch |
+| Showcase gallery (`/showcase` + home section)                           | Done — 12 placeholder ads with stand-in sound          |
 | Supabase (auth, database, credits ledger)                               | Not started                                            |
 | AI generation (fal.ai / Prodia / OpenRouter)                            | Not started                                            |
 | Webhooks + Cloudflare R2 storage                                        | Not started                                            |
@@ -67,7 +68,8 @@ I am rich/
 ├── config/
 │   ├── site.ts              # Brand, nav + footer links, socials, currency logic
 │   ├── landing.ts           # All landing-page words, prices and claims (every section)
-│   └── samples.ts           # Sample ads for the hero video wall
+│   ├── samples.ts           # Sample ads for the hero video wall, use-case tabs, language switcher
+│   └── showcase.ts          # Showcase gallery items + filter options (typed)
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   └── check-env.ts         # npm run env:check: lists missing/invalid env variables
@@ -75,10 +77,12 @@ I am rich/
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
 │   ├── demo/serum.svg       # Product picture used in the fake demo
+│   ├── showcase/            # Showcase ads: <id>.mp4 (with sound) + <id>.jpg poster
 │   └── samples/             # Placeholder sample ads: sample-01…09 + lang-english/hindi/hinglish (.mp4 + .jpg)
 └── src/
     ├── app/
-    │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/")
+    │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/"),
+    │   │                    #   showcase/page.tsx ("/showcase")
     │   ├── (auth)/          # Login / sign-up pages
     │   ├── (dashboard)/     # Logged-in app pages
     │   ├── admin/           # Admin panel at /admin
@@ -91,10 +95,12 @@ I am rich/
     │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
     │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo,
     │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
-    │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame
+    │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame,
+    │   │                    #   ShowcaseGallery, ShowcasePlayer, ShowcaseSection, TierBadge
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
+    │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
     │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS) — stubs
     │   ├── r2.ts            # Cloudflare R2 storage — stub
@@ -216,7 +222,7 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
   - Presenters show initials until real AI-generated presenter faces exist.
   - The demo store uses the reserved `.example` domain so it can never point at a real shop.
 
-**Landing page order:** Hero → How it works (+ demo) → Features → Use cases → Languages → Compare → Final CTA → footer. Each section has an id, so `/#features`, `/#use-cases`, `/#languages`, `/#compare` jump straight to it.
+**Landing page order:** Hero → How it works (+ demo) → Showcase (first 8 ads) → Features → Use cases → Languages → Compare → Final CTA → footer. Each section has an id, so `/#showcase`, `/#features`, `/#use-cases`, `/#languages`, `/#compare` jump straight to it.
 
 - **Features bento grid** (`#features`): 10 glass cards in an uneven grid (big presenters card, wide voices / captions / festivals cards with small animated pictures). Cards lift, glow and tilt their icon on hover.
 - **Use-case tabs** (`#use-cases`): Beauty & skincare, Fashion, Food & beverage, Gadgets, Agencies. Each tab shows a sample ad video, a short pitch and 3 ✓ benefits. Keyboard: arrow keys move between tabs.
@@ -232,6 +238,20 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 | Which video each use-case tab shows     | `sampleId` in `useCasesContent` (ids from `config/samples.ts`)                                                        |
 | The three language videos               | `languageSamples` in `config/samples.ts` (files `public/samples/lang-*.mp4/.jpg`)                                     |
 | Card sizes / icons of the features grid | `layout` at the top of `src/components/marketing/features-bento.tsx`                                                  |
+
+### Showcase gallery
+
+- **`/showcase` page:** masonry gallery (tiles keep their real shape: 9:16, 4:5, 1:1) of every sample ad, with filter chips for **Category**, **Language**, **Format** (aspect ratio) and **Quality** (Standard / HD / Premium). A live counter says "Showing X of Y ads"; if nothing matches there is a "Clear filters" button.
+- **Playing:** on a computer, a tile plays (muted) while the mouse is over it or it has keyboard focus; on phones, tiles play (muted) while on screen. Reduced motion = posters only.
+- **Player:** clicking a tile opens a modal with the video **with sound and controls**, the hook (in its language), the AI presenter's name, labels, an "AI-generated" note and **Make one like this** → `/signup?template=<id>`. `Esc` or ✕ closes it and focus returns to the tile.
+- **Home page:** the "See what brands can make" section shows the **first 8** items (no filters) and a **See all ads** button.
+
+**Adding a showcase ad**
+
+1. Export the ad as MP4 **with sound** (H.264 + AAC) in 9:16, 4:5 or 1:1, plus a poster JPG (`ffmpeg -ss 0.5 -i ad.mp4 -frames:v 1 -q:v 5 ad.jpg`).
+2. Name both files after a short id, e.g. `serum-launch-hindi.mp4` / `.jpg`, and put them in `public/showcase/`.
+3. Add an `item({ id: "serum-launch-hindi", title, hook, presenter, category, language, aspect, tier })` entry to `showcaseItems` in `config/showcase.ts`. TypeScript only accepts categories, languages, aspects and tiers from the lists at the top of the file; add new options there (they appear as filter chips automatically).
+4. The first 8 entries are shown on the home page, so keep the best ones at the top.
 
 - Typed placeholder files for Supabase, R2, Redis, email, fal, Prodia, OpenRouter (they throw "Not set up yet" until filled in).
 
@@ -331,6 +351,15 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 6. Phone view: tabs wrap onto two rows, the language buttons sit above the phone, nothing scrolls sideways except the table.
 7. Reduced motion (DevTools `Ctrl + Shift + P` → "Emulate CSS prefers-reduced-motion: reduce" → reload): videos show posters only, waveform and CTA light spots stand still.
 
+**Showcase**
+
+1. Open http://localhost:3000/showcase. "Showcase" is highlighted in the navbar.
+2. Hover a tile with the mouse: it plays muted and zooms slightly; move away: it pauses. (Use `Tab` to move between tiles: the focused tile plays too.)
+3. Click **Hindi**: "Showing 3 of 12 ads". Add **Festival**: 1 ad. Click **Gadgets**: "No ads match" + **Clear filters**.
+4. Click any tile: the player opens and the video plays **with sound** (placeholder = a soft chord). Check the hook, presenter and labels. **Make one like this** goes to `/signup?template=…` (404 until sign-up exists). Press `Esc`: it closes.
+5. Phone view (`F12` → `Ctrl + Shift + M`, pick a phone, reload): 2 columns, tiles play by themselves when on screen, filters scroll sideways, the player's button stays pinned at the bottom.
+6. Home page: scroll to "See what brands can make": 8 ads, **See all ads** → `/showcase`.
+
 **Design system review page**
 
 1. With `npm run dev` running, open http://localhost:3000/design.
@@ -390,6 +419,8 @@ npm run format:check
 - **"404" lines in the browser console** for `/features`, `/pricing`, `/login`, `/signup`… are the navbar prefetching pages that aren't built yet. Harmless; they disappear as those pages are added.
 - **"~70% cheaper" is a comparative claim.** Indian advertising rules (ASCI) and consumer law require it to be true and provable. Before launch, check competitors' current prices per ad, keep screenshots, and update `config/landing.ts` if needed. With the comparison values ($2.9 vs ~$11 per ad) it works out to about 74% cheaper, so the hero claim matches the table.
 - **Landing prices must follow the plans.** "From ~₹200 / $2.9 per standard ad" = Starter plan ₹1,999 / $29 ÷ 2,000 credits × 200 credits. "About 60 standard ads a month" = Agency plan 12,000 credits ÷ 200. If plan prices or credit costs change, update `comparisonContent`, `useCasesContent` and the footnote in `config/landing.ts`. (In the app itself, credit prices come from the database `models` table.)
+- **Showcase sound is a placeholder.** The generated showcase clips have a soft chord as stand-in audio so the "with sound" player can be tested. Grid tiles are always muted; only the player plays sound.
+- **Showcase config lives in `config/showcase.ts`** (not `src/config/`): all config files sit together in the root `config/` folder, imported as `@config/...`.
 - **"40+ presenters" must be true at launch.** Update `presenterCount` and the feature title in `config/landing.ts` to the real number of AI presenters.
 - **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
@@ -398,6 +429,21 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 9 — 2026-12-17 — Showcase gallery
+
+- **Request:** `/showcase` masonry gallery of sample ads with filters (category, language, aspect ratio, tier Standard/HD/Premium); muted autoplay on hover (desktop) or in view (mobile); click opens a modal player with sound, the hook, the presenter and "Make one like this" (→ `/signup?template=…`); data from a typed config file so items can be added later; same gallery (first 8) on the home page.
+- **Done:**
+  - `config/showcase.ts`: typed `ShowcaseItem`, filter option lists (as `const`, so TypeScript checks every item), 12 items, page/section copy. Placed in the root `config/` folder with the other config files (instead of `src/config/`).
+  - 12 placeholder ads generated with FFmpeg in 9:16, 4:5 and 1:1 with a soft chord as stand-in sound (`public/showcase/`, ~1.2 MB).
+  - `showcase-gallery.tsx`: CSS-columns masonry, filter chip groups (`aria-pressed`, live result count, empty state, clear filters), tiles that play on hover/focus with a mouse or in view on touch screens (new `useCanHover` in `src/lib/use-can-hover.ts`); nothing loads until the device type is known.
+  - `showcase-player.tsx`: Dialog with the video (sound + controls, autoplay after the click), hook with the right `lang`, presenter, labels, AI-generated note, **Make one like this**; on phones the button is pinned at the bottom.
+  - `tier-badge.tsx` (Standard/HD/Premium colours), `showcase-section.tsx` (home section, first 8 + "See all ads"), `/showcase` page with its own `<h1>` (`SectionHeading` got an `as="h1"` option) and page title "Showcase · YourBrand".
+  - Hooks follow the script rules (reworded one that implied fake social proof).
+  - Verified: format, lint, typecheck, build pass (`/showcase` is static). Browser checks: desktop loads 0 videos until hover, hover plays/pauses; filters give the right counts and empty state; player plays unmuted with controls, correct hook/presenter/template link, `Esc` closes and returns focus; touch phone plays visible tiles, no sideways scroll, player fits; home shows 8 items without filters; reduced motion plays nothing; no console errors.
+- **Files:** `config/showcase.ts` (new), `public/showcase/*` (new), `src/app/(marketing)/showcase/page.tsx` (new), `src/components/marketing/{showcase-gallery,showcase-player,showcase-section,tier-badge}.tsx` (new), `src/lib/use-can-hover.ts` (new), `src/components/marketing/section-heading.tsx`, `src/app/(marketing)/page.tsx`, READMEs (incl. `src/lib/README.md`), `DOCUMENTATION.md`.
+- **Commands:** none new.
+- **New env variables:** none.
 
 ### Prompt 8 — 2026-12-17 — Landing sections (features, use cases, languages, comparison, CTA)
 
