@@ -126,6 +126,11 @@ All via **fal.ai** unless noted.
 - Call AI providers only through `src/lib/providers` (`getProvider(name)` → `submit` / `getStatus` / `getResult`; `generateJson` for text). Handle `ProviderError` (`retryable` = try again later).
 - fal jobs report back by webhook (verify with `parseFalWebhook`); Prodia has no webhooks, so its jobs are polled. Files in that folder import with `.ts` endings and no `@/`, so `npm run providers:test` can run them.
 
+**Storage rules (built in Prompt 19):**
+
+- Files go to R2 only through `src/lib/r2.ts`; keys are built with `src/lib/uploads.ts` (`newUploadKey`, `storageKeys`) — the bucket layout is documented there. Store keys in the database, not URLs (`getPublicUrl(key)` when showing).
+- Browser uploads: `<Uploader>` → `POST /api/uploads` (signed link) → `onUploaded` server action that checks `isUploadKeyOf()` + `getObjectInfo()` before saving. Upload limits live in `uploadKinds`. Pass `aiGenerated: true` when storing AI output.
+
 ---
 
 ## 8. Design

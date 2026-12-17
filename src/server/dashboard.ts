@@ -147,7 +147,7 @@ export async function listBrandKits(workspaceId: string) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("brand_kits")
-    .select("id, name, primary_color, secondary_color, tone_of_voice, is_default")
+    .select("id, name, logo_key, primary_color, secondary_color, tone_of_voice, is_default")
     .eq("workspace_id", workspaceId)
     .order("created_at");
   return data ?? [];

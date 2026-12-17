@@ -1,6 +1,12 @@
 # src/app/api
 
-Route Handlers (server-only HTTP endpoints), for example:
+Route Handlers (server-only HTTP endpoints).
+
+Built:
+
+- `api/uploads` — POST: signed link for a browser upload (sign-in, workspace and file checks).
+
+Planned:
 
 - `api/generate` — checks moderation, reserves credits, submits the job to fal/Prodia with a
   webhook URL, returns a job id. It never waits for the video.

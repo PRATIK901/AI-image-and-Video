@@ -9,32 +9,33 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                                                         | Status                                                                                     |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Project brief (`CLAUDE.md`)                                                                                  | Done                                                                                       |
-| Next.js web app                                                                                              | Skeleton done (placeholder home page, folders made)                                        |
-| Design system (colours, fonts, components)                                                                   | Done — review at `/design`                                                                 |
-| Git                                                                                                          | Initialised, commits on `main`                                                             |
-| Configuration (env variables, client stubs)                                                                  | Done — keys still to be filled in `.env.local`                                             |
-| Marketing layout (navbar, mobile menu, footer)                                                               | Done — pages behind most links not built yet (404)                                         |
-| Landing hero (headline, link form, video wall)                                                               | Done — uses placeholder sample videos                                                      |
-| How it works (4 steps) + interactive demo                                                                    | Done — front-end animation only, sample video                                              |
-| Landing sections: features, use cases, languages, comparison, final CTA                                      | Done — placeholder videos; verify claims before launch                                     |
-| Showcase gallery (`/showcase` + home section)                                                                | Done — 12 placeholder ads with stand-in sound                                              |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                     | Done — FAQ policies marked DRAFT; payments not connected                                   |
-| About, Contact (form checks only) and 6 legal pages                                                          | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed         |
-| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                  | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                          |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                      | Done — pushed to the project ("AI image and video generation"), types generated            |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                   | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
-| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                 | Done — sections show real data or empty states; ad studio, editors and payments come later |
-| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts` | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
-| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)            | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)        |
-| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                   | Done — unit-tested; live test waits for your API keys                                      |
-| AI generation (fal.ai / Prodia / OpenRouter)                                                                 | Not started                                                                                |
-| Webhooks + Cloudflare R2 storage                                                                             | Not started                                                                                |
-| Render worker (`/worker`, FFmpeg)                                                                            | Not started (folder only)                                                                  |
-| Billing layer (provider-agnostic)                                                                            | Not started                                                                                |
-| Deployment (Vercel + Railway)                                                                                | Not started                                                                                |
+| Area                                                                                                              | Status                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Project brief (`CLAUDE.md`)                                                                                       | Done                                                                                       |
+| Next.js web app                                                                                                   | Skeleton done (placeholder home page, folders made)                                        |
+| Design system (colours, fonts, components)                                                                        | Done — review at `/design`                                                                 |
+| Git                                                                                                               | Initialised, commits on `main`                                                             |
+| Configuration (env variables, client stubs)                                                                       | Done — keys still to be filled in `.env.local`                                             |
+| Marketing layout (navbar, mobile menu, footer)                                                                    | Done — pages behind most links not built yet (404)                                         |
+| Landing hero (headline, link form, video wall)                                                                    | Done — uses placeholder sample videos                                                      |
+| How it works (4 steps) + interactive demo                                                                         | Done — front-end animation only, sample video                                              |
+| Landing sections: features, use cases, languages, comparison, final CTA                                           | Done — placeholder videos; verify claims before launch                                     |
+| Showcase gallery (`/showcase` + home section)                                                                     | Done — 12 placeholder ads with stand-in sound                                              |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                          | Done — FAQ policies marked DRAFT; payments not connected                                   |
+| About, Contact (form checks only) and 6 legal pages                                                               | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed         |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                       | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                          |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                           | Done — pushed to the project ("AI image and video generation"), types generated            |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                        | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
+| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                      | Done — sections show real data or empty states; ad studio, editors and payments come later |
+| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`      | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
+| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                 | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)        |
+| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                        | Done — unit-tested; live test waits for your API keys                                      |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                                      | Not started                                                                                |
+| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit) | Done — tested; real uploads wait for your R2 bucket                                        |
+| Webhooks (fal → jobs → R2)                                                                                        | Not started                                                                                |
+| Render worker (`/worker`, FFmpeg)                                                                                 | Not started (folder only)                                                                  |
+| Billing layer (provider-agnostic)                                                                                 | Not started                                                                                |
+| Deployment (Vercel + Railway)                                                                                     | Not started                                                                                |
 
 ---
 
@@ -55,6 +56,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Vitest (dev dependency)                                 | 5.1.2                  | Unit tests: `npm test`. Config in `vitest.config.mts`; test files sit next to the code (`*.test.ts`)                  |
 | @types/node (dev dependency)                            | 22                     | Matches Node.js 22 on your computer (Vitest 5 needs it)                                                               |
 | @fal-ai/client                                          | 1.11.0                 | fal.ai's official client (queue API); used only in `src/lib/providers/fal.ts`                                         |
+| @aws-sdk/client-s3, s3-request-presigner, lib-storage   | 3.1192.0               | Talk to Cloudflare R2 (S3 API): upload, signed upload links, streaming copies; only in `src/lib/r2.ts`                |
 | @next/mdx + @mdx-js/loader + @mdx-js/react + @types/mdx | 16.5 / 3.1 / 3.1 / 2.0 | Blog posts written in MDX (Markdown + React), styled in `src/mdx-components.tsx`                                      |
 | server-only                                             | latest                 | Marks files that must never be bundled for the browser                                                                |
 | clsx + tailwind-merge                                   | latest                 | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
@@ -117,7 +119,7 @@ I am rich/
     │   │                    #   app/actions.ts (switch workspace), create/, ads/, products/, presenters/, brand-kit/,
     │   │                    #   images/, templates/, billing/, settings/
     │   ├── admin/           # Admin panel at /admin
-    │   ├── api/             # Server endpoints: generate, webhooks
+    │   ├── api/             # Server endpoints: uploads/ (signed upload links, + test); later generate, webhooks
     │   ├── design/          # Hidden /design page showing the whole design system
     │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion, default SEO)
     │   ├── sitemap.ts       # /sitemap.xml        robots.ts → /robots.txt
@@ -138,7 +140,8 @@ I am rich/
     │   ├── auth/            # AuthForm (Google + email code), OnboardingWizard, page parts, GoogleIcon
     │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
     │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard;
-    │                        #   home/ (Greeting, OnboardingChecklist, PasteLinkBox, CreditUsageChart, home sections)
+    │                        #   home/ (Greeting, OnboardingChecklist, PasteLinkBox, CreditUsageChart, home sections);
+    │                        #   Uploader (drag-and-drop image upload with progress + preview)
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
@@ -155,7 +158,9 @@ I am rich/
     ├── mdx-components.tsx   # Styles for blog posts (required by @next/mdx)
     │   ├── env.ts           # Checked env variables: publicEnv (anywhere), serverEnv (server only)
     │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS); types.ts (generated by npm run db:types)
-    │   ├── r2.ts            # Cloudflare R2 storage — stub
+    │   ├── r2.ts            # Cloudflare R2: uploadBuffer, uploadFromUrl, getSignedUploadUrl, getPublicUrl,
+    │   │                    #   getObjectInfo, deleteObject (+ test)
+    │   ├── uploads.ts       # Upload rules (types, sizes), bucket folders, key helpers (+ test)
     │   ├── redis.ts         # Upstash rate limits — stub
     │   ├── email.ts         # Resend email — stub
     │   └── providers/       # AI providers (server-only): types.ts (AIProvider), fal.ts, prodia.ts,
@@ -247,6 +252,33 @@ The database is built from the SQL files in `supabase/migrations/` (run oldest f
 **Check it worked:** Supabase dashboard → **Table Editor** shows 20 tables (+ the view `workspace_credit_balance`), each with a "RLS enabled" badge; **Database → Policies** lists the rules; **Advisors → Security Advisor** should show no errors.
 
 **Optional — a local database on your computer** (needs Docker Desktop running): `npx supabase start` (first time downloads a few GB), `npx supabase db reset` (rebuilds the local database from the migrations), `npx supabase gen types --local --lang=typescript --schema public`, `npx supabase stop` when done. The local dashboard is at http://localhost:54323.
+
+### File storage setup (Cloudflare R2) — step by step
+
+R2 is where every image and video is kept. Its free tier (10 GB stored, millions of reads and writes a month, no download fees) is plenty to start, but Cloudflare asks for a card before you can use R2. Checked on developers.cloudflare.com/r2 on 2026-12-17; button names can change slightly.
+
+1. **Turn on R2:** sign in at https://dash.cloudflare.com (a free account is fine) → left menu **R2 Object Storage**. The first time, follow **Purchase R2 / Add R2 subscription** (free plan; card needed). Cloudflare only lets you make API tokens after this.
+2. **Create the bucket:** R2 Object Storage → **Create bucket** → name `yourbrand-media` (lowercase letters, numbers and `-` only) → location **Automatic** → storage class **Standard** → **Create bucket**. Put the name in `.env.local` as `R2_BUCKET=yourbrand-media`.
+3. **Public link for files** (so the app can show images and videos):
+   - For now: open the bucket → **Settings** → **Public Development URL** → **Enable** → type `allow` → **Allow**. Copy the address shown (`https://pub-….r2.dev`) into `R2_PUBLIC_URL`. Cloudflare limits how fast r2.dev links load: fine for testing, not for real customers.
+   - Before launch: bucket → **Settings** → **Custom Domains** → **Add** → e.g. `media.yourdomain.com` (the domain must be on Cloudflare) → **Continue** → **Connect Domain**, wait for **Active**, then set `R2_PUBLIC_URL=https://media.yourdomain.com`.
+4. **CORS** (lets the browser upload straight into the bucket): bucket → **Settings** → **CORS Policy** → **Add CORS policy** → **JSON** tab → paste this, putting your real site address in place of the second line → **Save**:
+   ```json
+   [
+     {
+       "AllowedOrigins": ["http://localhost:3000", "https://your-domain.com"],
+       "AllowedMethods": ["PUT", "GET", "HEAD"],
+       "AllowedHeaders": ["Content-Type"],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+   No path or trailing `/` in the addresses. Add each extra address you use (e.g. a Vercel preview URL). Changes can take up to 30 seconds.
+5. **API token** (the app's password for the bucket): R2 Object Storage overview → **Account Details** → next to **API Tokens** select **Manage** → **Create Account API token** → name `yourbrand-app` → permission **Object Read & Write** → limit it to the bucket `yourbrand-media` → **Create Account API token**. Copy **Access Key ID** into `R2_ACCESS_KEY_ID` and **Secret Access Key** into `R2_SECRET_ACCESS_KEY` — the secret is shown only once. (You don't need the "Token value" shown on the same screen.)
+6. **Account ID:** on the same R2 overview page, **Account Details** → **Account ID** → `R2_ACCOUNT_ID`.
+7. Run `npm run env:check` (all five `R2_` lines should say "set"), then restart `npm run dev`.
+8. Try it: `/app/brand-kit` → upload a logo (see "How to test" → "File uploads").
 
 ### Sign-in setup (Supabase Auth: email code + Google) — step by step
 
@@ -416,6 +448,20 @@ Credits are like a prepaid wallet. Every change is one row in `credit_ledger` (a
 - **Security:** only the service role may call these functions; signed-in users and visitors get "permission denied" (tested).
 - **Price of an order — `estimateCredits(adConfig)`:** reads prices from the `models` table (never hard-coded) and adds up: ads (variations × tier price) + extra hooks (variations × hooks × hook price) + other languages (every finished video × extra languages × language price). Example: 2 HD ads with 2 extra hooks in English + Hindi = 2×400 + 4×50 + 6×50 = **1,300 credits**. Limits per order: 5 variations, 5 extra hooks each, 4 languages. The maths lives in `src/lib/credit-estimate.ts` (works in the browser too).
 - **Prices come from the tier presets** (see "AI model catalog" below): a tier costs what its preset's presenter model costs (`credits`, `credits_per_hook`); other languages cost the lip-sync model's `credits`. These match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
+
+### File storage and uploads (Cloudflare R2)
+
+Every file lives in one R2 bucket (setup: section 4 → "File storage setup"). Code: `src/lib/r2.ts` (server-only, AWS S3 SDK) and `src/lib/uploads.ts` (rules shared by browser and server).
+
+- **Folders:** `workspaces/{id}/products/` (product photos), `workspaces/{id}/logos/`, `workspaces/{id}/renders/{variantId}/` (finished ads), `presenters/`, `voices/samples/`. Browser uploads get a random name (`<uuid>.png`); the user's file name is never used. The database stores the **key** (path), and `getPublicUrl(key)` turns it into a link.
+- **`r2.ts`:** `uploadBuffer(key, bytes, …)`, `uploadFromUrl(providerUrl, key, …)` (streams a provider file into R2 in 5 MB parts, never all in memory; stops past a size limit), `getSignedUploadUrl(…)` (a 5-minute link the browser can PUT one file to), `getPublicUrl(key)`, `getObjectInfo(key)` (size + type, or null), `deleteObject(key)`. Writes take `aiGenerated`: AI outputs get the metadata `ai-generated: true` (CLAUDE.md rule 5).
+- **Upload limits** (`uploadKinds` in `uploads.ts`): product photos JPG / PNG / WebP up to 10 MB; logos JPG / PNG / WebP up to 2 MB (no SVG: it can hide scripts and the video renderer needs a normal image).
+- **How a browser upload works (3 steps):**
+  1. The `<Uploader>` asks `POST /api/uploads` (`{ workspaceId, kind, contentType, size }`). The route checks you're signed in (401), a member of that workspace (403) and that the type and size are allowed (400), then returns a signed link.
+  2. The browser sends the file **straight to R2** (it never passes through our server), with a progress bar. The link only accepts exactly that type and size.
+  3. `onUploaded` runs — usually a server action that checks the key belongs to the workspace, reads the stored file's real size and type (deleting it if it breaks the rules), then saves the key. Example: `saveBrandLogo` in `src/app/(dashboard)/app/brand-kit/actions.ts`.
+- **`<Uploader>`** (`src/components/dashboard/uploader.tsx`): drag-and-drop or tap to choose (keyboard works too), checks the file first, shows a preview, progress, "Saving…", and clear errors with Retry / Remove. Props: `workspaceId`, `kind`, `multiple`, `onUploaded`, `currentUrl`, `title`.
+- **Brand kit → Logo:** the first real use. Uploading saves the logo on the workspace's default brand kit (creating it if needed) and deletes the previous logo file.
 
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
@@ -785,6 +831,15 @@ npm run format:check
 4. Supabase → Database → Functions: `get_balance`, `has_trial_only`, `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`.
 5. Optional, by hand in SQL Editor (use your workspace id from `workspaces`): `select * from grant_credits('<workspace-id>', 100, 'grant', 'Test bonus');` → returns the new balance, and the credits pill in `/app` counts up live. Remove it again with `-100` and a note.
 
+**File uploads (Brand kit → Logo)**
+
+1. `npm test` → the upload tests pass (rules, R2 helper with fake storage, the API route: 401 / 403 / 400, and the logo action: wrong workspace, missing file, too-big file deleted).
+2. Without R2 set up: open `/app/brand-kit`. Drag an SVG onto "Upload logo" → "Logo must be a JPG, PNG or WebP image." Choose a PNG over 2 MB → "must be 2 MB or smaller". Choose a small PNG → preview, then "File storage isn't available right now" (expected until R2 is set up).
+3. After the R2 setup steps (section 4): choose a small PNG logo → preview + progress bar → "Saving…" → "Uploaded". The page now shows "Current logo" and a brand-kit card with the logo. In Cloudflare → R2 → your bucket → **Objects**, the file is under `workspaces/<id>/logos/`.
+4. Upload another logo → it replaces the first; the old file disappears from the bucket.
+5. On a phone (or a narrow window) the upload box fits the screen; "tap to choose" opens the photo picker.
+6. If step 3 fails with "Upload was refused" or "Couldn't upload the file", check the CORS policy (step 4 of the R2 setup) includes the exact address in your browser bar.
+
 **AI providers**
 
 1. `npm test` → the provider tests pass (fake answers: fal queue states, webhook signatures incl. a tampered body, Prodia jobs and prices, OpenRouter JSON).
@@ -834,6 +889,10 @@ npm run format:check
 - **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad must be lip-synced in 2–3 parts: about $0.28 (~₹24) plus the new voice, instead of ~₹10. 50 credits per language still leaves a margin, but recheck when the paid plans' price per credit is final.
 - **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
 - **Changing a model or preset:** edit `scripts/seed-models.ts` and run `npm run db:seed-models` (not the Supabase dashboard), so the script stays the record of what's in the database. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
+- **R2 needs CORS for browser uploads.** Without the CORS policy (section 4) the upload stops with "Couldn't upload the file". Every site address (localhost, preview, live) must be listed.
+- **Signed upload links only work on the R2 address** (`….r2.cloudflarestorage.com`), never on a custom domain — that's how `getSignedUploadUrl` builds them. Custom domains are for reading files.
+- **Keep `requestChecksumCalculation: "WHEN_REQUIRED"`** in `src/lib/r2.ts`. New AWS SDK versions otherwise add checksum fields to signed links, and browser uploads fail (checked: the unit test watches for it).
+- **Never trust a key from the browser:** before saving one, check it with `isUploadKeyOf()` and `getObjectInfo()` (see `saveBrandLogo`). Files uploaded but never saved (user closed the tab in between) stay in the bucket: a cleanup job comes later.
 - **Prodia has no webhooks** (checked 2026-12-17): its jobs must be polled (`getStatus`) by a background check, and their results disappear after 1 hour. fal does call webhooks, but only on a public `https://` address — `localhost` calls are dropped, so testing fal webhooks locally needs a tunnel (e.g. a deployed preview).
 - **fal status/result need the model id**, not just the request id (fal's URL is built from it). The fal client handles the "owner/app only" status URL rule for us.
 - **Files in `src/lib/providers/` import each other with `.ts` endings and no `@/`** so `scripts/test-providers.ts` can run them with plain Node.js; Next.js accepts this too (checked with a build). Scripts that load `server-only` files run with `node --conditions=react-server` (see the `providers:test` npm script).
@@ -884,6 +943,23 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 19 — 2026-12-17 — Cloudflare R2 storage, upload API, Uploader component
+
+- **Request:** `src/lib/r2.ts` with the AWS S3 SDK (`uploadBuffer`, `uploadFromUrl`, `getSignedUploadUrl` with size/type limits, `getPublicUrl`, `deleteObject`), folder layout `workspaces/{id}/products`, `/logos`, `/renders/{variantId}/`, `presenters/`, `voices/samples/`; an upload API route with auth and validation; a reusable `<Uploader>` with drag-and-drop, progress and preview; step-by-step R2 bucket, API token and CORS setup.
+- **Checked (developers.cloudflare.com/r2, 2026-12-17):** S3 client with region `auto` and the account endpoint; signed links work for GET / HEAD / PUT / DELETE but **not POST forms**; a signed Content-Type must match; CORS JSON format and dashboard path; token and public-URL steps. The docs don't say a signed size is enforced, so the server re-checks every upload. Found by testing: the current AWS SDK adds checksum fields to signed links unless `requestChecksumCalculation: "WHEN_REQUIRED"`.
+- **Done:**
+  - Installed `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@aws-sdk/lib-storage` (free npm packages).
+  - `src/lib/r2.ts` (replaces the stub): the functions above + `getObjectInfo`; AI outputs labelled `ai-generated: true`.
+  - `src/lib/uploads.ts`: upload rules (logos 2 MB, product photos 10 MB, JPG/PNG/WebP), folder/key helpers, request schema.
+  - `POST /api/uploads`: sign-in (401), workspace membership (403), type/size (400) → signed 5-minute link.
+  - `<Uploader>` (`src/components/dashboard/uploader.tsx`): drag-and-drop / tap, preview, progress, saving state, errors with Retry / Remove, screen-reader announcements, optional multiple files.
+  - Brand kit page: **Logo** upload (`saveBrandLogo` action: checks the key and the stored file, saves it on the default brand kit, deletes the old logo); brand-kit cards show the logo.
+  - Tests: `uploads.test.ts`, `r2.test.ts`, `api/uploads/route.test.ts`, `brand-kit/actions.test.ts` — 30 new, 82 in total.
+- **Verified:** format, lint, typecheck, build; in a real browser with a temporary test user (deleted afterwards): SVG and 3 MB files refused with clear messages, the real API answered 401 / 403 / 400 / 503 (no R2 keys yet), drag-and-drop highlight + drop, a simulated full upload (ticket → PUT with the right Content-Type → saving → friendly error because R2 isn't set up), phone layout at 390 px, no console errors. **A real upload into R2 wasn't possible: the 5 `R2_` values in `.env.local` are empty.**
+- **Files:** new `src/lib/uploads.ts` (+ test), `src/lib/r2.test.ts`, `src/app/api/uploads/route.ts` (+ test), `src/components/dashboard/uploader.tsx`, `src/app/(dashboard)/app/brand-kit/actions.ts` (+ test); changed `src/lib/r2.ts`, `src/app/(dashboard)/app/brand-kit/page.tsx`, `src/server/dashboard.ts` (`logo_key`), `package.json` (+ lock), `.env.example` (comments), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Commands:** none, until you set up R2 (section 4 → "File storage setup").
+- **Env variables:** none new (the 5 `R2_` ones already exist — fill them in).
 
 ### Prompt 18 — 2026-12-17 — Provider-agnostic AI layer (fal, Prodia, OpenRouter)
 

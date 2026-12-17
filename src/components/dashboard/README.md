@@ -16,6 +16,8 @@ Shared pieces for app pages:
 - `empty-state.tsx` — "nothing here yet" panel with icon, text and buttons.
 - `skeletons.tsx` — loading placeholders (`CardGridSkeleton`, `ListSkeleton`, `PanelSkeleton`).
 - `ad-card.tsx`, `festival-card.tsx` — cards for ads and festival templates.
+- `uploader.tsx` — `<Uploader>`: drag-and-drop image upload straight to R2 with preview and progress
+  (see DOCUMENTATION.md → "File storage and uploads").
 
 Home (`/app`):
 
