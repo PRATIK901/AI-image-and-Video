@@ -48,7 +48,7 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
     setInputInvalid(false);
     setNotice(null);
     startTransition(async () => {
-      const result = await sendEmailCode(email);
+      const result = await sendEmailCode(email, next);
       if (result && "error" in result) {
         setError(result.error);
         setInputInvalid(true);
@@ -159,7 +159,8 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
         >
           <p className="text-sm text-muted-foreground">
             {authContent.codeSentTo} <strong className="text-foreground">{email}</strong>. It can
-            take a minute — check your spam folder too.
+            take a minute — check your spam folder too. If the email has a link instead, open it in
+            this browser.
           </p>
           <label htmlFor="auth-code" className="block text-sm font-medium">
             {authContent.codeLabel}

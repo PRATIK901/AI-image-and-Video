@@ -34,6 +34,18 @@ function authErrorMessage(error: AuthError): string {
   }
 }
 
+/**
+ * Where Supabase sends the browser after Google or after a click on the email's sign-in link:
+ * /auth/callback?next=…&via=…. It must be in Supabase → Authentication → URL Configuration →
+ * Redirect URLs, otherwise Supabase falls back to the Site URL.
+ */
+function callbackUrl(next: unknown, via: "google" | "email") {
+  const callback = new URL(siteConfig.auth.callback.href, publicEnv.NEXT_PUBLIC_APP_URL);
+  callback.searchParams.set("next", safeNextPath(next));
+  callback.searchParams.set("via", via);
+  return callback.toString();
+}
+
 /** Is Google switched on in Supabase (Authentication → Sign In / Providers)? */
 async function isGoogleEnabled(): Promise<boolean> {
   try {
@@ -56,27 +68,28 @@ export async function signInWithGoogle(
   if (!(await isGoogleEnabled())) {
     return { error: "Google sign-in isn't switched on yet. Please use your email for now." };
   }
-  const callback = new URL(siteConfig.auth.callback.href, publicEnv.NEXT_PUBLIC_APP_URL);
-  callback.searchParams.set("next", safeNextPath(formData.get("next")));
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: callback.toString() },
+    options: { redirectTo: callbackUrl(formData.get("next"), "google") },
   });
   if (error || !data.url) return { error: "Couldn't reach Google. Please try again." };
   redirect(data.url);
 }
 
-/** Step 1 of email sign-in: email a 6-digit code (creates the account if it's new). */
-export async function sendEmailCode(email: string): Promise<AuthActionResult> {
+/**
+ * Step 1 of email sign-in: email a 6-digit code (creates the account if it's new). The email's
+ * link works too (in the same browser): it goes to /auth/callback, then to `next`.
+ */
+export async function sendEmailCode(email: string, next: string): Promise<AuthActionResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: true, emailRedirectTo: callbackUrl(next, "email") },
   });
   return error ? { error: authErrorMessage(error) } : { ok: true };
 }

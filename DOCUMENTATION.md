@@ -309,7 +309,7 @@ Do the "Database setup" above first (onboarding needs the tables). `.env.local` 
 1. **Authentication → URL Configuration**
    - **Site URL:** `http://localhost:3000` (change to `https://<your-domain>` at launch).
    - **Redirect URLs → Add URL:** `http://localhost:3000/auth/callback` (at launch also `https://<your-domain>/auth/callback`).
-2. **Authentication → Emails → Templates.** Open **Magic link**, set the subject to `Your sign-in code`, and replace the body with the contents of `supabase/templates/sign-in-code.html` → **Save**. Do the same for **Confirm signup** (new users get that one). The `{{ .Token }}` in the template becomes the 6-digit code; without it Supabase sends a link instead of a code.
+2. **Authentication → Emails → Templates.** (If this page shows a banner asking for custom SMTP, or your change doesn't stay after saving, do step 4 first: Supabase may only allow template changes with your own email sender.) Open **Magic link**, set the subject to `Your sign-in code`, and replace the body with the contents of `supabase/templates/sign-in-code.html` → **Save**. Do the same for **Confirm signup** (new users get that one). The `{{ .Token }}` in the template becomes the 6-digit code; without it Supabase sends a link instead of a code.
 3. **Authentication → Sign In / Providers → Email:** keep it enabled and set **Email OTP length** to `6` → **Save**. **Required:** new Supabase projects send 8-digit codes, and our form takes 6 (`otpLength` in `config/onboarding.ts` — the two must match). Optionally set **Email OTP expiration** to e.g. `600` seconds (10 minutes).
 4. **Before launch — your own email sender.** Supabase's built-in sender only allows a few emails per hour and is meant for testing. Set up **Authentication → Emails → SMTP Settings** with Resend (already in our stack; free plan to start): host `smtp.resend.com`, port `465`, user `resend`, password = a Resend API key, sender e.g. `login@<your-domain>` (the domain must be verified in Resend).
 
@@ -914,7 +914,7 @@ npm run format:check
 
 - **Next.js 16: "middleware" is now `src/proxy.ts`** (same idea, new name; it runs on the Node.js runtime). Its `matcher` must be written out by hand — keep it in sync with `protectedPrefixes` in `src/lib/redirects.ts`. The proxy is only a quick check: pages still verify the user (`requireOnboardedUser()`), always inside `<Suspense>` because they read cookies.
 - **The code in the email has 8 digits?** Set Supabase → Authentication → Sign In / Providers → Email → **Email OTP length** to `6` (must match `otpLength` in `config/onboarding.ts`).
-- **Sign-in emails send a link instead of a code?** The Supabase email templates ("Magic link" and "Confirm signup") must contain `{{ .Token }}` — see "Sign-in setup".
+- **Sign-in emails send a link instead of a code?** The Supabase email templates ("Magic link" and "Confirm signup") must contain `{{ .Token }}` — see "Sign-in setup". Supabase may refuse template changes until custom SMTP is set up (step 4 there). Meanwhile the **link works too**: open it **in the same browser** where you asked for the code (it goes through `/auth/callback`, which must be in the Redirect URLs). Opened in another browser or app (e.g. a phone's mail app), it fails with "That sign-in link didn't work" — use the code instead.
 - **"Too many attempts" when testing email sign-in:** Supabase's built-in email sender allows only a few emails per hour. Wait, use Google, or set up Resend SMTP (see "Sign-in setup", step A4).
 - **Google sends you to the home page instead of `/app`:** `http://localhost:3000/auth/callback` (or your domain's) is missing from Supabase → Authentication → URL Configuration → Redirect URLs.
 - **Google says "redirect_uri_mismatch":** the Authorized redirect URI in Google Cloud must be exactly Supabase's `https://<project-ref>.supabase.co/auth/v1/callback`.
@@ -988,6 +988,14 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Fix — 2026-12-18 — The sign-in email's link now signs you in too
+
+- **Request:** sign-in / sign-up emails only had a link, no code, so signing in was impossible.
+- **Cause:** the hosted Supabase project still sends its default "Magic link" / "Confirm signup" emails (link only). Supabase may block template changes until custom SMTP is set up. The link pointed to the Site URL (home page), which didn't sign anyone in.
+- **Done:** `sendEmailCode(email, next)` now asks Supabase to send the link to `/auth/callback?next=…&via=email`, which swaps it for a session (same as Google) and continues to onboarding or `next`. A failed link (expired, used, other browser) goes to `/login?error=link` with a clear message; the code screen mentions the link. The code still works as before. Docs: SMTP hint in "Sign-in setup", gotcha updated.
+- **Files:** `src/app/(auth)/actions.ts`, `src/app/(auth)/auth/callback/route.ts` (+ new `route.test.ts`), `src/components/auth/auth-form.tsx`, `src/components/auth/login-content.tsx`, `DOCUMENTATION.md`.
+- **Verified:** 107 unit tests (3 new for the callback), format, lint, typecheck, build. The real email link can only be tested with your inbox (see "How to test" in the answer).
 
 ### Prompt 20 — 2026-12-17 — Job system (create, webhooks, cron safety net, live status)
 
