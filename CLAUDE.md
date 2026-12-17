@@ -112,7 +112,7 @@ All via **fal.ai** unless noted.
 - Autoplaying video must be muted, lazy-loaded (only play on screen), pausable, and replaced by posters for reduced-motion users (see `LazyVideo` / `VideoWall`).
 - Navigation and footer links live in `config/site.ts` (`siteConfig.nav`, `siteConfig.links`, `siteConfig.footer`, `siteConfig.auth`). Never hard-code a marketing link.
 - Next.js 16 with Cache Components: don't call `new Date()` directly in a server component; put it in a `"use cache"` function (see `getCurrentYear` in the footer) or a client component.
-- Animations must respect `prefers-reduced-motion`.
+- Animations must respect `prefers-reduced-motion`. Don't add/remove elements based on `useReducedMotion()` during render (hydration error); hide them with `motion-reduce:hidden` instead.
 
 ---
 

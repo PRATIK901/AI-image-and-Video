@@ -26,3 +26,64 @@ export const heroContent = {
     { value: "5", label: "variations per click" },
   ],
 };
+
+export const howItWorksContent = {
+  eyebrow: "How it works",
+  title: "From product link to finished ads in four steps",
+  description:
+    "No shoot, no actors, no editor. Paste a link and get vertical ads you can upload to Meta and YouTube today.",
+  steps: [
+    {
+      title: "Paste product link",
+      description: "We read your product page: name, photos, price and key benefits.",
+    },
+    {
+      title: "Pick presenter & language",
+      description: "Choose an AI presenter and English, Hindi or Hinglish.",
+    },
+    {
+      title: "AI writes hooks & script",
+      description: "Several scroll-stopping hooks and a tight 20-second script, ready to edit.",
+    },
+    {
+      title: "Get ads in 9:16, 4:5, 1:1",
+      description: "Captioned ads with variations for A/B testing, sized for every placement.",
+    },
+  ],
+};
+
+// Script for the fake "See it work" demo. Pure front-end animation, no API calls.
+// The store uses the reserved ".example" domain so it can never be a real shop.
+// Hooks follow the script rules in CLAUDE.md: no fake testimonials, no medical or income claims.
+export const demoContent = {
+  title: "Try the flow",
+  description: "Watch what happens after you paste a link.",
+  button: { start: "See it work", running: "Working…", replay: "Replay" },
+  productUrl: "https://glowstore.example/products/glow-serum",
+  product: {
+    title: "Glow Serum · 30 ml",
+    price: 499,
+    image: "/demo/serum.svg",
+    imageAlt: "Glow Serum bottle",
+    store: "glowstore.example",
+  },
+  hooks: [
+    "Your morning routine, now one step shorter.",
+    "POV: your skincare shelf finally has a favourite.",
+    "Here's what ₹499 adds to your routine.",
+  ],
+  /** Which hook (0-based) the demo picks. */
+  chosenHook: 1,
+  // AI presenters are shown as initials until real AI-generated faces exist.
+  presenters: [
+    { name: "Aisha", initials: "AS" },
+    { name: "Rohan", initials: "RO" },
+    { name: "Meera", initials: "ME" },
+    { name: "Kabir", initials: "KA" },
+  ],
+  /** Which presenter (0-based) the demo picks. */
+  chosenPresenter: 2,
+  language: "Hinglish",
+  /** Which entry of config/samples.ts plays at the end. */
+  sampleId: "sample-01",
+};

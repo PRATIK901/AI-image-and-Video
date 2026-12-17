@@ -106,17 +106,16 @@ export function VideoWall({ className }: { className?: string }) {
         ))}
       </section>
 
-      {!reduceMotion && (
-        <Button
-          variant="glow"
-          size="icon-sm"
-          onClick={() => setPaused((value) => !value)}
-          aria-label={paused ? "Play sample ads" : "Pause sample ads"}
-          className="absolute right-2 bottom-2 rounded-full"
-        >
-          {paused ? <PlayIcon /> : <PauseIcon />}
-        </Button>
-      )}
+      {/* Hidden with CSS (not removed) for reduced motion, so server and browser HTML match. */}
+      <Button
+        variant="glow"
+        size="icon-sm"
+        onClick={() => setPaused((value) => !value)}
+        aria-label={paused ? "Play sample ads" : "Pause sample ads"}
+        className="absolute right-2 bottom-2 rounded-full motion-reduce:hidden"
+      >
+        {paused ? <PlayIcon /> : <PauseIcon />}
+      </Button>
     </div>
   );
 }

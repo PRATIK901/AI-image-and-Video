@@ -18,6 +18,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Configuration (env variables, client stubs)    | Done — keys still to be filled in `.env.local`      |
 | Marketing layout (navbar, mobile menu, footer) | Done — pages behind most links not built yet (404)  |
 | Landing hero (headline, link form, video wall) | Done — uses placeholder sample videos               |
+| How it works (4 steps) + interactive demo      | Done — front-end animation only, sample video       |
 | Supabase (auth, database, credits ledger)      | Not started                                         |
 | AI generation (fal.ai / Prodia / OpenRouter)   | Not started                                         |
 | Webhooks + Cloudflare R2 storage               | Not started                                         |
@@ -64,7 +65,7 @@ I am rich/
 ├── .env.local               # YOUR real keys (never committed, Git ignores it)
 ├── config/
 │   ├── site.ts              # Brand, nav + footer links, socials, currency logic
-│   ├── landing.ts           # Landing-page words (hero headline, form texts, stats)
+│   ├── landing.ts           # Landing-page words (hero, How it works, demo script)
 │   └── samples.ts           # Sample ads for the hero video wall
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
@@ -72,6 +73,7 @@ I am rich/
 ├── supabase/migrations/     # SQL files that build the database (tables, RLS, credit functions)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
+│   ├── demo/serum.svg       # Product picture used in the fake demo
 │   └── samples/             # Placeholder sample ads: sample-01…09 .mp4 + .jpg posters
 └── src/
     ├── app/
@@ -86,7 +88,8 @@ I am rich/
     ├── components/
     │   ├── ui/              # 18 restyled shadcn/ui components (incl. Sheet)
     │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
-    │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo
+    │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo,
+    │   │                    #   SectionHeading, HowItWorks, DemoCard
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
@@ -205,6 +208,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 To change the hero words (headline, sub-headline, stats, trust row): edit `config/landing.ts`.
 
+- **How it works** section (`/#how-it-works`): 4 numbered step cards that reveal one by one (gradient line draws across them on desktop), each with a small picture.
+- **"Try the flow" demo card** under the steps. Clicking **See it work** plays a ~10-second scripted animation: the product URL types itself → product card (image, title, price) → 3 AI hooks appear one by one → one hook is picked → a presenter is selected → the phone "renders" with a progress bar → the sample video plays with the picked hook as its caption. **No API calls, nothing is sent anywhere.** Click **Replay** to run it again.
+  - Change the demo's product, hooks, presenters, language or video in `demoContent` in `config/landing.ts` (`sampleId` picks the video from `config/samples.ts`). Hooks must follow the script rules (no fake testimonials, medical or income claims).
+  - Presenters show initials until real AI-generated presenter faces exist.
+  - The demo store uses the reserved `.example` domain so it can never point at a real shop.
+
 - Typed placeholder files for Supabase, R2, Redis, email, fal, Prodia, OpenRouter (they throw "Not set up yet" until filled in).
 
 ### Design system cheat sheet
@@ -249,7 +258,7 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 - Show a toast: `import { toast } from "sonner"; toast.success("Ad ready!")`.
 - To make a Button act as a link (Base UI): `<Button nativeButton={false} render={<Link href="/pricing" />}>Pricing</Button>`.
 
-**Motion** (`src/components/motion`): `<FadeIn>`, `<StaggerChildren>` + `<StaggerItem>`, `<AnimatedGradient />`, `<GlowCursor />`. Hero sections need `className="relative isolate overflow-hidden"`. All respect the visitor's "reduce motion" setting; the glow cursor only runs on devices with a mouse.
+**Motion** (`src/components/motion`): `<FadeIn>`, `<StaggerChildren>` + `<StaggerItem>` (pass `as="ol"` / `as="li"` for a numbered list), `<AnimatedGradient />`, `<GlowCursor />`. Hero sections need `className="relative isolate overflow-hidden"`. All respect the visitor's "reduce motion" setting; the glow cursor only runs on devices with a mouse.
 
 ---
 
@@ -283,6 +292,15 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 5. Phone view (`F12` → `Ctrl + Shift + M`): text, form and stats come first; scroll down to see the phone wall. Nothing scrolls sideways.
 6. Reduced motion (DevTools `Ctrl + Shift + P` → "Emulate CSS prefers-reduced-motion: reduce" → reload): the wall stands still and shows poster images only, no pause button.
 7. Speed check: DevTools → Network tab → filter "media". Only the videos visible on screen are downloaded.
+
+**How it works + demo**
+
+1. On http://localhost:3000 scroll down below the hero (or open http://localhost:3000/#how-it-works). The 4 step cards appear one after another.
+2. In the **Try the flow** card click **See it work** and watch: link types itself → product card → 3 hooks one by one → hook 2 gets a ✓ → presenter "Meera" gets a ring → phone shows a progress bar → sample video plays. Takes about 10 seconds.
+3. Click **Replay**: it starts again from the beginning.
+4. Phone view (`F12` → `Ctrl + Shift + M`): the phone mockup is below the steps; when rendering starts the page scrolls down to it by itself.
+5. Reduced motion (see the hero steps above): clicking **See it work** shows the finished result at once, with a still poster instead of the video.
+6. DevTools → Network tab: clicking the button makes no API requests (only the sample video file loads at the end).
 
 **Design system review page**
 
@@ -339,6 +357,8 @@ npm run format:check
 - **Flag emoji on Windows:** Windows shows 🇮🇳 as the letters "IN", so the footer draws the flag as an SVG instead.
 - **Current year / dates:** with Next.js 16 Cache Components, `new Date()` in a server component breaks the build. The footer uses a `"use cache"` function with `cacheLife("days")`, so the home page stays pre-built and refreshes daily (that's why the build shows `/  1d`).
 - **Videos only load when visible.** `LazyVideo` waits until a phone is on screen before downloading its MP4, pauses it when it scrolls away, and never loads videos for "reduce motion" or "data saver" visitors. Keep sample MP4s small.
+- **Don't hide things with `useReducedMotion()` in the first render.** The server doesn't know the visitor's motion setting, so removing an element based on it makes the server and browser HTML differ (React "hydration error #418"). Hide it with the `motion-reduce:hidden` class instead (see the wall's pause button).
+- **"404" lines in the browser console** for `/features`, `/pricing`, `/login`, `/signup`… are the navbar prefetching pages that aren't built yet. Harmless; they disappear as those pages are added.
 - **"~70% cheaper" is a comparative claim.** Indian advertising rules (ASCI) and consumer law require it to be true and provable. Before launch, check competitors' current prices per ad, keep screenshots, and update `config/landing.ts` if needed.
 - **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
@@ -347,6 +367,21 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 7 — 2026-12-17 — How it works + interactive demo
+
+- **Request:** "How it works" section with 4 animated steps (paste link → pick presenter & language → AI writes hooks & script → ads in 9:16, 4:5, 1:1), plus an interactive fake demo card: on "See it work" a URL types itself, a product card appears, 3 hooks appear one by one, a presenter is selected, then a phone "renders" with a progress bar and plays a sample video. Front-end only, no API calls.
+- **Done:**
+  - `how-it-works.tsx`: section heading + 4 glass step cards as a real numbered list (`<ol>`), revealed one by one, a gradient line that draws across them on desktop, a small picture per step, hover lift.
+  - `demo-card.tsx`: scripted timeline with timers (cleared on replay/unmount); space is reserved so nothing jumps; status line + screen-reader announcements for each step; Replay button; on phones it scrolls the mockup into view when rendering starts; reduced motion shows the finished result straight away (poster, no video).
+  - `section-heading.tsx`: reusable eyebrow + title + description for future sections.
+  - Copy and demo script in `config/landing.ts` (`howItWorksContent`, `demoContent`); product picture `public/demo/serum.svg`. Hooks written to follow the script rules (no testimonials / medical / income claims).
+  - `StaggerChildren` / `StaggerItem` can now render as `ol` / `li`.
+  - **Bug fix (from Prompt 6):** with "reduce motion" on, the video wall's pause button caused a React hydration error. It is now hidden with CSS instead of removed.
+  - Verified: format, lint, typecheck, build pass. Browser checks on desktop and 390 px: all 7 demo stages run in order, video plays at the end, no API requests, no sideways scroll, no console errors (except the expected 404 prefetches of unbuilt pages); reduced motion jumps to the result.
+- **Files:** `config/landing.ts`, `public/demo/serum.svg` (new), `src/components/marketing/{how-it-works,demo-card,section-heading}.tsx` (new), `src/components/marketing/video-wall.tsx`, `src/components/motion/stagger-children.tsx`, `src/app/(marketing)/page.tsx`, READMEs, `CLAUDE.md` (new reduced-motion rule), `DOCUMENTATION.md`.
+- **Commands:** none new.
+- **New env variables:** none.
 
 ### Prompt 6 — 2026-12-17 — Landing hero
 

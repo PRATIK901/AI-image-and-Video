@@ -10,6 +10,8 @@ const itemVariants: Variants = {
 type StaggerChildrenProps = HTMLMotionProps<"div"> & {
   /** Seconds between each child starting. */
   stagger?: number;
+  /** HTML tag to render, e.g. "ol" for a numbered list (items then use as="li"). */
+  as?: "div" | "ol" | "ul";
 };
 
 // Reveals its <StaggerItem> children one after another when scrolled into view.
@@ -18,9 +20,16 @@ type StaggerChildrenProps = HTMLMotionProps<"div"> & {
 //     <StaggerItem>…</StaggerItem>
 //     <StaggerItem>…</StaggerItem>
 //   </StaggerChildren>
-export function StaggerChildren({ stagger = 0.08, children, ...props }: StaggerChildrenProps) {
+// For a list: <StaggerChildren as="ol"> with <StaggerItem as="li">.
+export function StaggerChildren({
+  stagger = 0.08,
+  as = "div",
+  children,
+  ...props
+}: StaggerChildrenProps) {
+  const Component = motion[as] as typeof motion.div;
   return (
-    <motion.div
+    <Component
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
@@ -28,14 +37,17 @@ export function StaggerChildren({ stagger = 0.08, children, ...props }: StaggerC
       {...props}
     >
       {children}
-    </motion.div>
+    </Component>
   );
 }
 
-export function StaggerItem({ children, ...props }: HTMLMotionProps<"div">) {
+type StaggerItemProps = HTMLMotionProps<"div"> & { as?: "div" | "li" };
+
+export function StaggerItem({ as = "div", children, ...props }: StaggerItemProps) {
+  const Component = motion[as] as typeof motion.div;
   return (
-    <motion.div variants={itemVariants} {...props}>
+    <Component variants={itemVariants} {...props}>
       {children}
-    </motion.div>
+    </Component>
   );
 }

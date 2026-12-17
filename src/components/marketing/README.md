@@ -11,6 +11,9 @@ Components used only on the public website.
 - `hero-form.tsx` — "Paste your product link" + "Generate my ad"; checks the link and goes to `/signup?url=…`.
 - `video-wall.tsx` — 3 columns of phone mockups scrolling upward at different speeds, with a pause button.
 - `lazy-video.tsx` — muted looping video that only loads/plays while on screen (poster until then).
+- `section-heading.tsx` — eyebrow + big title + description used at the top of each landing section.
+- `how-it-works.tsx` — "How it works": 4 animated step cards, then the demo card.
+- `demo-card.tsx` — interactive fake demo ("See it work"): front-end animation only, script in `config/landing.ts`.
 
 All names and links are read from `config/site.ts`.
 
