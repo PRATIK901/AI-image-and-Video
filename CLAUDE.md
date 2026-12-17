@@ -56,11 +56,11 @@ All via **fal.ai** unless noted.
 **ALWAYS verify current endpoint IDs and prices in the fal docs before coding — they change.**
 
 - **Talking avatars:**
-  - `fal-ai/flashtalk` — $0.02/s
+  - `fal-ai/flashtalk` — $0.02/s (**deprecated on fal as of 2026-12-17** — pick a replacement Standard model)
   - `fal-ai/kling-video/ai-avatar/v2/standard` — $0.0562/s
   - `fal-ai/kling-video/ai-avatar/v2/pro` — $0.115/s
   - `fal-ai/bytedance/omnihuman/v1.5` — $0.16/s
-- **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per 5s
+- **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per input-video second, rounded up to 5 s; clips of 2–10 s only (checked 2026-12-17; the old note said per 5 s)
 - **Voice:** MiniMax Speech 2.8 Turbo on fal — $0.06 per 1,000 characters
 - **B-roll video:** Seedance 2.0 Fast, Kling 3.0 (fal)
 - **Images:** Seedream 4.5 (fal), FLUX family (fal)
@@ -109,6 +109,12 @@ All via **fal.ai** unless noted.
 - App sections, their order, phone tabs and the home checklist live in `config/app.ts` (`appNav`, `appHref()`, `appTitle()`); festival templates in `config/templates.ts`. Never hard-code an `/app/...` link.
 - New app pages: `PageContainer` + `PageHeader`, data from `src/server/dashboard.ts` (start with `getAppContext()`) inside `<Suspense>` with a matching skeleton from `skeletons.tsx`, and an `EmptyState` when there is no data. Export `metadata` with `title: appTitle(...)`.
 - Live data in the browser: add the table to the `supabase_realtime` publication in a migration, and call `await supabase.realtime.setAuth()` before subscribing (see `CreditPill`).
+
+**Credit rules (built in Prompt 16):**
+
+- Change credits only through `src/server/credits.ts` (Postgres functions `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`; service role only) — never insert into `credit_ledger` directly. Handle `CreditError` codes (e.g. `INSUFFICIENT_CREDITS`, `TRIAL_STANDARD_ONLY`).
+- Prices of an ad order come from `estimateCredits()` (reads the `models` table); keep the seeded model credits equal to `creditCosts` in `config/pricing.ts`.
+- Tests: `npm test` (Vitest, `*.test.ts` next to the code) and `npm run db:test` (`supabase/tests/*.sql`, always `begin … rollback`). Run both before saying a credit change is done.
 
 ---
 

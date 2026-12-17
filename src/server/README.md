@@ -11,3 +11,6 @@ Never import anything from here into a client component (`"use client"`).
 - `dashboard.ts` — data for the app: `getAppContext()` (user, current workspace, all workspaces,
   credits), checklist, recent ads, 14-day credit usage, products, brand kits, presenters, credit
   history, subscription. Uses the user's own client, so Row Level Security applies.
+- `credits.ts` — the ONLY way to change credits: `reserveCredits`, `commitCredits`,
+  `refundCredits`, `grantCredits`, plus `getBalance`, `hasTrialOnly`, `estimateCredits` and
+  `CreditError`. Wraps the Postgres credit functions (service role). Tests: `credits.test.ts`.

@@ -9,30 +9,30 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                                         | Status                                                                                     |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Project brief (`CLAUDE.md`)                                                                  | Done                                                                                       |
-| Next.js web app                                                                              | Skeleton done (placeholder home page, folders made)                                        |
-| Design system (colours, fonts, components)                                                   | Done — review at `/design`                                                                 |
-| Git                                                                                          | Initialised, commits on `main`                                                             |
-| Configuration (env variables, client stubs)                                                  | Done — keys still to be filled in `.env.local`                                             |
-| Marketing layout (navbar, mobile menu, footer)                                               | Done — pages behind most links not built yet (404)                                         |
-| Landing hero (headline, link form, video wall)                                               | Done — uses placeholder sample videos                                                      |
-| How it works (4 steps) + interactive demo                                                    | Done — front-end animation only, sample video                                              |
-| Landing sections: features, use cases, languages, comparison, final CTA                      | Done — placeholder videos; verify claims before launch                                     |
-| Showcase gallery (`/showcase` + home section)                                                | Done — 12 placeholder ads with stand-in sound                                              |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                     | Done — FAQ policies marked DRAFT; payments not connected                                   |
-| About, Contact (form checks only) and 6 legal pages                                          | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed         |
-| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)  | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                          |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)      | Done — pushed to the project ("AI image and video generation"), types generated            |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`   | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
-| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages | Done — sections show real data or empty states; ad studio, editors and payments come later |
-| Credit functions (reserve / spend / refund)                                                  | Not started                                                                                |
-| AI generation (fal.ai / Prodia / OpenRouter)                                                 | Not started                                                                                |
-| Webhooks + Cloudflare R2 storage                                                             | Not started                                                                                |
-| Render worker (`/worker`, FFmpeg)                                                            | Not started (folder only)                                                                  |
-| Billing layer (provider-agnostic)                                                            | Not started                                                                                |
-| Deployment (Vercel + Railway)                                                                | Not started                                                                                |
+| Area                                                                                                         | Status                                                                                     |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Project brief (`CLAUDE.md`)                                                                                  | Done                                                                                       |
+| Next.js web app                                                                                              | Skeleton done (placeholder home page, folders made)                                        |
+| Design system (colours, fonts, components)                                                                   | Done — review at `/design`                                                                 |
+| Git                                                                                                          | Initialised, commits on `main`                                                             |
+| Configuration (env variables, client stubs)                                                                  | Done — keys still to be filled in `.env.local`                                             |
+| Marketing layout (navbar, mobile menu, footer)                                                               | Done — pages behind most links not built yet (404)                                         |
+| Landing hero (headline, link form, video wall)                                                               | Done — uses placeholder sample videos                                                      |
+| How it works (4 steps) + interactive demo                                                                    | Done — front-end animation only, sample video                                              |
+| Landing sections: features, use cases, languages, comparison, final CTA                                      | Done — placeholder videos; verify claims before launch                                     |
+| Showcase gallery (`/showcase` + home section)                                                                | Done — 12 placeholder ads with stand-in sound                                              |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                     | Done — FAQ policies marked DRAFT; payments not connected                                   |
+| About, Contact (form checks only) and 6 legal pages                                                          | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed         |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                  | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                          |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                      | Done — pushed to the project ("AI image and video generation"), types generated            |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                   | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
+| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                 | Done — sections show real data or empty states; ad studio, editors and payments come later |
+| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts` | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                                 | Not started                                                                                |
+| Webhooks + Cloudflare R2 storage                                                                             | Not started                                                                                |
+| Render worker (`/worker`, FFmpeg)                                                                            | Not started (folder only)                                                                  |
+| Billing layer (provider-agnostic)                                                                            | Not started                                                                                |
+| Deployment (Vercel + Railway)                                                                                | Not started                                                                                |
 
 ---
 
@@ -50,6 +50,8 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Motion (formerly Framer Motion)                         | 15.0.3                 | Package `motion`. Same library, new name. Import with `import { motion } from "motion/react"`                         |
 | lucide-react                                            | 1.93                   | Icons                                                                                                                 |
 | zod                                                     | 4.6.7                  | Input validation (also checks env variables in `src/lib/env.ts`)                                                      |
+| Vitest (dev dependency)                                 | 5.1.2                  | Unit tests: `npm test`. Config in `vitest.config.mts`; test files sit next to the code (`*.test.ts`)                  |
+| @types/node (dev dependency)                            | 22                     | Matches Node.js 22 on your computer (Vitest 5 needs it)                                                               |
 | @next/mdx + @mdx-js/loader + @mdx-js/react + @types/mdx | 16.5 / 3.1 / 3.1 / 2.0 | Blog posts written in MDX (Markdown + React), styled in `src/mdx-components.tsx`                                      |
 | server-only                                             | latest                 | Marks files that must never be bundled for the browser                                                                |
 | clsx + tailwind-merge                                   | latest                 | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
@@ -91,7 +93,8 @@ I am rich/
 ├── supabase/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
-│   └── migrations/          # SQL files that build the database: tables, RLS, credit ledger (run in order)
+│   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
+│   └── tests/               # credits.test.sql: checks for the credit functions (npm run db:test, rolls back)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
 │   ├── demo/serum.svg       # Product picture used in the fake demo
@@ -138,6 +141,7 @@ I am rich/
     │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts
     │   ├── redirects.ts     # Safe ?next= handling, protected paths, /app?url=&plan= links
     │   ├── product-url.ts   # Checks / tidies a pasted product link
+    │   ├── credit-estimate.ts # Credit price of an ad order (pure maths; prices come from the models table) + tests
     │   ├── seo.ts           # pageMetadata() + JSON-LD builders (Organization, SoftwareApplication, FAQPage, BlogPosting)
     │   ├── og-image.tsx     # Branded share-image design (next/og)
     │   ├── brand-mark.tsx   # Brand colours + logo tile for generated images
@@ -151,7 +155,8 @@ I am rich/
     │   ├── email.ts         # Resend email — stub
     │   └── providers/       # fal.ts, prodia.ts, openrouter.ts — stubs (server-only)
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
-    │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists)
+    │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists),
+    │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
@@ -187,6 +192,8 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 | `npm run env:check`        | Checks every env variable in `.env.local` and lists problems   |
 | `npm run db:push`          | Applies new database migrations to the linked Supabase project |
 | `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database |
+| `npm test`                 | Runs the unit tests (Vitest)                                   |
+| `npm run db:test`          | Runs the SQL credit tests on the linked database (rolls back)  |
 
 ### Database setup (Supabase CLI) — step by step
 
@@ -377,6 +384,25 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 - **Section pages:** each shows real data when there is some (ads, products, brand kits, presenters, credit history, plan) and a friendly **empty state** otherwise, with a **loading skeleton** in the same shape while data loads. Templates lists all 15 festival / sale templates. Billing shows the balance, current plan (free trial), the 3 plans (buttons say "Coming soon" — no payment provider yet) and every credit in and out. Settings shows profile and workspace details and Sign out.
 - **Not built yet (later prompts):** the ad studio itself (Create ad shows the link / template and a "next update" note), product import, brand-kit editor, presenter library content, image studio, real notifications, editing settings, payments.
 - **Where to change things:** section names / order / phone tabs / checklist → `config/app.ts`; festival templates and their months → `config/templates.ts`; icons → `src/components/dashboard/nav-icons.tsx`; app data queries → `src/server/dashboard.ts`.
+
+### Credit system (how credits move)
+
+Credits are like a prepaid wallet. Every change is one row in `credit_ledger` (a bank statement that is never edited), and the **balance is simply the sum of all rows**. Only trusted server code can change it, through 6 Postgres functions (`supabase/migrations/20261217150000_credit_functions.sql`), wrapped for TypeScript in `src/server/credits.ts`:
+
+| Function (TypeScript)                | What it does, simply                                                                                                                                                                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_balance` (`getBalance`)         | Adds up the ledger: credits you can use right now.                                                                                                                                                                                                                                |
+| `reserve_credits` (`reserveCredits`) | When a job starts: "put 200 credits on hold". Writes a −200 row. Refuses with **INSUFFICIENT_CREDITS** if the balance is too low. Calling it twice for the same job doesn't charge twice.                                                                                         |
+| `commit_credits` (`commitCredits`)   | The job worked: the hold becomes a real spend (a 0-credit "commit" row closes it). Safe to call twice.                                                                                                                                                                            |
+| `refund_credits` (`refundCredits`)   | The job failed: the 200 come back (+200 "refund" row, with the reason). **Never twice** — a second call just says "already refunded". A finished (committed) job can't be refunded, and a refunded one can't be committed.                                                        |
+| `grant_credits` (`grantCredits`)     | Adds credits: `topup` from a payment / plan renewal (one top-up per payment, even if the payment webhook arrives twice) or `grant` by an admin (can also remove credits; needs a reason; never below 0). Logged in the audit log.                                                 |
+| `has_trial_only` (`hasTrialOnly`)    | "Has this workspace only ever had free-trial credits?" While yes: **only Standard ads** (HD/Premium are refused with TRIAL_STANDARD_ONLY) and every ad is **watermarked** (reserve sets `ad_variants.watermarked`). The first paid top-up (or positive admin grant) turns it off. |
+
+- **No double spending:** each function first locks the workspace, so two requests at the same moment run one after the other — they can't both spend the last 200 credits.
+- **Errors** are short codes (INSUFFICIENT_CREDITS, TRIAL_STANDARD_ONLY, NO_RESERVATION, …) with a sentence for people; in TypeScript they arrive as a `CreditError` with `.code` and `.message`.
+- **Security:** only the service role may call these functions; signed-in users and visitors get "permission denied" (tested).
+- **Price of an order — `estimateCredits(adConfig)`:** reads prices from the `models` table (never hard-coded) and adds up: ads (variations × tier price) + extra hooks (variations × hooks × hook price) + other languages (every finished video × extra languages × language price). Example: 2 HD ads with 2 extra hooks in English + Hindi = 2×400 + 4×50 + 6×50 = **1,300 credits**. Limits per order: 5 variations, 5 extra hooks each, 4 languages. The maths lives in `src/lib/credit-estimate.ts` (works in the browser too).
+- **Models table:** now holds the 4 models the prices come from (FlashTalk = Standard, Kling Avatar v2 Standard = HD, Kling Avatar v2 Pro = Premium, Kling LipSync = other languages), with a new `credits_per_hook` column. Their credits match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
 
 ### Database (Supabase) — tables and security
 
@@ -678,6 +704,14 @@ npm run format:check
 7. Click the brand name at the top → the workspace list (only one for now) with a tick on the current one. Bell → "You're all caught up". Your initials → Settings, Billing & credits, Help & support, Sign out.
 8. Phone view (F12 → device toolbar, e.g. iPhone 12 Pro): no sidebar; a tab bar at the bottom (Create ad, My ads, Products, Presenters, More). **More** opens a sheet with the other 5. Nothing should scroll sideways.
 
+**Credit system**
+
+1. In a terminal: `npm test` → "Test Files 2 passed, Tests 26 passed".
+2. `npm run db:test` → after a few seconds the output ends with `"all_credit_tests_passed": 45`. (It creates a test workspace, reserves, commits, refunds and grants credits, checks every rule, then undoes everything — nothing stays in your database.)
+3. Supabase → Table Editor → `models`: 4 rows (flashtalk 200, kling-avatar-v2-standard 400, kling-avatar-v2-pro 1000, kling-lipsync 50; hooks 50).
+4. Supabase → Database → Functions: `get_balance`, `has_trial_only`, `reserve_credits`, `commit_credits`, `refund_credits`, `grant_credits`.
+5. Optional, by hand in SQL Editor (use your workspace id from `workspaces`): `select * from grant_credits('<workspace-id>', 100, 'grant', 'Test bonus');` → returns the new balance, and the credits pill in `/app` counts up live. Remove it again with `-100` and a note.
+
 **Database (after the "Database setup" steps in section 4)**
 
 1. Supabase dashboard → **Table Editor**: 20 tables, each marked "RLS enabled".
@@ -708,7 +742,11 @@ npm run format:check
 - **Database: never edit a pushed migration.** Supabase records which files ran. To change the database, add a new file (`npx supabase migration new <name>`), push it, then `npm run db:types`.
 - **Database: `select('*')` fails on `models`, `jobs`, `payments` and `reports`** for signed-in users ("permission denied"), because they hide some columns (our costs, raw payment data, reporter email). Ask for the columns you need by name, e.g. `.from("models").select("id, name, credits, badge")`. The server's admin client (service role) can read everything.
 - **Database: only the server writes credits, jobs, models, payments.** Use the admin client (`src/lib/supabase/admin.ts`, service role) in trusted server code; never give users a way to insert ledger rows.
-- **Plans exist twice on purpose:** `config/pricing.ts` is the source of truth for the website; the `plans` table copies it for billing (same ids `starter` / `growth` / `agency`). Change both together. The `plans`, `models`, `presenters` and `voices` tables start empty — they get filled in later prompts.
+- **Change credits only through `src/server/credits.ts`** (the Postgres functions), never with a direct `insert into credit_ledger`: the functions lock the workspace, check the balance and trial rules, and make retries safe. Only exception: the free trial, written by `complete_onboarding`.
+- **FlashTalk (our Standard presenter) is deprecated on fal** ("This endpoint is deprecated … no longer supported", checked 2026-12-17). It still has a price ($0.02/s), but choose a replacement Standard model before building ad generation: change the `flashtalk` row in a new migration (endpoint, cost) and keep its credits at 200.
+- **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad must be lip-synced in 2–3 parts: about $0.28 (~₹24) plus the new voice, instead of ~₹10. 50 credits per language still leaves a margin, but recheck when the paid plans' price per credit is final.
+- **Writing a credit test?** Add checks to `supabase/tests/credits.test.sql` (keep the `begin … rollback`), and run it locally first if you can; `npm run db:test` runs it on the linked project.
+- **Plans exist twice on purpose:** `config/pricing.ts` is the source of truth for the website; the `plans` table copies it for billing (same ids `starter` / `growth` / `agency`). Change both together. The `plans`, `presenters` and `voices` tables start empty — they get filled in later prompts. `models` has its first 4 rows (Prompt 16).
 - **Route groups:** folders in brackets like `(marketing)` organise files but do not appear in the URL.
 - **Folders with only a README are not pages.** A URL only exists once a folder has a `page.tsx`.
 - **shadcn components and `cn`:** new shadcn versions import `cn` from a package called `cn`, and the toast adds `next-themes`. We use our own `cn` in `src/lib/utils.ts` (clsx + tailwind-merge) and no theme switcher. Always add components with `npm run ui:add -- <name>`, which fixes the import for you.
@@ -752,6 +790,20 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 16 — 2026-12-17 — Credit system (Postgres functions, TypeScript wrappers, price estimate, tests)
+
+- **Request:** Credit functions as SECURITY DEFINER Postgres functions callable only by the service role: `get_balance`, `reserve_credits` (clear error when too low), `commit_credits`, `refund_credits` (idempotent), `grant_credits`; trial credits only for Standard and watermarked, with `has_trial_only`. `src/server/credits.ts` with typed wrappers and `estimateCredits(adConfig)` priced from the models table. Vitest unit tests + an SQL test script. A simple explanation.
+- **Done:**
+  - Migration `20261217150000_credit_functions.sql` (pushed): the 6 functions (workspace lock against double spending, error codes + readable details, idempotent reserve / commit / refund / top-up per payment, admin grants need a reason and are audited, trial rule enforced inside `reserve_credits` which also watermarks the ad); execute only for `service_role`. Added `models.credits_per_hook` and seeded 4 models (FlashTalk, Kling Avatar v2 Standard / Pro, Kling LipSync) with prices checked on fal.ai today and credits from `config/pricing.ts`.
+  - `src/server/credits.ts`: `getBalance`, `hasTrialOnly`, `reserveCredits`, `commitCredits`, `refundCredits`, `grantCredits`, `estimateCredits`, `CreditError` (typed codes). `src/lib/credit-estimate.ts`: order schema (zod), `pricesFromModels`, `calculateCredits`.
+  - Tests: Vitest installed (`npm test`, 26 tests: pricing maths, limits, invalid orders, prices from models, matches `config/pricing.ts`, DB price changes, error mapping). `supabase/tests/credits.test.sql` (`npm run db:test`, 45 checks, rolls back).
+  - Upgraded `@types/node` 20 → 22 (your Node.js is 22; Vitest 5 requires it).
+- **Verified:** SQL tests pass on PGlite and on the real project (45/45; nothing left behind afterwards); a deliberately wrong expectation is caught; via the API, errors arrive as code + sentence and the public key gets "permission denied"; 26/26 unit tests; format, lint, typecheck, build pass.
+- **Found while checking fal (please decide):** `fal-ai/flashtalk` is deprecated on fal; Kling LipSync is $0.014 per input second (not per 5 s) and takes 2–10 s clips. See "Good to know". CLAUDE.md §5 updated with both notes.
+- **Files:** new `supabase/migrations/20261217150000_credit_functions.sql`, `supabase/tests/credits.test.sql`, `src/server/credits.ts`, `src/server/credits.test.ts`, `src/lib/credit-estimate.ts`, `src/lib/credit-estimate.test.ts`, `vitest.config.mts`; changed `src/lib/supabase/types.ts` (regenerated), `package.json` (`test`, `db:test`, Vitest, @types/node), `package-lock.json`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Commands:** `npm install` (on another computer). The migration is already pushed.
+- **Env variables:** none.
 
 ### Prompt 15 — 2026-12-17 — App shell for /app (sidebar, top bar, live credits, home, section pages)
 

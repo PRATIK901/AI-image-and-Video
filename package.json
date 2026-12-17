@@ -10,10 +10,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
     "ui:add": "node scripts/ui-add.mjs",
     "env:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-env.ts",
     "db:push": "supabase db push",
-    "db:types": "supabase gen types --linked --lang=typescript --schema public > src/lib/supabase/types.ts"
+    "db:types": "supabase gen types --linked --lang=typescript --schema public > src/lib/supabase/types.ts",
+    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -39,7 +41,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
@@ -48,6 +50,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "^2.122.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

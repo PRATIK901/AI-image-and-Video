@@ -539,6 +539,7 @@ export type Database = {
           cost_usd_per_unit: number
           created_at: string
           credits: number
+          credits_per_hook: number | null
           description: string | null
           enabled: boolean
           endpoint_id: string
@@ -559,6 +560,7 @@ export type Database = {
           cost_usd_per_unit: number
           created_at?: string
           credits: number
+          credits_per_hook?: number | null
           description?: string | null
           enabled?: boolean
           endpoint_id: string
@@ -578,6 +580,7 @@ export type Database = {
           cost_usd_per_unit?: number
           created_at?: string
           credits?: number
+          credits_per_hook?: number | null
           description?: string | null
           enabled?: boolean
           endpoint_id?: string
@@ -1317,6 +1320,14 @@ export type Database = {
       }
     }
     Functions: {
+      commit_credits: {
+        Args: { p_job_id: string }
+        Returns: {
+          already_committed: boolean
+          balance: number
+          ledger_id: string
+        }[]
+      }
       complete_onboarding: {
         Args: {
           p_category: string
@@ -1333,6 +1344,22 @@ export type Database = {
         }
         Returns: string
       }
+      get_balance: { Args: { p_workspace_id: string }; Returns: number }
+      grant_credits: {
+        Args: {
+          p_amount: number
+          p_note: string
+          p_payment_id?: string
+          p_type: Database["public"]["Enums"]["credit_entry_type"]
+          p_workspace_id: string
+        }
+        Returns: {
+          already_granted: boolean
+          balance: number
+          ledger_id: string
+        }[]
+      }
+      has_trial_only: { Args: { p_workspace_id: string }; Returns: boolean }
       has_workspace_role: {
         Args: {
           roles: Database["public"]["Enums"]["workspace_role"][]
@@ -1341,6 +1368,23 @@ export type Database = {
         Returns: boolean
       }
       is_workspace_member: { Args: { ws: string }; Returns: boolean }
+      refund_credits: {
+        Args: { p_job_id: string; p_reason: string }
+        Returns: {
+          already_refunded: boolean
+          balance: number
+          ledger_id: string
+          refunded: number
+        }[]
+      }
+      reserve_credits: {
+        Args: { p_amount: number; p_job_id: string; p_workspace_id: string }
+        Returns: {
+          balance: number
+          ledger_id: string
+          watermark: boolean
+        }[]
+      }
     }
     Enums: {
       ad_format: "9:16" | "4:5" | "1:1"
