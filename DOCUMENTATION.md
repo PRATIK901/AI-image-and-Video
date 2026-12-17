@@ -9,22 +9,23 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                           | Status                                              |
-| ---------------------------------------------- | --------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                    | Done                                                |
-| Next.js web app                                | Skeleton done (placeholder home page, folders made) |
-| Design system (colours, fonts, components)     | Done — review at `/design`                          |
-| Git                                            | Initialised, commits on `main`                      |
-| Configuration (env variables, client stubs)    | Done — keys still to be filled in `.env.local`      |
-| Marketing layout (navbar, mobile menu, footer) | Done — pages behind most links not built yet (404)  |
-| Landing hero (headline, link form, video wall) | Done — uses placeholder sample videos               |
-| How it works (4 steps) + interactive demo      | Done — front-end animation only, sample video       |
-| Supabase (auth, database, credits ledger)      | Not started                                         |
-| AI generation (fal.ai / Prodia / OpenRouter)   | Not started                                         |
-| Webhooks + Cloudflare R2 storage               | Not started                                         |
-| Render worker (`/worker`, FFmpeg)              | Not started (folder only)                           |
-| Billing layer (provider-agnostic)              | Not started                                         |
-| Deployment (Vercel + Railway)                  | Not started                                         |
+| Area                                                                    | Status                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| Project brief (`CLAUDE.md`)                                             | Done                                                   |
+| Next.js web app                                                         | Skeleton done (placeholder home page, folders made)    |
+| Design system (colours, fonts, components)                              | Done — review at `/design`                             |
+| Git                                                                     | Initialised, commits on `main`                         |
+| Configuration (env variables, client stubs)                             | Done — keys still to be filled in `.env.local`         |
+| Marketing layout (navbar, mobile menu, footer)                          | Done — pages behind most links not built yet (404)     |
+| Landing hero (headline, link form, video wall)                          | Done — uses placeholder sample videos                  |
+| How it works (4 steps) + interactive demo                               | Done — front-end animation only, sample video          |
+| Landing sections: features, use cases, languages, comparison, final CTA | Done — placeholder videos; verify claims before launch |
+| Supabase (auth, database, credits ledger)                               | Not started                                            |
+| AI generation (fal.ai / Prodia / OpenRouter)                            | Not started                                            |
+| Webhooks + Cloudflare R2 storage                                        | Not started                                            |
+| Render worker (`/worker`, FFmpeg)                                       | Not started (folder only)                              |
+| Billing layer (provider-agnostic)                                       | Not started                                            |
+| Deployment (Vercel + Railway)                                           | Not started                                            |
 
 ---
 
@@ -65,7 +66,7 @@ I am rich/
 ├── .env.local               # YOUR real keys (never committed, Git ignores it)
 ├── config/
 │   ├── site.ts              # Brand, nav + footer links, socials, currency logic
-│   ├── landing.ts           # Landing-page words (hero, How it works, demo script)
+│   ├── landing.ts           # All landing-page words, prices and claims (every section)
 │   └── samples.ts           # Sample ads for the hero video wall
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
@@ -74,7 +75,7 @@ I am rich/
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
 │   ├── demo/serum.svg       # Product picture used in the fake demo
-│   └── samples/             # Placeholder sample ads: sample-01…09 .mp4 + .jpg posters
+│   └── samples/             # Placeholder sample ads: sample-01…09 + lang-english/hindi/hinglish (.mp4 + .jpg)
 └── src/
     ├── app/
     │   ├── (marketing)/     # Public website: layout.tsx (navbar + footer), page.tsx (home "/")
@@ -89,7 +90,8 @@ I am rich/
     │   ├── ui/              # 18 restyled shadcn/ui components (incl. Sheet)
     │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
     │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo,
-    │   │                    #   SectionHeading, HowItWorks, DemoCard
+    │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
+    │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame
     │   └── dashboard/       # App-only components
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
@@ -214,6 +216,23 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
   - Presenters show initials until real AI-generated presenter faces exist.
   - The demo store uses the reserved `.example` domain so it can never point at a real shop.
 
+**Landing page order:** Hero → How it works (+ demo) → Features → Use cases → Languages → Compare → Final CTA → footer. Each section has an id, so `/#features`, `/#use-cases`, `/#languages`, `/#compare` jump straight to it.
+
+- **Features bento grid** (`#features`): 10 glass cards in an uneven grid (big presenters card, wide voices / captions / festivals cards with small animated pictures). Cards lift, glow and tilt their icon on hover.
+- **Use-case tabs** (`#use-cases`): Beauty & skincare, Fashion, Food & beverage, Gadgets, Agencies. Each tab shows a sample ad video, a short pitch and 3 ✓ benefits. Keyboard: arrow keys move between tabs.
+- **"Speak your customer's language"** (`#languages`): English / हिंदी / Hinglish switcher swaps the phone video and the caption (captions carry the right `lang` so screen readers pronounce them correctly).
+- **Comparison table** (`#compare`): brand vs creator-made UGC vs other AI UGC tools — price per ad, time, languages, variations — with a footnote explaining every price. Scrolls sideways on small phones.
+- **Final CTA band**: gradient band with "Start free" (→ `/signup`) and "See pricing" (→ `/pricing`).
+
+**Where to change things**
+
+| What                                    | Where                                                                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Any landing-page text, prices or claims | `config/landing.ts` (`featuresContent`, `useCasesContent`, `languageContent`, `comparisonContent`, `finalCtaContent`) |
+| Which video each use-case tab shows     | `sampleId` in `useCasesContent` (ids from `config/samples.ts`)                                                        |
+| The three language videos               | `languageSamples` in `config/samples.ts` (files `public/samples/lang-*.mp4/.jpg`)                                     |
+| Card sizes / icons of the features grid | `layout` at the top of `src/components/marketing/features-bento.tsx`                                                  |
+
 - Typed placeholder files for Supabase, R2, Redis, email, fal, Prodia, OpenRouter (they throw "Not set up yet" until filled in).
 
 ### Design system cheat sheet
@@ -302,6 +321,16 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 5. Reduced motion (see the hero steps above): clicking **See it work** shows the finished result at once, with a still poster instead of the video.
 6. DevTools → Network tab: clicking the button makes no API requests (only the sample video file loads at the end).
 
+**Features, use cases, languages, compare, CTA**
+
+1. Open http://localhost:3000/#features. Cards appear one after another; hover a card on a computer: it lifts, glows and its icon tilts. The voice waveform bars move.
+2. Open http://localhost:3000/#use-cases. Click each tab (or focus a tab and use ← →): the video, title, pitch and 3 benefits change.
+3. Open http://localhost:3000/#languages. Click **हिंदी**, **English**, **Hinglish**: the phone video label and the caption (on the phone and in the card) change each time.
+4. Open http://localhost:3000/#compare. Check the four rows and the footnote. On a phone (`F12` → `Ctrl + Shift + M`) swipe the table sideways.
+5. Scroll to the gradient band at the bottom: **Start free** goes to `/signup`, **See pricing** to `/pricing` (both 404 until those pages are built).
+6. Phone view: tabs wrap onto two rows, the language buttons sit above the phone, nothing scrolls sideways except the table.
+7. Reduced motion (DevTools `Ctrl + Shift + P` → "Emulate CSS prefers-reduced-motion: reduce" → reload): videos show posters only, waveform and CTA light spots stand still.
+
 **Design system review page**
 
 1. With `npm run dev` running, open http://localhost:3000/design.
@@ -359,7 +388,9 @@ npm run format:check
 - **Videos only load when visible.** `LazyVideo` waits until a phone is on screen before downloading its MP4, pauses it when it scrolls away, and never loads videos for "reduce motion" or "data saver" visitors. Keep sample MP4s small.
 - **Don't hide things with `useReducedMotion()` in the first render.** The server doesn't know the visitor's motion setting, so removing an element based on it makes the server and browser HTML differ (React "hydration error #418"). Hide it with the `motion-reduce:hidden` class instead (see the wall's pause button).
 - **"404" lines in the browser console** for `/features`, `/pricing`, `/login`, `/signup`… are the navbar prefetching pages that aren't built yet. Harmless; they disappear as those pages are added.
-- **"~70% cheaper" is a comparative claim.** Indian advertising rules (ASCI) and consumer law require it to be true and provable. Before launch, check competitors' current prices per ad, keep screenshots, and update `config/landing.ts` if needed.
+- **"~70% cheaper" is a comparative claim.** Indian advertising rules (ASCI) and consumer law require it to be true and provable. Before launch, check competitors' current prices per ad, keep screenshots, and update `config/landing.ts` if needed. With the comparison values ($2.9 vs ~$11 per ad) it works out to about 74% cheaper, so the hero claim matches the table.
+- **Landing prices must follow the plans.** "From ~₹200 / $2.9 per standard ad" = Starter plan ₹1,999 / $29 ÷ 2,000 credits × 200 credits. "About 60 standard ads a month" = Agency plan 12,000 credits ÷ 200. If plan prices or credit costs change, update `comparisonContent`, `useCasesContent` and the footnote in `config/landing.ts`. (In the app itself, credit prices come from the database `models` table.)
+- **"40+ presenters" must be true at launch.** Update `presenterCount` and the feature title in `config/landing.ts` to the real number of AI presenters.
 - **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
@@ -367,6 +398,23 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 8 — 2026-12-17 — Landing sections (features, use cases, languages, comparison, CTA)
+
+- **Request:** Features bento grid (10 features, asymmetric glass cards with hover effects); use-case tabs (Beauty & skincare, Fashion, Food & beverage, Gadgets, Agencies — video, pitch, 3 benefits each); "Speak your customer's language" with an English / Hindi / Hinglish switcher that swaps video and caption; comparison table (brand vs creator UGC $150–500/video vs other AI tools ~$11/talking video vs ours from ~₹200 / $2.9 per standard ad — price, time, languages, variations); final gradient CTA band.
+- **Done:**
+  - `features-bento.tsx`: 10 cards in a 4-column bento (1 big, 3 wide, 6 small), staggered entrance, hover lift + glow + light + icon tilt; small pictures: presenter avatars + "40+", animated voice waveform (new `animate-wave` in `globals.css`), caption mock, festival chips.
+  - `use-cases-tabs.tsx`: accessible tabs (shadcn/Base UI), sample video per tab in a phone frame, pitch, 3 benefits; tabs wrap on small phones.
+  - `language-switcher.tsx`: tabs switch the phone video (3 new placeholder clips of the same ad, `public/samples/lang-*.mp4`) and the caption (with correct `lang`); on phones the switcher sits above the video.
+  - `comparison-table.tsx`: real `<table>` with caption, row/column headers, highlighted brand column, footnote showing the maths; keyboard-scrollable on small screens with a "Swipe to compare" hint.
+  - `final-cta.tsx`: gradient band, drifting light spots (still for reduced motion), Start free + See pricing buttons from `siteConfig`.
+  - `phone-frame.tsx`: shared `PhoneFrame` + `VideoChip` for the new video sections.
+  - All copy, prices and claims in `config/landing.ts` with notes on how each number is calculated; `languageSamples` in `config/samples.ts`.
+  - Checked the numbers: ₹1,999 ÷ 2,000 credits × 200 = ₹199.90 (~₹200), $29 → $2.90; vs ~$11 = ~74% cheaper (matches the hero's "~70%").
+  - Verified: format, lint, typecheck, build pass. Browser checks on desktop and 390 px: tabs swap videos, language switch swaps video + caption, CTA links correct, no sideways page scroll, no console errors; reduced motion = posters only, no waveform animation.
+- **Files:** `config/landing.ts`, `config/samples.ts`, `public/samples/lang-*.mp4/.jpg` (new), `src/components/marketing/{features-bento,use-cases-tabs,language-switcher,comparison-table,final-cta,phone-frame}.tsx` (new), `src/app/(marketing)/page.tsx`, `src/app/globals.css`, READMEs, `DOCUMENTATION.md`.
+- **Commands:** none new.
+- **New env variables:** none.
 
 ### Prompt 7 — 2026-12-17 — How it works + interactive demo
 

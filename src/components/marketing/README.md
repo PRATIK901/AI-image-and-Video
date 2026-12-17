@@ -14,6 +14,12 @@ Components used only on the public website.
 - `section-heading.tsx` — eyebrow + big title + description used at the top of each landing section.
 - `how-it-works.tsx` — "How it works": 4 animated step cards, then the demo card.
 - `demo-card.tsx` — interactive fake demo ("See it work"): front-end animation only, script in `config/landing.ts`.
+- `features-bento.tsx` — features "bento" grid of glass cards with hover effects.
+- `use-cases-tabs.tsx` — category tabs: sample video, pitch, 3 benefits each.
+- `language-switcher.tsx` — "Speak your customer's language": English / Hindi / Hinglish swaps video + caption.
+- `comparison-table.tsx` — brand vs creator UGC vs other AI tools (values in `config/landing.ts`).
+- `final-cta.tsx` — closing gradient call-to-action band.
+- `phone-frame.tsx` — reusable 9:16 phone mockup (`PhoneFrame`) and video label pill (`VideoChip`).
 
 All names and links are read from `config/site.ts`.
 

@@ -89,3 +89,15 @@ export const sampleAds: SampleAd[] = [
     poster: "/samples/sample-09.jpg",
   },
 ];
+
+export type AdLanguage = SampleAd["language"];
+
+/**
+ * The SAME ad in each language, for the "Speak your customer's language" section.
+ * Replace with one real ad exported in English, Hindi and Hinglish.
+ */
+export const languageSamples: Record<AdLanguage, { video: string; poster: string }> = {
+  English: { video: "/samples/lang-english.mp4", poster: "/samples/lang-english.jpg" },
+  Hindi: { video: "/samples/lang-hindi.mp4", poster: "/samples/lang-hindi.jpg" },
+  Hinglish: { video: "/samples/lang-hinglish.mp4", poster: "/samples/lang-hinglish.jpg" },
+};

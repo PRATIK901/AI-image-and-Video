@@ -6,8 +6,8 @@ Plain settings files that are not secrets.
   (`currencyForCountry`, `formatPrice`). Import with `import { siteConfig } from "@config/site"`.
   **Every place that shows the brand name must read it from here.**
 
-- `landing.ts` — landing-page words: hero (headline, form, trust row, stats), How it works steps, and the fake demo script (product, hooks, presenters).
-- `samples.ts` — sample ads for the hero video wall (video + poster paths in `public/samples/`).
+- `landing.ts` — all landing-page words, prices and claims: hero, How it works, demo script, features, use cases, languages, comparison table, final CTA. Notes beside each price explain how to keep it provable.
+- `samples.ts` — sample ads (video wall, use-case tabs, demo) and `languageSamples` (the same ad in 3 languages). Files in `public/samples/`.
 
 Coming later: plan definitions (Starter / Growth / Agency / trial), supported languages, hook
 styles, festival templates, aspect ratios.
