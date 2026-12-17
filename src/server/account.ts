@@ -40,24 +40,6 @@ export async function requireOnboardedUser() {
   return { user, profile, workspaceId: profile.default_workspace_id };
 }
 
-/** Name, currency and credit balance of the user's current workspace. */
-export const getWorkspaceSummary = cache(async (workspaceId: string) => {
-  const supabase = await createSupabaseServerClient();
-  const [workspace, balance] = await Promise.all([
-    supabase.from("workspaces").select("name, currency").eq("id", workspaceId).single(),
-    supabase
-      .from("workspace_credit_balance")
-      .select("balance")
-      .eq("workspace_id", workspaceId)
-      .maybeSingle(),
-  ]);
-  return {
-    name: workspace.data?.name ?? "",
-    currency: workspace.data?.currency ?? siteConfig.defaultCurrency,
-    credits: balance.data?.balance ?? 0,
-  };
-});
-
 /** Right after signing in: new users go to onboarding first, everyone else to `next`. */
 export async function afterSignInPath(supabase: ServerClient, userId: string, next: string) {
   const { data } = await supabase

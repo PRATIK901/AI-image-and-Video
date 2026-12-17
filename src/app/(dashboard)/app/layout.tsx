@@ -1,24 +1,32 @@
-import { Suspense } from "react";
-import { AccountBar } from "@/components/dashboard/account-bar";
-import { Logo } from "@/components/marketing/logo";
-import { Skeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
+import { AppSidebar } from "@/components/dashboard/app-sidebar";
+import { AppTopBar } from "@/components/dashboard/app-top-bar";
+import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 
-// Layout for the signed-in app (/app/*). The header frame shows instantly; the account part
-// (session, credits) streams in. Each page checks the user itself (requireOnboardedUser).
+// The signed-in app is private: keep it out of search engines.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+// App shell for /app/*: sidebar (large screens), top bar, page, bottom tab bar (phones).
+// The frame is static and shows instantly; user data streams into it. The top bar calls
+// getAppContext() → requireOnboardedUser() on every /app page, and pages with user data call it too.
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b border-border glass">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-          <Logo />
-          <Suspense fallback={<Skeleton className="h-8 w-44 rounded-full" />}>
-            <AccountBar />
-          </Suspense>
-        </div>
-      </header>
-      <main id="main" className="flex-1">
-        {children}
-      </main>
+    <div className="flex min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only rounded-lg bg-surface-elevated px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:ring-3 focus:ring-ring/60"
+      >
+        Skip to content
+      </a>
+      <AppSidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppTopBar />
+        {/* Room at the bottom for the phone tab bar */}
+        <main id="main" className="flex-1 pb-24 lg:pb-0">
+          {children}
+        </main>
+      </div>
+      <MobileTabBar />
     </div>
   );
 }

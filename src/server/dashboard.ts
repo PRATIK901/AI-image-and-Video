@@ -1,0 +1,188 @@
+import "server-only";
+
+import { cache } from "react";
+import type { ChecklistId } from "@config/app";
+import { siteConfig } from "@config/site";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getProfile, requireOnboardedUser } from "@/server/account";
+
+// Data for the signed-in app. Everything goes through the user's own Supabase client, so Row
+// Level Security decides what they can see. `cache` = each query runs once per request.
+// All of these read cookies: call them inside <Suspense>.
+
+/** The signed-in user, their current workspace, all their workspaces and the credit balance. */
+export const getAppContext = cache(async () => {
+  const { user, workspaceId } = await requireOnboardedUser();
+  const supabase = await createSupabaseServerClient();
+  const [profile, memberships, balance] = await Promise.all([
+    getProfile(user.id),
+    supabase
+      .from("workspace_members")
+      .select("role, workspaces(id, name, currency)")
+      .eq("user_id", user.id)
+      .order("created_at"),
+    supabase
+      .from("workspace_credit_balance")
+      .select("balance")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+  ]);
+
+  const workspaces = (memberships.data ?? []).flatMap((row) =>
+    row.workspaces ? [{ ...row.workspaces, role: row.role }] : [],
+  );
+  const current = workspaces.find((workspace) => workspace.id === workspaceId);
+
+  return {
+    user: { id: user.id, email: user.email, name: profile?.full_name ?? "" },
+    workspace: {
+      id: workspaceId,
+      name: current?.name ?? "",
+      currency: current?.currency ?? siteConfig.defaultCurrency,
+      role: current?.role ?? "member",
+    },
+    workspaces,
+    credits: balance.data?.balance ?? 0,
+  };
+});
+
+/** Which home-checklist steps are done (brand kit, product, a finished ad). */
+export async function getChecklist(workspaceId: string): Promise<Record<ChecklistId, boolean>> {
+  const supabase = await createSupabaseServerClient();
+  const count = { count: "exact", head: true } as const;
+  const [kits, products, ads] = await Promise.all([
+    supabase.from("brand_kits").select("id", count).eq("workspace_id", workspaceId),
+    supabase.from("products").select("id", count).eq("workspace_id", workspaceId),
+    supabase
+      .from("ad_variants")
+      .select("id", count)
+      .eq("workspace_id", workspaceId)
+      .eq("status", "ready"),
+  ]);
+  return {
+    brandKit: (kits.count ?? 0) > 0,
+    product: (products.count ?? 0) > 0,
+    ad: (ads.count ?? 0) > 0,
+  };
+}
+
+export type AdCard = {
+  id: string;
+  title: string;
+  hook: string | null;
+  language: string;
+  tier: string;
+  status: string;
+  createdAt: string;
+};
+
+/** Newest ads (variants) of the workspace. */
+export async function getRecentAds(workspaceId: string, limit = 8): Promise<AdCard[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("ad_variants")
+    .select("id, hook_text, language, tier, status, created_at, ad_projects(name)")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []).map((ad) => ({
+    id: ad.id,
+    title: ad.ad_projects?.name ?? "Untitled ad",
+    hook: ad.hook_text,
+    language: ad.language,
+    tier: ad.tier,
+    status: ad.status,
+    createdAt: ad.created_at,
+  }));
+}
+
+export type UsageDay = { date: string; label: string; used: number };
+
+const INDIA = "Asia/Kolkata";
+const dayKey = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: INDIA }); // 2026-12-17
+const dayLabel = (date: Date) =>
+  date.toLocaleDateString("en-IN", { timeZone: INDIA, day: "numeric", month: "short" });
+
+/** Credits spent per day for the last `days` days (India time). Reserve − refunds − give-backs. */
+export async function getCreditUsage(workspaceId: string, days = 14): Promise<UsageDay[]> {
+  const supabase = await createSupabaseServerClient();
+  const now = new Date();
+  const start = new Date(now.getTime() - (days - 1) * 86_400_000);
+  start.setUTCHours(0, 0, 0, 0);
+
+  const { data } = await supabase
+    .from("credit_ledger")
+    .select("amount, type, created_at")
+    .eq("workspace_id", workspaceId)
+    .in("type", ["reserve", "commit", "refund"])
+    .gte("created_at", start.toISOString());
+
+  const spent = new Map<string, number>();
+  for (const row of data ?? []) {
+    const key = dayKey(new Date(row.created_at));
+    spent.set(key, (spent.get(key) ?? 0) - row.amount);
+  }
+
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(now.getTime() - (days - 1 - index) * 86_400_000);
+    return {
+      date: dayKey(date),
+      label: dayLabel(date),
+      used: Math.max(0, spent.get(dayKey(date)) ?? 0),
+    };
+  });
+}
+
+export async function listProducts(workspaceId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("products")
+    .select("id, name, category, price, currency, source_url, created_at")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false });
+  return data ?? [];
+}
+
+export async function listBrandKits(workspaceId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("brand_kits")
+    .select("id, name, primary_color, secondary_color, tone_of_voice, is_default")
+    .eq("workspace_id", workspaceId)
+    .order("created_at");
+  return data ?? [];
+}
+
+/** The shared presenter library (enabled presenters only, by RLS). */
+export async function listPresenters() {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("presenters")
+    .select("id, name, gender, age_range, description, languages")
+    .order("sort_order");
+  return data ?? [];
+}
+
+/** Latest credit history rows for the billing page. */
+export async function getCreditHistory(workspaceId: string, limit = 50) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("credit_ledger")
+    .select("id, amount, type, note, created_at")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return data ?? [];
+}
+
+/** The live subscription (trialing / active / past due), or null on the free trial. */
+export async function getSubscription(workspaceId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("subscriptions")
+    .select("plan_id, status, current_period_end, cancel_at_period_end")
+    .eq("workspace_id", workspaceId)
+    .in("status", ["trialing", "active", "past_due"])
+    .maybeSingle();
+  return data;
+}

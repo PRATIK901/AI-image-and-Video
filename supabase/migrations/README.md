@@ -10,6 +10,8 @@ SQL files that build the database, applied in order (oldest first) with `npm run
 | `20261217120200_models_ads_jobs.sql`     | models, ad_projects, ad_variants, jobs, render_tasks                           |
 | `20261217120300_credits_and_billing.sql` | plans, subscriptions, payments, credit_ledger, workspace_credit_balance view   |
 | `20261217120400_compliance.sql`          | declarations, reports, audit_log                                               |
+| `20261217130000_onboarding.sql`          | profile role + onboarded flag, workspace category, `complete_onboarding()`     |
+| `20261217140000_realtime_credits.sql`    | sends new credit_ledger rows to the browser (live credit balance)              |
 
 Rules:
 

@@ -5,15 +5,19 @@ import { cn } from "@/lib/utils";
 
 type LogoProps = {
   className?: string;
+  /** Where the logo links to (the marketing home page by default; /app inside the app). */
+  href?: string;
+  /** Show only the mark (collapsed sidebar). The name stays available to screen readers. */
+  iconOnly?: boolean;
   /** Runs when the logo link is clicked (e.g. to close the mobile menu). */
   onClick?: () => void;
 };
 
 // Brand mark (gradient tile with a play icon) + brand name. Links to the home page.
-export function Logo({ className, onClick }: LogoProps) {
+export function Logo({ className, href = "/", iconOnly = false, onClick }: LogoProps) {
   return (
     <Link
-      href="/"
+      href={href}
       onClick={onClick}
       aria-label={`${siteConfig.name} home`}
       className={cn(
@@ -27,7 +31,7 @@ export function Logo({ className, onClick }: LogoProps) {
       >
         <PlayIcon className="size-4 fill-current" />
       </span>
-      {siteConfig.name}
+      {!iconOnly && siteConfig.name}
     </Link>
   );
 }

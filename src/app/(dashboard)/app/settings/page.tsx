@@ -1,0 +1,89 @@
+import { LogOutIcon } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { appTitle } from "@config/app";
+import { siteConfig } from "@config/site";
+import { signOut } from "@/app/(auth)/actions";
+import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
+import { PanelSkeleton } from "@/components/dashboard/skeletons";
+import { Button } from "@/components/ui/button";
+import { getAppContext } from "@/server/dashboard";
+
+export const metadata: Metadata = { title: appTitle("settings") };
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 truncate text-sm font-medium">{value}</dd>
+    </div>
+  );
+}
+
+async function SettingsContent() {
+  const { user, workspace } = await getAppContext();
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <section aria-labelledby="profile-title" className="rounded-2xl glass p-6">
+        <h2 id="profile-title" className="font-heading text-lg font-semibold">
+          Your profile
+        </h2>
+        <dl className="mt-2 divide-y divide-border">
+          <Row label="Name" value={user.name || "—"} />
+          <Row label="Email" value={user.email} />
+        </dl>
+        <form action={signOut} className="mt-4">
+          <Button type="submit" variant="outline">
+            <LogOutIcon aria-hidden />
+            Sign out
+          </Button>
+        </form>
+      </section>
+      <section aria-labelledby="workspace-title" className="rounded-2xl glass p-6">
+        <h2 id="workspace-title" className="font-heading text-lg font-semibold">
+          Workspace
+        </h2>
+        <dl className="mt-2 divide-y divide-border">
+          <Row label="Brand" value={workspace.name} />
+          <Row label="Currency" value={workspace.currency} />
+          <Row
+            label="Your role"
+            value={workspace.role.charAt(0).toUpperCase() + workspace.role.slice(1)}
+          />
+        </dl>
+        <p className="mt-4 text-xs text-muted-foreground">
+          Editing your profile, inviting team members and deleting your account are coming soon.
+          Need a change now? Email{" "}
+          <a
+            href={`mailto:${siteConfig.supportEmail}`}
+            className="text-foreground underline-offset-4 hover:underline"
+          >
+            {siteConfig.supportEmail}
+          </a>
+          .
+        </p>
+      </section>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <PageContainer>
+      <PageHeader title={appTitle("settings")} description="Your account and workspace." />
+      <Suspense fallback={<PanelSkeleton className="h-64" />}>
+        <SettingsContent />
+      </Suspense>
+      <p className="mt-8 text-sm text-muted-foreground">
+        <Link href={siteConfig.links.terms.href} className="underline-offset-4 hover:underline">
+          {siteConfig.links.terms.label}
+        </Link>
+        {" · "}
+        <Link href={siteConfig.links.privacy.href} className="underline-offset-4 hover:underline">
+          {siteConfig.links.privacy.label}
+        </Link>
+      </p>
+    </PageContainer>
+  );
+}

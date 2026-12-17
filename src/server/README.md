@@ -6,5 +6,8 @@ provider-agnostic billing layer.
 
 Never import anything from here into a client component (`"use client"`).
 
-- `account.ts` — current user (`getCurrentUser`), profile, workspace + credit balance,
-  `requireOnboardedUser()` for signed-in pages, `afterSignInPath()`.
+- `account.ts` — current user (`getCurrentUser`), profile, `requireOnboardedUser()` for
+  signed-in pages, `afterSignInPath()`.
+- `dashboard.ts` — data for the app: `getAppContext()` (user, current workspace, all workspaces,
+  credits), checklist, recent ads, 14-day credit usage, products, brand kits, presenters, credit
+  history, subscription. Uses the user's own client, so Row Level Security applies.

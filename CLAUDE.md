@@ -104,6 +104,12 @@ All via **fal.ai** unless noted.
 - Redirect targets from the URL (`?next=`) always go through `safeNextPath()`. Sign-in texts and onboarding choices live in `config/onboarding.ts`; auth routes in `siteConfig.auth`.
 - Anything that adds credits or creates workspaces runs in a Postgres function called with the admin client from a server action (see `complete_onboarding`).
 
+**App rules (built in Prompt 15):**
+
+- App sections, their order, phone tabs and the home checklist live in `config/app.ts` (`appNav`, `appHref()`, `appTitle()`); festival templates in `config/templates.ts`. Never hard-code an `/app/...` link.
+- New app pages: `PageContainer` + `PageHeader`, data from `src/server/dashboard.ts` (start with `getAppContext()`) inside `<Suspense>` with a matching skeleton from `skeletons.tsx`, and an `EmptyState` when there is no data. Export `metadata` with `title: appTitle(...)`.
+- Live data in the browser: add the table to the `supabase_realtime` publication in a migration, and call `await supabase.realtime.setAuth()` before subscribing (see `CreditPill`).
+
 ---
 
 ## 8. Design

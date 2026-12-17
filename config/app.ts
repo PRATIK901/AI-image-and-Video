@@ -1,0 +1,68 @@
+// Navigation and words for the signed-in app (/app). Icons are matched by `id` in
+// src/components/dashboard/nav-icons.tsx. Order = order in the sidebar.
+
+import { siteConfig } from "@config/site";
+
+const app = siteConfig.auth.app.href;
+
+export type AppNavId =
+  | "create"
+  | "ads"
+  | "products"
+  | "presenters"
+  | "brandKit"
+  | "images"
+  | "templates"
+  | "billing"
+  | "settings";
+
+export type AppNavItem = {
+  id: AppNavId;
+  label: string;
+  href: string;
+  /** Shown in the phone's bottom tab bar (the rest go under "More"). */
+  mobile?: boolean;
+  /** Stands out in the sidebar (gradient). */
+  highlight?: boolean;
+};
+
+export const appNav: AppNavItem[] = [
+  { id: "create", label: "Create ad", href: `${app}/create`, mobile: true, highlight: true },
+  { id: "ads", label: "My ads", href: `${app}/ads`, mobile: true },
+  { id: "products", label: "Products", href: `${app}/products`, mobile: true },
+  { id: "presenters", label: "Presenters", href: `${app}/presenters`, mobile: true },
+  { id: "brandKit", label: "Brand kit", href: `${app}/brand-kit` },
+  { id: "images", label: "Image studio", href: `${app}/images` },
+  { id: "templates", label: "Templates", href: `${app}/templates` },
+  { id: "billing", label: "Billing & credits", href: `${app}/billing` },
+  { id: "settings", label: "Settings", href: `${app}/settings` },
+];
+
+export const appHref = (id: AppNavId) => appNav.find((item) => item.id === id)?.href ?? app;
+
+/** Steps on the /app home checklist (each is "done" from real data, see src/server/dashboard.ts). */
+export const onboardingChecklist = [
+  {
+    id: "brandKit",
+    title: "Add your brand kit",
+    description: "Logo, colours and tone, used on every ad.",
+    href: appHref("brandKit"),
+  },
+  {
+    id: "product",
+    title: "Import your first product",
+    description: "Paste a product link or upload photos.",
+    href: appHref("products"),
+  },
+  {
+    id: "ad",
+    title: "Make your first ad",
+    description: "Pick a presenter, language and hook.",
+    href: appHref("create"),
+  },
+] as const;
+
+export type ChecklistId = (typeof onboardingChecklist)[number]["id"];
+
+/** Browser-tab title of an app page, e.g. appTitle("ads") → "My ads". */
+export const appTitle = (id: AppNavId) => appNav.find((item) => item.id === id)?.label ?? "";

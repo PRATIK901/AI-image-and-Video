@@ -9,29 +9,30 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                                        | Status                                                                             |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                                                                 | Done                                                                               |
-| Next.js web app                                                                             | Skeleton done (placeholder home page, folders made)                                |
-| Design system (colours, fonts, components)                                                  | Done — review at `/design`                                                         |
-| Git                                                                                         | Initialised, commits on `main`                                                     |
-| Configuration (env variables, client stubs)                                                 | Done — keys still to be filled in `.env.local`                                     |
-| Marketing layout (navbar, mobile menu, footer)                                              | Done — pages behind most links not built yet (404)                                 |
-| Landing hero (headline, link form, video wall)                                              | Done — uses placeholder sample videos                                              |
-| How it works (4 steps) + interactive demo                                                   | Done — front-end animation only, sample video                                      |
-| Landing sections: features, use cases, languages, comparison, final CTA                     | Done — placeholder videos; verify claims before launch                             |
-| Showcase gallery (`/showcase` + home section)                                               | Done — 12 placeholder ads with stand-in sound                                      |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                    | Done — FAQ policies marked DRAFT; payments not connected                           |
-| About, Contact (form checks only) and 6 legal pages                                         | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed |
-| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts) | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                  |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)     | Done — pushed to the project ("AI image and video generation"), types generated    |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`  | Done, tested on the real project — do the dashboard steps in "Sign-in setup"       |
-| Credit functions (reserve / spend / refund)                                                 | Not started                                                                        |
-| AI generation (fal.ai / Prodia / OpenRouter)                                                | Not started                                                                        |
-| Webhooks + Cloudflare R2 storage                                                            | Not started                                                                        |
-| Render worker (`/worker`, FFmpeg)                                                           | Not started (folder only)                                                          |
-| Billing layer (provider-agnostic)                                                           | Not started                                                                        |
-| Deployment (Vercel + Railway)                                                               | Not started                                                                        |
+| Area                                                                                         | Status                                                                                     |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Project brief (`CLAUDE.md`)                                                                  | Done                                                                                       |
+| Next.js web app                                                                              | Skeleton done (placeholder home page, folders made)                                        |
+| Design system (colours, fonts, components)                                                   | Done — review at `/design`                                                                 |
+| Git                                                                                          | Initialised, commits on `main`                                                             |
+| Configuration (env variables, client stubs)                                                  | Done — keys still to be filled in `.env.local`                                             |
+| Marketing layout (navbar, mobile menu, footer)                                               | Done — pages behind most links not built yet (404)                                         |
+| Landing hero (headline, link form, video wall)                                               | Done — uses placeholder sample videos                                                      |
+| How it works (4 steps) + interactive demo                                                    | Done — front-end animation only, sample video                                              |
+| Landing sections: features, use cases, languages, comparison, final CTA                      | Done — placeholder videos; verify claims before launch                                     |
+| Showcase gallery (`/showcase` + home section)                                                | Done — 12 placeholder ads with stand-in sound                                              |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                     | Done — FAQ policies marked DRAFT; payments not connected                                   |
+| About, Contact (form checks only) and 6 legal pages                                          | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed         |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)  | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                          |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)      | Done — pushed to the project ("AI image and video generation"), types generated            |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`   | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
+| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages | Done — sections show real data or empty states; ad studio, editors and payments come later |
+| Credit functions (reserve / spend / refund)                                                  | Not started                                                                                |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                 | Not started                                                                                |
+| Webhooks + Cloudflare R2 storage                                                             | Not started                                                                                |
+| Render worker (`/worker`, FFmpeg)                                                            | Not started (folder only)                                                                  |
+| Billing layer (provider-agnostic)                                                            | Not started                                                                                |
+| Deployment (Vercel + Railway)                                                                | Not started                                                                                |
 
 ---
 
@@ -78,6 +79,8 @@ I am rich/
 │   ├── samples.ts           # Sample ads for the hero video wall, use-case tabs, language switcher
 │   ├── showcase.ts          # Showcase gallery items + filter options (typed)
 │   ├── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
+│   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist
+│   ├── templates.ts         # Indian festival + sale-season ad templates (months they're suggested)
 │   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
 │   ├── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
 │   ├── use-cases.ts         # Content of the 7 SEO landing pages /use-cases/<slug>
@@ -102,7 +105,9 @@ I am rich/
     │   │                    #   ai-content-policy/, grievance/, use-cases/ (+ [slug]), blog/ (+ [slug])
     │   ├── (auth)/          # layout.tsx (split: form + video wall), actions.ts (sign-in server actions),
     │   │                    #   login/, signup/, onboarding/ (+ actions.ts), auth/callback/route.ts (Google)
-    │   ├── (dashboard)/     # Logged-in app: app/layout.tsx (header) + app/page.tsx ("/app")
+    │   ├── (dashboard)/     # Signed-in app: app/layout.tsx (sidebar + top bar + phone tab bar), app/page.tsx ("/app" home),
+    │   │                    #   app/actions.ts (switch workspace), create/, ads/, products/, presenters/, brand-kit/,
+    │   │                    #   images/, templates/, billing/, settings/
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: generate, webhooks
     │   ├── design/          # Hidden /design page showing the whole design system
@@ -123,7 +128,9 @@ I am rich/
     │   ├── seo/             # JsonLd (structured data <script>)
     │   ├── legal/           # LegalPage: shared reading layout for all legal pages
     │   ├── auth/            # AuthForm (Google + email code), OnboardingWizard, page parts, GoogleIcon
-    │   └── dashboard/       # AccountBar (credits + sign out), AppHome
+    │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
+    │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard;
+    │                        #   home/ (Greeting, OnboardingChecklist, PasteLinkBox, CreditUsageChart, home sections)
     ├── lib/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
@@ -143,7 +150,8 @@ I am rich/
     │   ├── redis.ts         # Upstash rate limits — stub
     │   ├── email.ts         # Resend email — stub
     │   └── providers/       # fal.ts, prodia.ts, openrouter.ts — stubs (server-only)
-    ├── server/              # Server-only code: account.ts (current user, profile, workspace, credits)
+    ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
+    │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists)
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
@@ -357,8 +365,18 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 - **`/login` and `/signup`:** split layout — form on the left, the looping sample-ad wall on the right (large screens; phones get just the form). Two ways in: **Continue with Google**, or **email → 6-digit code** (new emails get an account automatically, no password). The code box accepts paste / phone auto-fill and signs in as soon as 6 digits are in; "Send a new code" unlocks after 60 seconds. `/signup?url=…&plan=…` shows the product link and plan picked on the home / pricing page and carries them through sign-in and onboarding to `/app?url=…&plan=…`.
 - **Protected pages (`src/proxy.ts`):** signed-out visitors on `/app/*`, `/admin/*` or `/onboarding` go to `/login?next=<page>` and come back after signing in; signed-in users opening `/login` or `/signup` go to their dashboard. The proxy also keeps the session fresh. (Next.js 16 renamed "middleware" to "proxy".) `?next=` only accepts our own pages, so a crafted link can't send users to another site.
 - **Onboarding (`/onboarding`, 3 steps with a progress bar):** 1) name, brand / company name, role (brand owner, marketer, agency); 2) country (sets INR or USD) and main category; 3) accept the AI-content declaration and the Acceptable Use Policy (both required, with links). Then one database function (`complete_onboarding`, called only by the server) saves the profile and both declarations (with version, IP and browser), creates the workspace with the user as owner, and adds the **600 free-trial credits** to the ledger (type `trial`) — all or nothing, and a double click can't create two workspaces. The user then lands on `/app` (keeping `?url=` / `?plan=`).
-- **`/app` (first dashboard page):** welcome, credit balance (≈ standard ads), the product link / plan carried over from sign-up, sign out. Ad creation comes in a later prompt. Every `/app` page checks the user and sends unfinished accounts to onboarding (`requireOnboardedUser()` in `src/server/account.ts`).
+- **`/app`:** see "App shell and dashboard" below. Every `/app` page checks the user and sends unfinished accounts to onboarding (`requireOnboardedUser()` in `src/server/account.ts`).
 - **Texts and choices** (roles, categories, countries, declaration wording and version): `config/onboarding.ts`.
+
+### App shell and dashboard (`/app`)
+
+- **Sidebar (computers, `lg` and up):** Create ad (gradient, stands out), My ads, Products, Presenters, Brand kit, Image studio, Templates, Billing & credits, Settings. **Collapse** at the bottom shrinks it to icons (names appear as tooltips); the browser remembers the choice. The current page is highlighted.
+- **Phones and tablets:** a bottom tab bar with Create ad, My ads, Products, Presenters and **More** (a sheet from the bottom with the other 5). It leaves room for the iPhone home bar.
+- **Top bar:** workspace switcher (brand initials + name; lists every workspace you belong to and switches with one click), **live credit balance** (updates by itself within a second when credits are added, reserved or refunded — Supabase Realtime on the credit ledger), **Buy credits** (→ Billing), notifications bell (empty for now: "You're all caught up"), and your avatar menu (Settings, Billing & credits, Help & support, Sign out).
+- **`/app` home:** greeting by the visitor's own clock ("Good morning, Priya"), **Get set up** checklist (brand kit → first product → first ad; ticks itself from real data and hides when all 3 are done), **paste a product link** box (opens Create ad with the link; pre-filled from sign-up's `?url=`), **Recent ads**, a **credits used, last 14 days** mini bar chart (hover a bar for the day's number; screen readers get a table), and **festival templates coming up** this month and next (Christmas, New Year, Pongal, wedding season…).
+- **Section pages:** each shows real data when there is some (ads, products, brand kits, presenters, credit history, plan) and a friendly **empty state** otherwise, with a **loading skeleton** in the same shape while data loads. Templates lists all 15 festival / sale templates. Billing shows the balance, current plan (free trial), the 3 plans (buttons say "Coming soon" — no payment provider yet) and every credit in and out. Settings shows profile and workspace details and Sign out.
+- **Not built yet (later prompts):** the ad studio itself (Create ad shows the link / template and a "next update" note), product import, brand-kit editor, presenter library content, image studio, real notifications, editing settings, payments.
+- **Where to change things:** section names / order / phone tabs / checklist → `config/app.ts`; festival templates and their months → `config/templates.ts`; icons → `src/components/dashboard/nav-icons.tsx`; app data queries → `src/server/dashboard.ts`.
 
 ### Database (Supabase) — tables and security
 
@@ -649,6 +667,17 @@ npm run format:check
 7. Google (after steps B and C): **Continue with Google** → pick your account → onboarding (first time) or `/app`.
 8. Phone view (F12 → device toolbar): the video panel is hidden, the form fills the screen.
 
+**App shell and dashboard (signed in, after onboarding)**
+
+1. Open http://localhost:3000/app on a computer. Left: the sidebar with **Create ad** in the gradient. Top: your brand name, the credits pill (600 on a new account), **Buy credits**, a bell and your initials.
+2. Home: "Good morning/afternoon/evening, <your first name>", the **Get set up** checklist (0 of 3), the product-link box, "No ads yet", the credits chart ("No credits used yet") and 4 festival templates for this time of year.
+3. Type `myshop.in/serum` in the link box → **Create ad** → you're on `/app/create` with the link filled in. Try a nonsense link → a red message.
+4. Click each sidebar item: every page opens with a title and an empty state (or your data). **Templates** shows 15 cards; click **Use template** → Create ad shows that template. **Billing & credits** lists your 600 trial credits.
+5. Click **Collapse** (bottom of the sidebar) → only icons; hover one → its name. Reload → still collapsed. Click the expand icon to undo.
+6. **Live credits:** keep `/app` open. In Supabase → SQL Editor run (use your workspace id from the `workspaces` table): `insert into credit_ledger (workspace_id, amount, type, note) values ('<workspace-id>', 100, 'grant', 'Test bonus');` → within a second the pill counts up by 100 without reloading. (Billing → Credit history shows "Test bonus".)
+7. Click the brand name at the top → the workspace list (only one for now) with a tick on the current one. Bell → "You're all caught up". Your initials → Settings, Billing & credits, Help & support, Sign out.
+8. Phone view (F12 → device toolbar, e.g. iPhone 12 Pro): no sidebar; a tab bar at the bottom (Create ad, My ads, Products, Presenters, More). **More** opens a sheet with the other 5. Nothing should scroll sideways.
+
 **Database (after the "Database setup" steps in section 4)**
 
 1. Supabase dashboard → **Table Editor**: 20 tables, each marked "RLS enabled".
@@ -673,6 +702,9 @@ npm run format:check
 - **Google sends you to the home page instead of `/app`:** `http://localhost:3000/auth/callback` (or your domain's) is missing from Supabase → Authentication → URL Configuration → Redirect URLs.
 - **Google says "redirect_uri_mismatch":** the Authorized redirect URI in Google Cloud must be exactly Supabase's `https://<project-ref>.supabase.co/auth/v1/callback`.
 - **Google says "Access blocked … has not completed the Google verification process":** the app is in Testing and your Gmail isn't a test user — add it under Google Auth Platform → Audience, or publish the app.
+- **Live updates need the table in Supabase Realtime.** Tables are added by a migration (`alter publication supabase_realtime add table …`); now `credit_ledger`, `ad_variants` and `render_tasks`. In the browser, call `await supabase.realtime.setAuth()` **before** subscribing (see `CreditPill`): otherwise the channel joins as an anonymous visitor, Row Level Security hides every row and you silently get no updates (or "Unable to subscribe to changes" with a filter).
+- **App pages and Suspense:** everything that reads the user (`getAppContext()` in `src/server/dashboard.ts`) must sit inside `<Suspense>` with a skeleton. The app frame (sidebar, tab bar, top-bar outline) is static, so it shows instantly.
+- **The top bar must fit a 320 px phone.** The left side (workspace name) shrinks and cuts off with "…"; the right side never shrinks. Test new top-bar items at 320 px wide.
 - **Database: never edit a pushed migration.** Supabase records which files ran. To change the database, add a new file (`npx supabase migration new <name>`), push it, then `npm run db:types`.
 - **Database: `select('*')` fails on `models`, `jobs`, `payments` and `reports`** for signed-in users ("permission denied"), because they hide some columns (our costs, raw payment data, reporter email). Ask for the columns you need by name, e.g. `.from("models").select("id, name, credits, badge")`. The server's admin client (service role) can read everything.
 - **Database: only the server writes credits, jobs, models, payments.** Use the admin client (`src/lib/supabase/admin.ts`, service role) in trusted server code; never give users a way to insert ledger rows.
@@ -720,6 +752,21 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 15 — 2026-12-17 — App shell for /app (sidebar, top bar, live credits, home, section pages)
+
+- **Request:** Collapsible sidebar (9 sections, Create ad highlighted) + phone bottom tab bar (4 + More); top bar with workspace switcher, live credit balance, Buy credits, notifications, user menu; `/app` home with greeting, onboarding checklist, paste-link box, recent ads, credits usage mini chart, festival template suggestions; empty states and loading skeletons everywhere.
+- **Done:**
+  - App frame (`app/layout.tsx`): sidebar (remembers collapsed), sticky top bar, bottom tab bar on phones with a "More" sheet, skip-to-content link; `/app` is `noindex`.
+  - Top bar: workspace switcher (server action `switchWorkspace` — RLS only allows your own workspaces), live credit pill (Supabase Realtime on `credit_ledger`, animated number), Buy credits, bell with empty state, user menu.
+  - New migration `20261217140000_realtime_credits.sql` (pushed): sends new `credit_ledger` rows to the browser.
+  - Home: time-based greeting, 3-step checklist from real data, paste-link box → Create ad, recent ads grid, 14-day credits-used bar chart (tooltips + screen-reader table), upcoming festival templates (`config/templates.ts`, 15 templates with month windows; lunar-calendar festivals say "date varies").
+  - 9 section pages with real queries, empty states and skeletons: Create ad (reads `?url=` / `?template=`), My ads, Products, Presenters, Brand kit, Image studio, Templates, Billing & credits (balance, plan, plans "Coming soon", credit history), Settings.
+  - Shared pieces: `EmptyState`, `PageHeader` / `PageContainer`, skeletons, `AdCard`, `FestivalCard`; `Logo` got `href` / `iconOnly`. Removed `AccountBar` and `getWorkspaceSummary` (replaced by the top bar and `getAppContext`).
+- **Verified on the real project** (temporary test user + 2nd workspace + 1 product made with the admin API, then deleted): all 9 links and titles, Create ad highlighted, checklist "1 of 3" (product ticked), `?url` / `?plan` carried to the home page, paste box → `/app/create?url=…`, collapse remembered after navigation, every section page renders, workspace switch (credits 0 ↔ back) and back, bell and user menu, **credit pill updated live 0.5–1.5 s after a ledger insert**, phone layout at 390 px and 320 px (no sideways scroll, tab bar + More sheet), no console errors. Found and fixed during testing: Realtime joined without the user's token (now `setAuth()` first) and the top bar was 23 px too wide on phones.
+- **Files:** new `config/app.ts`, `config/templates.ts`, `supabase/migrations/20261217140000_realtime_credits.sql`, `src/server/dashboard.ts`, `src/app/(dashboard)/app/actions.ts`, 9 pages under `src/app/(dashboard)/app/*/page.tsx`, `src/components/dashboard/` (app-sidebar, mobile-tab-bar, nav-icons, app-top-bar, workspace-switcher, credit-pill, notifications-menu, user-menu, empty-state, page-header, skeletons, ad-card, festival-card, `home/*`); changed `src/app/(dashboard)/app/layout.tsx`, `page.tsx`, `src/components/dashboard/app-home.tsx`, `src/server/account.ts`, `src/components/marketing/logo.tsx`, READMEs, `CLAUDE.md`, `DOCUMENTATION.md`; deleted `src/components/dashboard/account-bar.tsx`.
+- **Commands:** none for you (the migration is already pushed). On another computer: `npm run db:push`.
+- **Env variables:** none.
 
 ### Prompt 14 follow-up — 2026-12-17 — Connected to Supabase, migrations pushed, full flow tested
 

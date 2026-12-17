@@ -15,7 +15,10 @@ Plain settings files that are not secrets.
 - `showcase.ts` — showcase gallery items (typed) + filter options + page words. Files in `public/showcase/`. See DOCUMENTATION.md → "Adding a showcase ad".
 - `samples.ts` — sample ads (video wall, use-case tabs, demo) and `languageSamples` (the same ad in 3 languages). Files in `public/samples/`.
 
-Coming later: plan definitions (Starter / Growth / Agency / trial), supported languages, hook
-styles, festival templates, aspect ratios.
+- `onboarding.ts` — sign-in texts, code length, onboarding choices (roles, categories, countries) and declarations.
+- `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, home checklist steps.
+- `templates.ts` — Indian festival and sale-season ad templates and the months they're suggested (`upcomingTemplates()`).
+
+Coming later: supported languages, hook styles, aspect ratios.
 
 Model IDs, costs and credit prices live in the database `models` table, not here.
