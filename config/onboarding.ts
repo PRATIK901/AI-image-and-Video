@@ -6,6 +6,12 @@ import { siteConfig, type NavLink } from "@config/site";
 
 const { links } = siteConfig;
 
+/**
+ * Digits in the emailed sign-in code. MUST match Supabase → Authentication → Sign In / Providers
+ * → Email → "Email OTP length" (new Supabase projects default to 8; we set it to 6).
+ */
+export const otpLength = 6;
+
 export const authContent = {
   login: {
     title: "Welcome back",
@@ -19,8 +25,8 @@ export const authContent = {
   emailLabel: "Work email",
   emailPlaceholder: "you@brand.com",
   sendCode: "Email me a code",
-  codeLabel: "6-digit code",
-  codeSentTo: "We sent a 6-digit code to",
+  codeLabel: `${otpLength}-digit code`,
+  codeSentTo: `We sent a ${otpLength}-digit code to`,
   verify: "Verify and continue",
   resend: "Send a new code",
   changeEmail: "Use a different email",

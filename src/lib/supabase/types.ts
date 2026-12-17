@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2"
+  }
   public: {
     Tables: {
       ad_projects: {
@@ -23,6 +28,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           brand_kit_id?: string | null
           created_at?: string
@@ -49,7 +55,43 @@ export type Database = {
           updated_at?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ad_projects_brand_kit_id_workspace_id_fkey"
+            columns: ["brand_kit_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "brand_kits"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "ad_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_projects_product_id_workspace_id_fkey"
+            columns: ["product_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "ad_projects_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "ad_projects_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ad_variants: {
         Row: {
@@ -63,7 +105,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["variant_kind"]
           language: Database["public"]["Enums"]["ad_language"]
-          outputs: Json
+          outputs: NonNullable<Json>
           parent_variant_id: string | null
           presenter_id: string | null
           project_id: string
@@ -76,6 +118,7 @@ export type Database = {
           watermarked: boolean
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_label_embedded?: boolean
           created_at?: string
@@ -87,7 +130,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["variant_kind"]
           language?: Database["public"]["Enums"]["ad_language"]
-          outputs?: Json
+          outputs?: NonNullable<Json>
           parent_variant_id?: string | null
           presenter_id?: string | null
           project_id: string
@@ -111,7 +154,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["variant_kind"]
           language?: Database["public"]["Enums"]["ad_language"]
-          outputs?: Json
+          outputs?: NonNullable<Json>
           parent_variant_id?: string | null
           presenter_id?: string | null
           project_id?: string
@@ -124,27 +167,64 @@ export type Database = {
           watermarked?: boolean
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ad_variants_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_variants_parent_variant_id_workspace_id_fkey"
+            columns: ["parent_variant_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "ad_variants"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "ad_variants_presenter_id_fkey"
+            columns: ["presenter_id"]
+            isOneToOne: false
+            referencedRelation: "presenters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_variants_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "ad_projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "ad_variants_voice_id_fkey"
+            columns: ["voice_id"]
+            isOneToOne: false
+            referencedRelation: "voices"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       audit_log: {
         Row: {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: number
-          ip_address: string | null
+          ip_address: unknown
           target_id: string | null
           target_table: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: never
-          ip_address?: string | null
+          ip_address?: unknown
           target_id?: string | null
           target_table?: string | null
           workspace_id?: string | null
@@ -153,14 +233,36 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: never
-          ip_address?: string | null
+          ip_address?: unknown
           target_id?: string | null
           target_table?: string | null
           workspace_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       brand_kits: {
         Row: {
@@ -179,6 +281,7 @@ export type Database = {
           website_url: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_language?: Database["public"]["Enums"]["ad_language"]
@@ -211,7 +314,22 @@ export type Database = {
           website_url?: string | null
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "brand_kits_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "brand_kits_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       credit_ledger: {
         Row: {
@@ -225,6 +343,7 @@ export type Database = {
           type: Database["public"]["Enums"]["credit_entry_type"]
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -247,22 +366,59 @@ export type Database = {
           type?: Database["public"]["Enums"]["credit_entry_type"]
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "credit_ledger_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       declarations: {
         Row: {
           accepted_at: string
           id: string
-          ip_address: string | null
+          ip_address: unknown
           kind: string
           user_agent: string | null
           user_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           id?: string
-          ip_address?: string | null
+          ip_address?: unknown
           kind?: string
           user_agent?: string | null
           user_id: string
@@ -271,13 +427,21 @@ export type Database = {
         Update: {
           accepted_at?: string
           id?: string
-          ip_address?: string | null
+          ip_address?: unknown
           kind?: string
           user_agent?: string | null
           user_id?: string
           version?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "declarations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       jobs: {
         Row: {
@@ -288,7 +452,7 @@ export type Database = {
           error: string | null
           finished_at: string | null
           id: string
-          input: Json
+          input: NonNullable<Json>
           kind: Database["public"]["Enums"]["job_kind"]
           model_id: string
           output: Json | null
@@ -299,6 +463,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           ad_variant_id?: string | null
           cost_usd?: number | null
@@ -307,7 +472,7 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           kind: Database["public"]["Enums"]["job_kind"]
           model_id: string
           output?: Json | null
@@ -326,7 +491,7 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           kind?: Database["public"]["Enums"]["job_kind"]
           model_id?: string
           output?: Json | null
@@ -337,7 +502,36 @@ export type Database = {
           updated_at?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "jobs_ad_variant_id_workspace_id_fkey"
+            columns: ["ad_variant_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "ad_variants"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "jobs_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       models: {
         Row: {
@@ -359,6 +553,7 @@ export type Database = {
           unit_size: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           badge?: string | null
           cost_usd_per_unit: number
@@ -417,6 +612,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_minor: number
           created_at?: string
@@ -451,7 +647,29 @@ export type Database = {
           updated_at?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "payments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       plans: {
         Row: {
@@ -463,10 +681,11 @@ export type Database = {
           name: string
           price_inr_paise: number
           price_usd_cents: number
-          provider_plan_ids: Json
+          provider_plan_ids: NonNullable<Json>
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           billing_interval?: string
           created_at?: string
@@ -476,7 +695,7 @@ export type Database = {
           name: string
           price_inr_paise: number
           price_usd_cents: number
-          provider_plan_ids?: Json
+          provider_plan_ids?: NonNullable<Json>
           sort_order?: number
           updated_at?: string
         }
@@ -489,7 +708,7 @@ export type Database = {
           name?: string
           price_inr_paise?: number
           price_usd_cents?: number
-          provider_plan_ids?: Json
+          provider_plan_ids?: NonNullable<Json>
           sort_order?: number
           updated_at?: string
         }
@@ -514,6 +733,7 @@ export type Database = {
           source_image_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           age_range?: string | null
           consent_document_key?: string | null
@@ -565,6 +785,7 @@ export type Database = {
           width: number | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           height?: number | null
@@ -589,7 +810,15 @@ export type Database = {
           width?: number | null
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_workspace_id_fkey"
+            columns: ["product_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id", "workspace_id"]
+          },
+        ]
       }
       products: {
         Row: {
@@ -598,7 +827,7 @@ export type Database = {
           created_by: string | null
           currency: string | null
           description: string | null
-          details: Json
+          details: NonNullable<Json>
           id: string
           name: string
           price: number | null
@@ -606,13 +835,14 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string | null
           description?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           name: string
           price?: number | null
@@ -626,7 +856,7 @@ export type Database = {
           created_by?: string | null
           currency?: string | null
           description?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           name?: string
           price?: number | null
@@ -634,7 +864,29 @@ export type Database = {
           updated_at?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "products_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -648,6 +900,7 @@ export type Database = {
           onboarded_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -670,7 +923,22 @@ export type Database = {
           onboarded_at?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_default_workspace_id_fkey"
+            columns: ["default_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "profiles_default_workspace_id_fkey"
+            columns: ["default_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       render_tasks: {
         Row: {
@@ -681,7 +949,7 @@ export type Database = {
           finished_at: string | null
           format: Database["public"]["Enums"]["ad_format"]
           id: string
-          input: Json
+          input: NonNullable<Json>
           output_key: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["job_status"]
@@ -689,6 +957,7 @@ export type Database = {
           worker_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           ad_variant_id: string
           attempts?: number
@@ -697,7 +966,7 @@ export type Database = {
           finished_at?: string | null
           format: Database["public"]["Enums"]["ad_format"]
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           output_key?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["job_status"]
@@ -713,7 +982,7 @@ export type Database = {
           finished_at?: string | null
           format?: Database["public"]["Enums"]["ad_format"]
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           output_key?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["job_status"]
@@ -721,7 +990,15 @@ export type Database = {
           worker_id?: string | null
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "render_tasks_ad_variant_id_workspace_id_fkey"
+            columns: ["ad_variant_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "ad_variants"
+            referencedColumns: ["id", "workspace_id"]
+          },
+        ]
       }
       reports: {
         Row: {
@@ -740,6 +1017,7 @@ export type Database = {
           updated_at: string
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ad_variant_id?: string | null
           content_url?: string | null
@@ -772,7 +1050,43 @@ export type Database = {
           updated_at?: string
           workspace_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "reports_ad_variant_id_fkey"
+            columns: ["ad_variant_id"]
+            isOneToOne: false
+            referencedRelation: "ad_variants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "reports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subscriptions: {
         Row: {
@@ -791,6 +1105,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           canceled_at?: string | null
@@ -823,7 +1138,29 @@ export type Database = {
           updated_at?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "subscriptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       voices: {
         Row: {
@@ -840,6 +1177,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent?: string | null
           created_at?: string
@@ -878,6 +1216,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           role?: Database["public"]["Enums"]["workspace_role"]
@@ -892,7 +1231,29 @@ export type Database = {
           user_id?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "workspace_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       workspaces: {
         Row: {
@@ -907,6 +1268,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           country?: string | null
@@ -931,7 +1293,15 @@ export type Database = {
           slug?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "workspaces_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -942,46 +1312,55 @@ export type Database = {
           reserved: number | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
       complete_onboarding: {
         Args: {
-          p_user_id: string
-          p_full_name: string
-          p_job_role: Database["public"]["Enums"]["job_role"]
-          p_workspace_name: string
+          p_category: string
           p_country: string
           p_currency: string
-          p_category: string
           p_declarations: Json
+          p_full_name: string
+          p_ip?: unknown
+          p_job_role: Database["public"]["Enums"]["job_role"]
           p_trial_credits: number
-          p_ip?: string
           p_user_agent?: string
+          p_user_id: string
+          p_workspace_name: string
         }
         Returns: string
       }
       has_workspace_role: {
         Args: {
-          ws: string
           roles: Database["public"]["Enums"]["workspace_role"][]
-        }
-        Returns: boolean
-      }
-      is_workspace_member: {
-        Args: {
           ws: string
         }
         Returns: boolean
       }
+      is_workspace_member: { Args: { ws: string }; Returns: boolean }
     }
     Enums: {
       ad_format: "9:16" | "4:5" | "1:1"
-      ad_language: "english" | "hindi" | "hinglish" | "tamil" | "telugu" | "bengali" | "marathi"
+      ad_language:
+        | "english"
+        | "hindi"
+        | "hinglish"
+        | "tamil"
+        | "telugu"
+        | "bengali"
+        | "marathi"
       ad_tier: "standard" | "hd" | "premium"
       ai_provider: "fal" | "prodia" | "openrouter"
-      credit_entry_type: "topup" | "reserve" | "commit" | "refund" | "trial" | "grant"
+      credit_entry_type:
+        | "topup"
+        | "reserve"
+        | "commit"
+        | "refund"
+        | "trial"
+        | "grant"
       job_kind: "script" | "voice" | "avatar" | "broll" | "lipsync" | "image"
       job_role: "brand_owner" | "marketer" | "agency"
       job_status: "queued" | "running" | "succeeded" | "failed"
@@ -989,11 +1368,28 @@ export type Database = {
       model_unit: "second" | "character" | "image" | "request" | "token"
       payment_status: "pending" | "succeeded" | "failed" | "refunded"
       project_status: "draft" | "active" | "archived"
-      report_reason: "impersonation" | "misleading_claims" | "hate_or_harassment" | "sexual_content" | "copyright" | "other"
+      report_reason:
+        | "impersonation"
+        | "misleading_claims"
+        | "hate_or_harassment"
+        | "sexual_content"
+        | "copyright"
+        | "other"
       report_status: "open" | "reviewing" | "resolved" | "dismissed"
-      subscription_status: "trialing" | "active" | "past_due" | "canceled" | "expired"
+      subscription_status:
+        | "trialing"
+        | "active"
+        | "past_due"
+        | "canceled"
+        | "expired"
       variant_kind: "original" | "hook" | "translation"
-      variant_status: "draft" | "queued" | "generating" | "rendering" | "ready" | "failed"
+      variant_status:
+        | "draft"
+        | "queued"
+        | "generating"
+        | "rendering"
+        | "ready"
+        | "failed"
       workspace_role: "owner" | "admin" | "member"
     }
     CompositeTypes: {
@@ -1001,3 +1397,180 @@ export type Database = {
     }
   }
 }
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      ad_format: ["9:16", "4:5", "1:1"],
+      ad_language: [
+        "english",
+        "hindi",
+        "hinglish",
+        "tamil",
+        "telugu",
+        "bengali",
+        "marathi",
+      ],
+      ad_tier: ["standard", "hd", "premium"],
+      ai_provider: ["fal", "prodia", "openrouter"],
+      credit_entry_type: [
+        "topup",
+        "reserve",
+        "commit",
+        "refund",
+        "trial",
+        "grant",
+      ],
+      job_kind: ["script", "voice", "avatar", "broll", "lipsync", "image"],
+      job_role: ["brand_owner", "marketer", "agency"],
+      job_status: ["queued", "running", "succeeded", "failed"],
+      model_type: ["avatar", "lipsync", "voice", "video", "image", "text"],
+      model_unit: ["second", "character", "image", "request", "token"],
+      payment_status: ["pending", "succeeded", "failed", "refunded"],
+      project_status: ["draft", "active", "archived"],
+      report_reason: [
+        "impersonation",
+        "misleading_claims",
+        "hate_or_harassment",
+        "sexual_content",
+        "copyright",
+        "other",
+      ],
+      report_status: ["open", "reviewing", "resolved", "dismissed"],
+      subscription_status: [
+        "trialing",
+        "active",
+        "past_due",
+        "canceled",
+        "expired",
+      ],
+      variant_kind: ["original", "hook", "translation"],
+      variant_status: [
+        "draft",
+        "queued",
+        "generating",
+        "rendering",
+        "ready",
+        "failed",
+      ],
+      workspace_role: ["owner", "admin", "member"],
+    },
+  },
+} as const

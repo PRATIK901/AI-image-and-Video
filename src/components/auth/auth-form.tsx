@@ -2,7 +2,7 @@
 
 import { ArrowLeftIcon, Loader2Icon, MailIcon } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { authContent } from "@config/onboarding";
+import { authContent, otpLength } from "@config/onboarding";
 import { sendEmailCode, signInWithGoogle, verifyEmailCode } from "@/app/(auth)/actions";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { Button } from "@/components/ui/button";
@@ -89,10 +89,10 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
   }
 
   function handleCodeChange(value: string) {
-    const digits = value.replace(/\D/g, "").slice(0, 6);
+    const digits = value.replace(/\D/g, "").slice(0, otpLength);
     setCode(digits);
-    // Pasting or auto-filling all 6 digits signs in straight away.
-    if (digits.length === 6 && !pending) verify(digits);
+    // Pasting or auto-filling all digits signs in straight away.
+    if (digits.length === otpLength && !pending) verify(digits);
   }
 
   const googleError = googleState && "error" in googleState ? googleState.error : null;
@@ -171,8 +171,8 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]*"
-            maxLength={6}
-            placeholder="••••••"
+            maxLength={otpLength}
+            placeholder={"•".repeat(otpLength)}
             value={code}
             onChange={(event) => handleCodeChange(event.target.value)}
             aria-invalid={inputInvalid || undefined}
@@ -184,7 +184,7 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
             type="submit"
             size="lg"
             className="w-full"
-            disabled={pending || code.length !== 6}
+            disabled={pending || code.length !== otpLength}
           >
             {pending && <Spinner />}
             {authContent.verify}

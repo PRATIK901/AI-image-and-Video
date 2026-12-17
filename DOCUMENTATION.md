@@ -24,8 +24,8 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                    | Done — FAQ policies marked DRAFT; payments not connected                           |
 | About, Contact (form checks only) and 6 legal pages                                         | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed |
 | SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts) | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                  |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)     | Done — not pushed yet: create a Supabase project and run `npm run db:push`         |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`  | Built — needs `npm run db:push` + the dashboard steps in "Sign-in setup"           |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)     | Done — pushed to the project ("AI image and video generation"), types generated    |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`  | Done, tested on the real project — do the dashboard steps in "Sign-in setup"       |
 | Credit functions (reserve / spend / refund)                                                 | Not started                                                                        |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                | Not started                                                                        |
 | Webhooks + Cloudflare R2 storage                                                            | Not started                                                                        |
@@ -230,7 +230,7 @@ Do the "Database setup" above first (onboarding needs the tables). `.env.local` 
    - **Site URL:** `http://localhost:3000` (change to `https://<your-domain>` at launch).
    - **Redirect URLs → Add URL:** `http://localhost:3000/auth/callback` (at launch also `https://<your-domain>/auth/callback`).
 2. **Authentication → Emails → Templates.** Open **Magic link**, set the subject to `Your sign-in code`, and replace the body with the contents of `supabase/templates/sign-in-code.html` → **Save**. Do the same for **Confirm signup** (new users get that one). The `{{ .Token }}` in the template becomes the 6-digit code; without it Supabase sends a link instead of a code.
-3. **Authentication → Sign In / Providers → Email:** keep it enabled; check that **Email OTP length** is `6` (and set **Email OTP expiration** to e.g. `600` seconds = 10 minutes if you like).
+3. **Authentication → Sign In / Providers → Email:** keep it enabled and set **Email OTP length** to `6` → **Save**. **Required:** new Supabase projects send 8-digit codes, and our form takes 6 (`otpLength` in `config/onboarding.ts` — the two must match). Optionally set **Email OTP expiration** to e.g. `600` seconds (10 minutes).
 4. **Before launch — your own email sender.** Supabase's built-in sender only allows a few emails per hour and is meant for testing. Set up **Authentication → Emails → SMTP Settings** with Resend (already in our stack; free plan to start): host `smtp.resend.com`, port `465`, user `resend`, password = a Resend API key, sender e.g. `login@<your-domain>` (the domain must be verified in Resend).
 
 **B. Google sign-in — Google Cloud part**
@@ -667,6 +667,7 @@ npm run format:check
 ## 8. Good to know (gotchas)
 
 - **Next.js 16: "middleware" is now `src/proxy.ts`** (same idea, new name; it runs on the Node.js runtime). Its `matcher` must be written out by hand — keep it in sync with `protectedPrefixes` in `src/lib/redirects.ts`. The proxy is only a quick check: pages still verify the user (`requireOnboardedUser()`), always inside `<Suspense>` because they read cookies.
+- **The code in the email has 8 digits?** Set Supabase → Authentication → Sign In / Providers → Email → **Email OTP length** to `6` (must match `otpLength` in `config/onboarding.ts`).
 - **Sign-in emails send a link instead of a code?** The Supabase email templates ("Magic link" and "Confirm signup") must contain `{{ .Token }}` — see "Sign-in setup".
 - **"Too many attempts" when testing email sign-in:** Supabase's built-in email sender allows only a few emails per hour. Wait, use Google, or set up Resend SMTP (see "Sign-in setup", step A4).
 - **Google sends you to the home page instead of `/app`:** `http://localhost:3000/auth/callback` (or your domain's) is missing from Supabase → Authentication → URL Configuration → Redirect URLs.
@@ -719,6 +720,16 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 14 follow-up — 2026-12-17 — Connected to Supabase, migrations pushed, full flow tested
+
+- **Request:** Supabase keys added to `.env.local` — connect, finish what was left, don't use Docker.
+- **Done:**
+  - CLI logged in to the right account and linked to the project; all 6 migrations pushed (`npm run db:push`); real types generated (`npm run db:types`) replacing the stand-in.
+  - Found that the project sends **8-digit** codes: the code length is now one setting (`otpLength` in `config/onboarding.ts`, used by the form and the check) and the setup guide says to set Supabase's "Email OTP length" to 6.
+- **Verified on the real project** (temporary test user made with the admin API — no email sent — then deleted): code sign-in → signed-in `/signup?url=…&plan=growth` → onboarding with the name pre-filled from the account → field errors on empty / unticked steps → "$ USD" for the United States → `/app?url=…&plan=growth` showing 600 credits, the product link and the Growth note. Database: profile (role, onboarded), workspace (slug, country, currency, category), owner membership, one `trial` ledger row of 600, 2 declarations with IP + browser, audit entry, balance view 600. Signed-in `/login` and `/onboarding` → `/app`; Sign out → home, then `/app` → login. No console errors. (One empty audit entry from the test remains — the audit log is append-only by design.)
+- **Files:** `src/lib/supabase/types.ts` (generated), `config/onboarding.ts`, `src/lib/validation/auth.ts`, `src/components/auth/auth-form.tsx`, `DOCUMENTATION.md`. Also created locally (not in Git): `supabase/.temp/` (link info).
+- **Commands / env variables:** none.
 
 ### Prompt 14 — 2026-12-17 — Sign-in (Google + email code), protected pages, onboarding
 
