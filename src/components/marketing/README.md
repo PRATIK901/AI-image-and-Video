@@ -36,3 +36,6 @@ Components used only on the public website.
 All names and links are read from `config/site.ts`.
 
 Coming later: pricing table, feature grid, FAQ.
+
+- `use-case-content.tsx` + `use-case-skeleton.tsx` — body of `/use-cases/[slug]` (reads the slug inside `<Suspense>`) and its loading placeholder.
+- `blog-post-content.tsx` + `blog-post-skeleton.tsx` — same for `/blog/[slug]`.

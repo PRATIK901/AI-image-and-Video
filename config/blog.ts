@@ -58,6 +58,9 @@ export const blogContent = {
   ctaTitle: "Make your next ad with AI",
 };
 
+/** "/blog/<slug>" */
+export const postHref = (slug: string) => `${siteConfig.links.blog.href}/${slug}`;
+
 export function getPost(slug: string): BlogPost | undefined {
   return blogPosts.find((post) => post.slug === slug);
 }

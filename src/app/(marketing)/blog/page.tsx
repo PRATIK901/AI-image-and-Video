@@ -1,6 +1,6 @@
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
-import { blogContent, blogPosts, formatPostDate } from "@config/blog";
+import { blogContent, blogPosts, formatPostDate, postHref } from "@config/blog";
 import { siteConfig } from "@config/site";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { AnimatedGradient } from "@/components/motion/animated-gradient";
@@ -35,7 +35,7 @@ export default function BlogPage() {
                 <h2 className="mt-2 text-2xl font-semibold">
                   {/* The link covers the whole card (after: inset-0). */}
                   <Link
-                    href={`${siteConfig.links.blog.href}/${post.slug}`}
+                    href={postHref(post.slug)}
                     className="after:absolute after:inset-0 after:rounded-2xl"
                   >
                     {post.title}

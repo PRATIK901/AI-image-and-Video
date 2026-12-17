@@ -549,6 +549,7 @@ npm run format:check
 - **FAQ answers marked DRAFT are business decisions** (credit rollover, cancellation, refunds). Confirm them and make the Terms / Refund Policy say the same before launch. "No card needed" for the trial and "Taxes may apply at checkout" also need confirming once a payment provider (and GST handling) is chosen.
 - **`x-vercel-ip-country` only exists on Vercel.** Locally there is no header, so you always see INR first. The header only picks the starting currency; it never affects what anyone is charged.
 - **Set `NEXT_PUBLIC_APP_URL` to the real domain in production** (Vercel → Settings → Environment Variables). Canonical links, the sitemap, robots.txt, structured data and share-image links are all built from it; left at `localhost` they would point search engines to your computer.
+- **Instant navigation: read `params` inside `<Suspense>`.** Next.js 16.3+ checks that clicking a link opens a page instantly. Dynamic pages (`/use-cases/[slug]`, `/blog/[slug]`) must not `await params` at the top of the page — that ties the prefetched page frame to one URL and shows the "Next.js encountered URL data during prerendering or a navigation" insight in dev. Instead the page passes `params` to a child (`UseCaseContent`, `BlogPostContent`) wrapped in `<Suspense>` with a matching skeleton. The prerendered HTML still contains all the text and JSON-LD (React streams it into the same file and swaps it in at once), so SEO and link previews are unaffected. `generateMetadata` may still await `params`.
 - **Unknown use-case or blog addresses** (e.g. `/blog/typo`) show the 404 page with a `noindex` tag, but the status code is 200: with Cache Components the page frame is streamed before the slug is checked. Search engines still won't index them. Only addresses listed in the config are built.
 - **Share images and `pageMetadata`:** Next.js replaces (doesn't merge) a parent's `openGraph` settings, and an image named in a page's metadata beats the page's own `opengraph-image.tsx`. So `pageMetadata()` adds the default image, and pages with their own image file pass `ownImage: true`.
 - **Function names starting with `use`** (e.g. `useCaseHref`) are treated as React hooks by the linter. That's why the helpers are called `pathForUseCase` and `samplesFor`.
@@ -568,6 +569,15 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Fix — 2026-12-17 — "URL data outside of Suspense" (instant navigation)
+
+- **Request:** dev overlay showed `Route "/use-cases/[slug]": Next.js encountered URL data during prerendering or a navigation` — explain and fix.
+- **Cause:** the page awaited `params` at the top, so Next.js 16.3+ couldn't make one shared, prefetchable page frame for all `/use-cases/...` links (the "instant navigation" check). The blog post page had the same pattern.
+- **Done:** followed the official fix (`node_modules/next/dist/docs/messages/instant-shell-url-data.md`): the slug is now read inside `<Suspense>` by `UseCaseContent` / `BlogPostContent`, with layout-matching skeletons (`UseCaseSkeleton`, `BlogPostSkeleton`). The blog's "All posts" link and sign-up box stay in the instant frame. Added `postHref()` in `config/blog.ts` (one place for post URLs).
+- **Verified:** format, lint, typecheck, build (all pages still prerendered). In `next dev`, client-side navigation /use-cases → a use case and /blog → a post shows no insight in the dev overlay and no console errors. Prerendered HTML still contains the full text, FAQ and JSON-LD; browsers and link-preview bots (Facebook, LinkedIn, WhatsApp user agents) get the title, share image tags and content.
+- **Files:** `src/app/(marketing)/use-cases/[slug]/page.tsx`, `src/app/(marketing)/blog/[slug]/page.tsx`, `src/app/(marketing)/blog/page.tsx`, `src/app/sitemap.ts`, `config/blog.ts`, `src/components/marketing/{use-case-content,use-case-skeleton,blog-post-content,blog-post-skeleton}.tsx` (new), `src/components/marketing/README.md`, `CLAUDE.md`, `DOCUMENTATION.md`.
+- **Commands / env variables:** none.
 
 ### Prompt 12 — 2026-12-17 — SEO, use-case landing pages and MDX blog
 

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { blogPosts } from "@config/blog";
+import { blogPosts, postHref } from "@config/blog";
 import { siteConfig, pathForUseCase, useCaseSlugs } from "@config/site";
 
 // /sitemap.xml — every public page, so search engines can find them all.
@@ -30,7 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...staticPaths.map((path) => ({ url: url(path) })),
     ...useCaseSlugs.map((slug) => ({ url: url(pathForUseCase(slug)) })),
     ...blogPosts.map((post) => ({
-      url: url(`${links.blog.href}/${post.slug}`),
+      url: url(postHref(post.slug)),
       lastModified: post.updated ?? post.date,
     })),
   ];
