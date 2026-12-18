@@ -142,6 +142,12 @@ All via **fal.ai** unless noted.
 - Prompt help and text moderation go through `src/server/llm.ts` (`enhancePrompt(text, kind)`, `moderateText(text)` → `{ allowed, reasons }`); model from `OPENROUTER_MODEL`. New text tasks: add a helper there on top of its `askJson()` (zod schema, retries), and send user text as `JSON.stringify(text)`, never as instructions.
 - Limit user text to `LLM_MAX_INPUT_CHARS` in forms too.
 
+**Brand kit rules (built in Prompt 22):**
+
+- Brand-kit choices (caption fonts, CTA presets, end-card styles, tones, defaults, `MAX_BRAND_KITS`) live in `config/brand-kit.ts`. Tones and end-card styles are also checked by the database: change both (new migration). A new font also needs an entry in `src/components/brand-kit/caption-fonts.ts`.
+- Change brand kits only through the actions in `src/app/(dashboard)/app/brand-kit/actions.ts`; switch the default only with `set_default_brand_kit()`. Link to a kit with `brandKitHref(id)`.
+- Anything that draws an end card or caption (preview, render worker) uses `endCardLook()` / `captionHighlight()` from `src/lib/brand-kit.ts`, so they look the same everywhere.
+
 ---
 
 ## 8. Design

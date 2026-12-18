@@ -9,34 +9,35 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                                                              | Status                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Project brief (`CLAUDE.md`)                                                                                       | Done                                                                                       |
-| Next.js web app                                                                                                   | Skeleton done (placeholder home page, folders made)                                        |
-| Design system (colours, fonts, components)                                                                        | Done — review at `/design`                                                                 |
-| Git                                                                                                               | Initialised, commits on `main`                                                             |
-| Configuration (env variables, client stubs)                                                                       | Done — keys still to be filled in `.env.local`                                             |
-| Marketing layout (navbar, mobile menu, footer)                                                                    | Done — pages behind most links not built yet (404)                                         |
-| Landing hero (headline, link form, video wall)                                                                    | Done — uses placeholder sample videos                                                      |
-| How it works (4 steps) + interactive demo                                                                         | Done — front-end animation only, sample video                                              |
-| Landing sections: features, use cases, languages, comparison, final CTA                                           | Done — placeholder videos; verify claims before launch                                     |
-| Showcase gallery (`/showcase` + home section)                                                                     | Done — 12 placeholder ads with stand-in sound                                              |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                          | Done — FAQ policies marked DRAFT; payments not connected                                   |
-| About, Contact (form checks only) and 6 legal pages                                                               | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed         |
-| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                       | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                          |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                           | Done — pushed to the project ("AI image and video generation"), types generated            |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                        | Done, tested on the real project — do the dashboard steps in "Sign-in setup"               |
-| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                      | Done — sections show real data or empty states; ad studio, editors and payments come later |
-| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`      | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
-| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                 | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)        |
-| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                        | Done — unit-tested; live test waits for your API keys                                      |
-| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                              | Done — 13 unit tests; not used by a page or the job flow yet                               |
-| AI generation (fal.ai / Prodia / OpenRouter)                                                                      | Not started                                                                                |
-| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit) | Done — tested; real uploads wait for your R2 bucket                                        |
-| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)         | Done — tested live; real AI jobs wait for API keys + R2                                    |
-| Render worker (`/worker`, FFmpeg)                                                                                 | Not started (folder only)                                                                  |
-| Billing layer (provider-agnostic)                                                                                 | Not started                                                                                |
-| Deployment (Vercel + Railway)                                                                                     | Not started                                                                                |
+| Area                                                                                                                                              | Status                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                                                                                                                       | Done                                                                                              |
+| Next.js web app                                                                                                                                   | Skeleton done (placeholder home page, folders made)                                               |
+| Design system (colours, fonts, components)                                                                                                        | Done — review at `/design`                                                                        |
+| Git                                                                                                                                               | Initialised, commits on `main`                                                                    |
+| Configuration (env variables, client stubs)                                                                                                       | Done — keys still to be filled in `.env.local`                                                    |
+| Marketing layout (navbar, mobile menu, footer)                                                                                                    | Done — pages behind most links not built yet (404)                                                |
+| Landing hero (headline, link form, video wall)                                                                                                    | Done — uses placeholder sample videos                                                             |
+| How it works (4 steps) + interactive demo                                                                                                         | Done — front-end animation only, sample video                                                     |
+| Landing sections: features, use cases, languages, comparison, final CTA                                                                           | Done — placeholder videos; verify claims before launch                                            |
+| Showcase gallery (`/showcase` + home section)                                                                                                     | Done — 12 placeholder ads with stand-in sound                                                     |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                                                          | Done — FAQ policies marked DRAFT; payments not connected                                          |
+| About, Contact (form checks only) and 6 legal pages                                                                                               | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed                |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                                                       | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                                 |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                                                           | Done — pushed to the project ("AI image and video generation"), types generated                   |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                                                        | Done, tested on the real project — do the dashboard steps in "Sign-in setup"                      |
+| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                                                      | Done — sections show real data or empty states; ad studio, editors and payments come later        |
+| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`                                      | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later)        |
+| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                 | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)               |
+| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                        | Done — unit-tested; live test waits for your API keys                                             |
+| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                              | Done — 13 unit tests; not used by a page or the job flow yet                                      |
+| Brand kit editor (`/app/brand-kit`): 2 logos, colours + logo palette, caption font, CTA, end card, links, tone, live phone preview, multiple kits | Done — 14 SQL checks + 35 unit tests; you still need to check it in the browser (see How to test) |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                                                                      | Not started                                                                                       |
+| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                 | Done — tested; real uploads wait for your R2 bucket                                               |
+| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                         | Done — tested live; real AI jobs wait for API keys + R2                                           |
+| Render worker (`/worker`, FFmpeg)                                                                                                                 | Not started (folder only)                                                                         |
+| Billing layer (provider-agnostic)                                                                                                                 | Not started                                                                                       |
+| Deployment (Vercel + Railway)                                                                                                                     | Not started                                                                                       |
 
 ---
 
@@ -89,6 +90,7 @@ I am rich/
 │   ├── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
 │   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist
 │   ├── templates.ts         # Indian festival + sale-season ad templates (months they're suggested)
+│   ├── brand-kit.ts         # Brand-kit choices: caption fonts, CTA presets, end-card styles, tones, defaults
 │   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
 │   ├── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
 │   ├── use-cases.ts         # Content of the 7 SEO landing pages /use-cases/<slug>
@@ -102,7 +104,7 @@ I am rich/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
-│   └── tests/               # credits / catalog / jobs .test.sql (npm run db:test, always rolled back)
+│   └── tests/               # credits / catalog / jobs / brand_kits .test.sql (npm run db:test, always rolled back)
 ├── vercel.json              # Vercel settings: the 5-minute job sync cron (needs the Pro plan)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
@@ -141,6 +143,8 @@ I am rich/
     │   ├── seo/             # JsonLd (structured data <script>)
     │   ├── legal/           # LegalPage: shared reading layout for all legal pages
     │   ├── auth/            # AuthForm (Google + email code), OnboardingWizard, page parts, GoogleIcon
+    │   ├── brand-kit/       # BrandKitEditor (form), BrandKitPreview (2 phones), BrandKitActions / NewBrandKitButton,
+    │   │                    #   caption-fonts.ts (the curated fonts via next/font)
     │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
     │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard;
     │                        #   home/ (Greeting, OnboardingChecklist, PasteLinkBox, CreditUsageChart, home sections);
@@ -150,7 +154,9 @@ I am rich/
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── use-job-status.ts # useJobStatus(jobId): live job status in the browser (Realtime)
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
-    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts
+    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts, brand-kit.ts (+ tests)
+    │   ├── palette.ts       # Logo colour extraction + contrast helpers (+ tests)
+    │   ├── brand-kit.ts     # endCardLook(), caption highlight, displayWebsite() for preview + renderer (+ tests)
     │   ├── redirects.ts     # Safe ?next= handling, protected paths, /app?url=&plan= links
     │   ├── product-url.ts   # Checks / tidies a pasted product link
     │   ├── credit-estimate.ts # Credit price of an ad order (pure maths; prices come from the models table) + tests
@@ -452,7 +458,7 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 - **Top bar:** workspace switcher (brand initials + name; lists every workspace you belong to and switches with one click), **live credit balance** (updates by itself within a second when credits are added, reserved or refunded — Supabase Realtime on the credit ledger), **Buy credits** (→ Billing), notifications bell (empty for now: "You're all caught up"), and your avatar menu (Settings, Billing & credits, Help & support, Sign out).
 - **`/app` home:** greeting by the visitor's own clock ("Good morning, Priya"), **Get set up** checklist (brand kit → first product → first ad; ticks itself from real data and hides when all 3 are done), **paste a product link** box (opens Create ad with the link; pre-filled from sign-up's `?url=`), **Recent ads**, a **credits used, last 14 days** mini bar chart (hover a bar for the day's number; screen readers get a table), and **festival templates coming up** this month and next (Christmas, New Year, Pongal, wedding season…).
 - **Section pages:** each shows real data when there is some (ads, products, brand kits, presenters, credit history, plan) and a friendly **empty state** otherwise, with a **loading skeleton** in the same shape while data loads. Templates lists all 15 festival / sale templates. Billing shows the balance, current plan (free trial), the 3 plans (buttons say "Coming soon" — no payment provider yet) and every credit in and out. Settings shows profile and workspace details and Sign out.
-- **Not built yet (later prompts):** the ad studio itself (Create ad shows the link / template and a "next update" note), product import, brand-kit editor, presenter library content, image studio, real notifications, editing settings, payments.
+- **Not built yet (later prompts):** the ad studio itself (Create ad shows the link / template and a "next update" note), product import, presenter library content, image studio, real notifications, editing settings, payments.
 - **Where to change things:** section names / order / phone tabs / checklist → `config/app.ts`; festival templates and their months → `config/templates.ts`; icons → `src/components/dashboard/nav-icons.tsx`; app data queries → `src/server/dashboard.ts`.
 
 ### Credit system (how credits move)
@@ -496,9 +502,25 @@ Every file lives in one R2 bucket (setup: section 4 → "File storage setup"). C
 - **How a browser upload works (3 steps):**
   1. The `<Uploader>` asks `POST /api/uploads` (`{ workspaceId, kind, contentType, size }`). The route checks you're signed in (401), a member of that workspace (403) and that the type and size are allowed (400), then returns a signed link.
   2. The browser sends the file **straight to R2** (it never passes through our server), with a progress bar. The link only accepts exactly that type and size.
-  3. `onUploaded` runs — usually a server action that checks the key belongs to the workspace, reads the stored file's real size and type (deleting it if it breaks the rules), then saves the key. Example: `saveBrandLogo` in `src/app/(dashboard)/app/brand-kit/actions.ts`.
+  3. `onUploaded` runs — usually a server action that checks the key belongs to the workspace, reads the stored file's real size and type (deleting it if it breaks the rules), then saves the key. Example: `saveKitLogo` in `src/app/(dashboard)/app/brand-kit/actions.ts`.
 - **`<Uploader>`** (`src/components/dashboard/uploader.tsx`): drag-and-drop or tap to choose (keyboard works too), checks the file first, shows a preview, progress, "Saving…", and clear errors with Retry / Remove. Props: `workspaceId`, `kind`, `multiple`, `onUploaded`, `currentUrl`, `title`.
-- **Brand kit → Logo:** the first real use. Uploading saves the logo on the workspace's default brand kit (creating it if needed) and deletes the previous logo file.
+- **Brand kit → Logos:** the first real use. Each kit has two logos (for light and for dark backgrounds); an upload saves straight onto the kit and deletes the previous file of that slot. See "Brand kit" below.
+
+### Brand kit (`/app/brand-kit`)
+
+One brand kit = how a brand looks and sounds in its ads. Agencies keep one kit per client brand (up to `MAX_BRAND_KITS` = 25 per workspace); one kit is the **default** (star), which new ads use unless another is picked.
+
+- **Kit switcher:** chips at the top (main colour dot, name, star for the default) link to `/app/brand-kit?kit=<id>` (`brandKitHref()` in `config/app.ts`). **New brand kit** makes a kit with the default settings and opens it (the first kit is named after the workspace and becomes the default). **Make default** and **Delete** (with a confirm dialog; deleting the default hands it to the oldest other kit) sit above the editor.
+- **Logos:** two uploaders, "for light backgrounds" (`logo_key`) and "for dark backgrounds" (`logo_dark_key`). They save as soon as the upload finishes; **Remove this logo** clears one.
+- **Brand colours:** main, second and accent, each with a colour picker and a `#RRGGBB` box. **Palette from the logo:** after an upload, the browser reads the logo (`paletteFromImage()` in `src/lib/palette.ts`: shrinks it to 96 px on a canvas, skips transparent and white pixels, groups similar colours, colourful ones before greys). If the colours were still the defaults they are filled in automatically (toast with **Undo**); otherwise the swatches appear under "Colours from your logo": tap one to use it as main / second / accent, or **Use these colours**. This needs the R2 CORS policy (GET) from the storage setup.
+- **Caption font:** 8 curated Google Fonts in `config/brand-kit.ts` (`captionFonts`), each shown in its own font; "Hindi too" marks the ones with Devanagari letters (Poppins, Baloo 2, Mukta, Hind, Rozha One). The preview loads them with `next/font` (`src/components/brand-kit/caption-fonts.ts`, only on this page).
+- **Call to action:** Shop now, Order on WhatsApp, Buy now, Order now, Get yours today, or **Custom…** (max 30 characters).
+- **End-card style:** Minimal dark, Clean light, Bold colour, Gradient. The colours and which logo to use come from `endCardLook()` in `src/lib/brand-kit.ts` (text and button always readable; the logo for dark backgrounds on dark cards). The render worker should use the same function later.
+- **Website and Instagram:** optional; `glowlabs.in` is saved as `https://glowlabs.in`, `@glow.labs` or an instagram.com link as `glow.labs`.
+- **Tone of voice:** Fun, Premium, Desi, Professional (for scripts and captions later; it also changes the preview caption).
+- **Live preview:** two phone mockups that change as you type: a **caption** over a sample frame (chosen font, the highlighted word in the accent colour) and the **end card** (style, logo, CTA button, website, @handle). On phones the preview sits on top; on computers it is a sticky column on the right.
+- **Saving:** everything except logos saves with **Save changes** (sticky bar, says when there are unsaved changes; the browser warns before leaving with unsaved changes). The form and the server check the same rules (`src/lib/validation/brand-kit.ts`); the database checks them again (colours, CTA length, tones, end-card styles, handle, website).
+- **Code:** page `src/app/(dashboard)/app/brand-kit/page.tsx`, actions in `actions.ts` next to it (`createBrandKit`, `saveBrandKit`, `saveKitLogo`, `removeKitLogo`, `setDefaultBrandKit`, `deleteBrandKit`; each checks the kit is in the current workspace), data from `listBrandKits()` (`src/server/dashboard.ts`), database migration `20261218051455_brand_kit_editor.sql` (new columns + `set_default_brand_kit()`).
 
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
@@ -885,11 +907,22 @@ npm run format:check
 3. Webhook routes: `curl -i -X POST "http://localhost:3000/api/webhooks/fal?job=x&token=x"` → 401 "Invalid job token."
 4. Real AI jobs (with fal keys, R2 and a tunnel — see "Webhooks on your computer") are tested end-to-end with the Generate API in the next prompts: the job's status in the browser goes `queued → running → succeeded` by itself, credits drop when it succeeds, and come back if it fails.
 
+**Brand kit editor**
+
+1. `npm test` → brand-kit tests pass (actions, palette, end-card colours, form rules). `npm run db:test` → `all_brand_kit_tests_passed: 14`.
+2. `npm run dev`, sign in, open **Brand kit** in the sidebar (on a phone: **More → Brand kit**). With no kits yet: "Set up your brand kit" → **Create your brand kit**. The editor opens with your workspace name, a star chip and two phones on top (phone) or on the right (computer).
+3. Change the colours, font, tone, CTA and end-card style: both phones change at once. Pick **Custom…** and type a button text. Type `glowlabs.in` and `@glowlabs`: they appear on the end card.
+4. Type `yellow` in a colour box or `glow labs!` as Instagram and press **Save changes** → red messages under those fields, nothing saved. Fix them → **Save changes** → "Brand kit saved." Reload the page: everything is still there.
+5. Change something and try to close the tab → the browser asks if you want to leave.
+6. With R2 set up: upload a colourful PNG as **Logo for light backgrounds** → it shows on the light / bold end cards, and (on a new kit) the three colours change to the logo's colours with an **Undo** button in the toast. Upload a white logo as **Logo for dark backgrounds** → it shows on the Minimal dark end card. **Remove this logo** takes it off.
+7. **New brand kit** → a second chip "Brand kit 2" opens. **Make default** on it → the star moves. **Delete** → confirm → you are back on the first kit, which is the default again.
+8. Phone check (F12 → phone icon): sections stack, choice cards are 2 per row, the Save bar stays above the tab bar.
+
 **File uploads (Brand kit → Logo)**
 
 1. `npm test` → the upload tests pass (rules, R2 helper with fake storage, the API route: 401 / 403 / 400, and the logo action: wrong workspace, missing file, too-big file deleted).
 2. Without R2 set up: open `/app/brand-kit`. Drag an SVG onto "Upload logo" → "Logo must be a JPG, PNG or WebP image." Choose a PNG over 2 MB → "must be 2 MB or smaller". Choose a small PNG → preview, then "File storage isn't available right now" (expected until R2 is set up).
-3. After the R2 setup steps (section 4): choose a small PNG logo → preview + progress bar → "Saving…" → "Uploaded". The page now shows "Current logo" and a brand-kit card with the logo. In Cloudflare → R2 → your bucket → **Objects**, the file is under `workspaces/<id>/logos/`.
+3. After the R2 setup steps (section 4): choose a small PNG logo → preview + progress bar → "Saving…" → "Uploaded". The uploader now shows "Current logo" and the logo appears on the end card of the preview. In Cloudflare → R2 → your bucket → **Objects**, the file is under `workspaces/<id>/logos/`.
 4. Upload another logo → it replaces the first; the old file disappears from the bucket.
 5. On a phone (or a narrow window) the upload box fits the screen; "tap to choose" opens the photo picker.
 6. If step 3 fails with "Upload was refused" or "Couldn't upload the file", check the CORS policy (step 4 of the R2 setup) includes the exact address in your browser bar.
@@ -958,7 +991,9 @@ There is no page for these yet, so they are tested in the terminal:
 - **R2 needs CORS for browser uploads.** Without the CORS policy (section 4) the upload stops with "Couldn't upload the file". Every site address (localhost, preview, live) must be listed.
 - **Signed upload links only work on the R2 address** (`….r2.cloudflarestorage.com`), never on a custom domain — that's how `getSignedUploadUrl` builds them. Custom domains are for reading files.
 - **Keep `requestChecksumCalculation: "WHEN_REQUIRED"`** in `src/lib/r2.ts`. New AWS SDK versions otherwise add checksum fields to signed links, and browser uploads fail (checked: the unit test watches for it).
-- **Never trust a key from the browser:** before saving one, check it with `isUploadKeyOf()` and `getObjectInfo()` (see `saveBrandLogo`). Files uploaded but never saved (user closed the tab in between) stay in the bucket: a cleanup job comes later.
+- **Never trust a key from the browser:** before saving one, check it with `isUploadKeyOf()` and `getObjectInfo()` (see `saveKitLogo`). Files uploaded but never saved (user closed the tab in between) stay in the bucket: a cleanup job comes later.
+- **Logo palette needs CORS:** the editor reads logo colours in the browser from the R2 file, which only works when the bucket's CORS policy allows `GET` from your site address (it does if you pasted the policy from "File storage setup"). Otherwise it says "Couldn't read colours from the logo" and the colour pickers still work.
+- **Brand-kit choices live in two places:** tones and end-card styles are in `config/brand-kit.ts` **and** in a database check. Adding one = edit the config + a new migration. A new caption font = config + `src/components/brand-kit/caption-fonts.ts` (+ the font file in the render worker later).
 - **Prodia has no webhooks** (checked 2026-12-17): its jobs must be polled (`getStatus`) by a background check, and their results disappear after 1 hour. fal does call webhooks, but only on a public `https://` address — `localhost` calls are dropped, so testing fal webhooks locally needs a tunnel (e.g. a deployed preview).
 - **fal status/result need the model id**, not just the request id (fal's URL is built from it). The fal client handles the "owner/app only" status URL rule for us.
 - **Files in `src/lib/providers/` import each other with `.ts` endings and no `@/`** so `scripts/test-providers.ts` can run them with plain Node.js; Next.js accepts this too (checked with a build). Scripts that load `server-only` files run with `node --conditions=react-server` (see the `providers:test` npm script).
@@ -1009,6 +1044,20 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 22 — 2026-12-18 — Brand kit editor (/app/brand-kit)
+
+- **Request:** build `/app/brand-kit`: upload logo (light & dark versions), brand colours (pickers + palette extracted from the logo automatically), caption font from a curated list, default CTA ("Shop now", "Order on WhatsApp", custom), default end-card style, website / Instagram handle, tone of voice (fun, premium, desi, professional); live preview in a phone mockup with a caption and end card; saves to `brand_kits`; multiple kits for agencies.
+- **Checked:** the 8 fonts and their weights / subsets in the installed `next/font/google` (all free Google Fonts, OFL).
+- **Done:**
+  - Migration `20261218051455_brand_kit_editor.sql` (pushed, types regenerated): new columns `logo_dark_key`, `accent_color`, `cta_text`, `end_card_style`, `instagram_handle`; checks on tone, font id and website; `set_default_brand_kit()` (runs as the user, so RLS still applies). SQL tests `supabase/tests/brand_kits.test.sql` (14), added to `npm run db:test`.
+  - `config/brand-kit.ts` (fonts, CTA presets, end-card styles, tones with preview captions, defaults, max 25 kits); `brandKitHref()` in `config/app.ts`.
+  - `src/lib/palette.ts` (logo palette + contrast), `src/lib/brand-kit.ts` (`endCardLook`, caption highlight, `displayWebsite`), `src/lib/validation/brand-kit.ts` (shared form rules; cleans up website / Instagram).
+  - Server actions: `createBrandKit`, `saveBrandKit`, `saveKitLogo` (replaces `saveBrandLogo`), `removeKitLogo`, `setDefaultBrandKit`, `deleteBrandKit`.
+  - UI: kit switcher, `BrandKitEditor`, `BrandKitPreview` (2 phones, container-sized), `BrandKitActions`, `BrandKitSkeleton`; `listBrandKits()` returns the new columns.
+- **Files:** new `supabase/migrations/20261218051455_brand_kit_editor.sql`, `supabase/tests/brand_kits.test.sql`, `config/brand-kit.ts`, `src/lib/palette.ts` (+ test), `src/lib/brand-kit.ts` (+ test), `src/lib/validation/brand-kit.ts` (+ test), `src/components/brand-kit/` (`brand-kit-editor.tsx`, `brand-kit-preview.tsx`, `brand-kit-actions.tsx`, `caption-fonts.ts`); changed `src/app/(dashboard)/app/brand-kit/page.tsx`, `actions.ts` (+ test rewritten), `src/server/dashboard.ts`, `src/components/dashboard/skeletons.tsx`, `config/app.ts`, `src/lib/supabase/types.ts` (regenerated), `package.json` (`db:test`), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Env variables:** none.
+- **Verified:** format, lint, typecheck, 149 unit tests (35 for the brand kit), `npm run db:test` (45 + 10 + 25 + 14), build. Not checked in a browser yet: it needs a signed-in account (steps in "How to test").
 
 ### Prompt 21 — 2026-12-18 — Text helpers: prompt enhancer and text moderation (OpenRouter)
 

@@ -322,12 +322,17 @@ export type Database = {
       }
       brand_kits: {
         Row: {
+          accent_color: string | null
           created_at: string
+          cta_text: string | null
           default_language: Database["public"]["Enums"]["ad_language"]
+          end_card_style: string | null
           end_card_text: string | null
           font: string | null
           id: string
+          instagram_handle: string | null
           is_default: boolean
+          logo_dark_key: string | null
           logo_key: string | null
           name: string
           primary_color: string | null
@@ -339,12 +344,17 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accent_color?: string | null
           created_at?: string
+          cta_text?: string | null
           default_language?: Database["public"]["Enums"]["ad_language"]
+          end_card_style?: string | null
           end_card_text?: string | null
           font?: string | null
           id?: string
+          instagram_handle?: string | null
           is_default?: boolean
+          logo_dark_key?: string | null
           logo_key?: string | null
           name?: string
           primary_color?: string | null
@@ -355,12 +365,17 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          accent_color?: string | null
           created_at?: string
+          cta_text?: string | null
           default_language?: Database["public"]["Enums"]["ad_language"]
+          end_card_style?: string | null
           end_card_text?: string | null
           font?: string | null
           id?: string
+          instagram_handle?: string | null
           is_default?: boolean
+          logo_dark_key?: string | null
           logo_key?: string | null
           name?: string
           primary_color?: string | null
@@ -1455,6 +1470,7 @@ export type Database = {
           watermark: boolean
         }[]
       }
+      set_default_brand_kit: { Args: { p_kit_id: string }; Returns: undefined }
       start_job: {
         Args: { p_job_id: string; p_provider_request_id: string }
         Returns: {

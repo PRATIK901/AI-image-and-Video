@@ -147,11 +147,16 @@ export async function listBrandKits(workspaceId: string) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("brand_kits")
-    .select("id, name, logo_key, primary_color, secondary_color, tone_of_voice, is_default")
+    // one string literal: Supabase reads the column names from it to type the result
+    .select(
+      "id, name, is_default, logo_key, logo_dark_key, primary_color, secondary_color, accent_color, font, tone_of_voice, cta_text, end_card_style, website_url, instagram_handle",
+    )
     .eq("workspace_id", workspaceId)
     .order("created_at");
   return data ?? [];
 }
+
+export type BrandKitRow = Awaited<ReturnType<typeof listBrandKits>>[number];
 
 /** The shared presenter library (enabled presenters only, by RLS). */
 export async function listPresenters() {

@@ -3,17 +3,19 @@
 SQL files that build the database, applied in order (oldest first) with `npm run db:push`
 (step-by-step guide: DOCUMENTATION.md, section 4 "Database setup").
 
-| File                                     | What it creates                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `20261217120000_accounts.sql`            | profiles, workspaces, workspace_members, RLS helper functions, sign-up trigger              |
-| `20261217120100_brand_and_catalog.sql`   | brand_kits, products, product_images, presenters, voices                                    |
-| `20261217120200_models_ads_jobs.sql`     | models, ad_projects, ad_variants, jobs, render_tasks                                        |
-| `20261217120300_credits_and_billing.sql` | plans, subscriptions, payments, credit_ledger, workspace_credit_balance view                |
-| `20261217120400_compliance.sql`          | declarations, reports, audit_log                                                            |
-| `20261217130000_onboarding.sql`          | profile role + onboarded flag, workspace category, `complete_onboarding()`                  |
-| `20261217140000_realtime_credits.sql`    | sends new credit_ledger rows to the browser (live credit balance)                           |
-| `20261217150000_credit_functions.sql`    | credit functions (balance, reserve, commit, refund, grant, trial), first models             |
-| `20261217160000_ad_tier_presets.sql`     | ad_tier_presets: presenter / voice / B-roll model per tier (rows: `npm run db:seed-models`) |
+| File                                     | What it creates                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `20261217120000_accounts.sql`            | profiles, workspaces, workspace_members, RLS helper functions, sign-up trigger                               |
+| `20261217120100_brand_and_catalog.sql`   | brand_kits, products, product_images, presenters, voices                                                     |
+| `20261217120200_models_ads_jobs.sql`     | models, ad_projects, ad_variants, jobs, render_tasks                                                         |
+| `20261217120300_credits_and_billing.sql` | plans, subscriptions, payments, credit_ledger, workspace_credit_balance view                                 |
+| `20261217120400_compliance.sql`          | declarations, reports, audit_log                                                                             |
+| `20261217130000_onboarding.sql`          | profile role + onboarded flag, workspace category, `complete_onboarding()`                                   |
+| `20261217140000_realtime_credits.sql`    | sends new credit_ledger rows to the browser (live credit balance)                                            |
+| `20261217150000_credit_functions.sql`    | credit functions (balance, reserve, commit, refund, grant, trial), first models                              |
+| `20261217160000_ad_tier_presets.sql`     | ad_tier_presets: presenter / voice / B-roll model per tier (rows: `npm run db:seed-models`)                  |
+| `20261217170000_job_system.sql`          | `start_job()`, `finish_job()` (status + credits exactly once), jobs in Realtime                              |
+| `20261218051455_brand_kit_editor.sql`    | brand_kits: dark logo, accent colour, CTA, end-card style, Instagram, tone checks; `set_default_brand_kit()` |
 
 Rules:
 

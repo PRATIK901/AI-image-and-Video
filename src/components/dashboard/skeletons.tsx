@@ -29,3 +29,26 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 export function PanelSkeleton({ className = "h-48" }: { className?: string }) {
   return <Skeleton aria-busy="true" aria-label="Loading" className={`rounded-2xl ${className}`} />;
 }
+
+/** Brand kit page: kit tabs, form sections and the two-phone preview. */
+export function BrandKitSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="space-y-6">
+      <div className="flex gap-2">
+        <Skeleton className="h-9 w-28 rounded-full" />
+        <Skeleton className="h-9 w-28 rounded-full" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
+        <div className="grid grid-cols-2 gap-3 lg:order-last">
+          <Skeleton className="aspect-[9/16] rounded-[1.6rem]" />
+          <Skeleton className="aspect-[9/16] rounded-[1.6rem]" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-56 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}

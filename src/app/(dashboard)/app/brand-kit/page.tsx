@@ -1,20 +1,29 @@
-import { PaletteIcon } from "lucide-react";
+import { PaletteIcon, StarIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { appTitle } from "@config/app";
+import { appTitle, brandKitHref } from "@config/app";
+import {
+  brandKitDefaults,
+  captionFontIds,
+  endCardStyleIds,
+  MAX_BRAND_KITS,
+  toneIds,
+} from "@config/brand-kit";
+import { BrandKitActions, NewBrandKitButton } from "@/components/brand-kit/brand-kit-actions";
+import { BrandKitEditor } from "@/components/brand-kit/brand-kit-editor";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { CardGridSkeleton } from "@/components/dashboard/skeletons";
-import { Uploader } from "@/components/dashboard/uploader";
-import { Badge } from "@/components/ui/badge";
+import { BrandKitSkeleton } from "@/components/dashboard/skeletons";
 import { getPublicUrl } from "@/lib/r2";
-import { getAppContext, listBrandKits } from "@/server/dashboard";
-import { saveBrandLogo } from "./actions";
+import { cn } from "@/lib/utils";
+import type { BrandKitInput } from "@/lib/validation/brand-kit";
+import { getAppContext, listBrandKits, type BrandKitRow } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("brandKit") };
 
 /** Public address of a stored logo; null while R2 isn't set up (the page still works). */
-function logoUrl(key: string | null | undefined) {
+function logoUrl(key: string | null) {
   if (!key) return null;
   try {
     return getPublicUrl(key);
@@ -23,87 +32,125 @@ function logoUrl(key: string | null | undefined) {
   }
 }
 
-async function BrandKits() {
+/** `value` if it is one of `allowed`, otherwise `fallback`. */
+function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+/** A saved kit as form values; anything not set yet gets the default. */
+function toFormValues(kit: BrandKitRow): BrandKitInput {
+  const defaults = brandKitDefaults;
+  return {
+    name: kit.name,
+    primaryColor: kit.primary_color ?? defaults.primaryColor,
+    secondaryColor: kit.secondary_color ?? defaults.secondaryColor,
+    accentColor: kit.accent_color ?? defaults.accentColor,
+    font: oneOf(kit.font, captionFontIds, defaults.font),
+    tone: oneOf(kit.tone_of_voice, toneIds, defaults.tone),
+    ctaText: kit.cta_text ?? defaults.ctaText,
+    endCardStyle: oneOf(kit.end_card_style, endCardStyleIds, defaults.endCardStyle),
+    website: kit.website_url ?? "",
+    instagram: kit.instagram_handle ?? "",
+  };
+}
+
+async function BrandKitContent({
+  searchParams,
+}: {
+  searchParams: PageProps<"/app/brand-kit">["searchParams"];
+}) {
+  const { kit: wanted } = await searchParams;
   const { workspace } = await getAppContext();
   const kits = await listBrandKits(workspace.id);
-  const defaultKit = kits.find((kit) => kit.is_default) ?? kits[0];
-  return (
-    <div className="space-y-10">
-      <section aria-labelledby="logo-heading" className="max-w-xl space-y-3">
-        <div>
-          <h2 id="logo-heading" className="font-heading text-lg font-semibold">
-            Logo
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Shown on the end card of your ads. A PNG with a transparent background looks best.
-          </p>
-        </div>
-        <Uploader
-          workspaceId={workspace.id}
-          kind="logo"
-          onUploaded={saveBrandLogo}
-          currentUrl={logoUrl(defaultKit?.logo_key)}
-        />
-      </section>
 
-      {kits.length === 0 ? (
-        <EmptyState
-          icon={PaletteIcon}
-          title="Set up your brand kit"
-          description="Add your brand colours, font and tone of voice once — every ad and end card will use them. The full brand-kit editor is coming in the next update."
-        />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {kits.map((kit) => {
-            const logo = logoUrl(kit.logo_key);
+  if (kits.length === 0) {
+    return (
+      <EmptyState
+        icon={PaletteIcon}
+        title="Set up your brand kit"
+        description="Add your logo, colours, caption font and tone once. Every ad and end card will use them."
+      >
+        <NewBrandKitButton variant="default" label="Create your brand kit" />
+      </EmptyState>
+    );
+  }
+
+  const kit =
+    kits.find((candidate) => candidate.id === wanted) ??
+    kits.find((candidate) => candidate.is_default) ??
+    kits[0];
+
+  return (
+    <div className="space-y-5">
+      {/* One kit per brand: agencies switch between their clients here. */}
+      <nav aria-label="Brand kits" className="flex items-start gap-2">
+        <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+          {kits.map((item) => {
+            const current = item.id === kit.id;
             return (
-              <article key={kit.id} className="rounded-2xl border border-border bg-surface p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-3">
-                    {logo && (
-                      // eslint-disable-next-line @next/next/no-img-element -- user file from our storage
-                      <img
-                        src={logo}
-                        alt={`${kit.name} logo`}
-                        className="size-10 shrink-0 rounded-lg bg-white/5 object-contain"
-                      />
-                    )}
-                    <h2 className="truncate font-medium">{kit.name}</h2>
-                  </div>
-                  {kit.is_default && <Badge variant="secondary">Default</Badge>}
-                </div>
-                {/* Brand colours are user data, so they are shown with inline styles. */}
-                <div className="mt-4 flex gap-2">
-                  {[kit.primary_color, kit.secondary_color].filter(Boolean).map((color) => (
-                    <span
-                      key={color}
-                      title={color ?? ""}
-                      className="size-8 rounded-lg ring-1 ring-border-strong"
-                      style={{ backgroundColor: color ?? undefined }}
-                    />
-                  ))}
-                </div>
-                {kit.tone_of_voice && (
-                  <p className="mt-3 text-sm text-muted-foreground">{kit.tone_of_voice}</p>
-                )}
-              </article>
+              <li key={item.id} className="shrink-0">
+                <Link
+                  href={brandKitHref(item.id)}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "flex h-9 max-w-52 items-center gap-2 rounded-full border px-3 text-sm transition-colors motion-reduce:transition-none",
+                    current
+                      ? "border-brand-violet bg-brand-violet/15 text-foreground"
+                      : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
+                  )}
+                >
+                  {/* The kit's main colour as a dot (user data, so inline style). */}
+                  <span
+                    aria-hidden
+                    className="size-3 shrink-0 rounded-full ring-1 ring-border-strong"
+                    style={{ backgroundColor: item.primary_color ?? brandKitDefaults.primaryColor }}
+                  />
+                  <span className="truncate">{item.name}</span>
+                  {item.is_default && (
+                    <>
+                      <StarIcon aria-hidden className="size-3.5 shrink-0 text-brand-cyan" />
+                      <span className="sr-only">(default)</span>
+                    </>
+                  )}
+                </Link>
+              </li>
             );
           })}
-        </div>
-      )}
+        </ul>
+        <NewBrandKitButton disabled={kits.length >= MAX_BRAND_KITS} />
+      </nav>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {kit.is_default
+            ? "Default kit: new ads use it unless you pick another."
+            : "New ads can use this kit when you pick it."}{" "}
+          {kits.length} of {MAX_BRAND_KITS} kits.
+        </p>
+        <BrandKitActions kitId={kit.id} kitName={kit.name} isDefault={kit.is_default} />
+      </div>
+
+      <BrandKitEditor
+        key={kit.id}
+        workspaceId={workspace.id}
+        kitId={kit.id}
+        initial={toFormValues(kit)}
+        initialLogos={{ light: logoUrl(kit.logo_key), dark: logoUrl(kit.logo_dark_key) }}
+      />
     </div>
   );
 }
 
-export default function BrandKitPage() {
+// /app/brand-kit?kit=<id> — edit one brand kit (the default one when no id is given).
+export default function BrandKitPage({ searchParams }: PageProps<"/app/brand-kit">) {
   return (
     <PageContainer>
       <PageHeader
         title={appTitle("brandKit")}
-        description="Logo, colours and tone used on every ad."
+        description="Logos, colours, caption font, call to action and tone used on every ad."
       />
-      <Suspense fallback={<CardGridSkeleton count={3} />}>
-        <BrandKits />
+      <Suspense fallback={<BrandKitSkeleton />}>
+        <BrandKitContent searchParams={searchParams} />
       </Suspense>
     </PageContainer>
   );

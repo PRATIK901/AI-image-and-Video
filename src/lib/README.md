@@ -10,6 +10,9 @@ Shared helpers and service clients.
 | `validation/contact.ts`    | both                                              | zod rules for the contact form (`contactSchema`), shared with the future email Server Action                 |
 | `validation/auth.ts`       | both                                              | zod rules for the email and the 6-digit code                                                                 |
 | `validation/onboarding.ts` | both                                              | zod rules for the 3 onboarding steps                                                                         |
+| `validation/brand-kit.ts`  | both                                              | zod rules for the brand-kit editor (cleans up website / Instagram)                                           |
+| `palette.ts`               | both (`paletteFromImage` browser only)            | Main colours of a logo (`extractPalette`), contrast helpers (`readableOn`, `contrastRatio`)                  |
+| `brand-kit.ts`             | both                                              | `endCardLook()`, `captionHighlight()`, `displayWebsite()`: how a kit looks on an ad (preview + renderer)     |
 | `redirects.ts`             | anywhere                                          | `safeNextPath()`, protected paths, `appHomeHref()` (keeps ?url= / ?plan=)                                    |
 | `product-url.ts`           | anywhere                                          | `normalizeProductUrl()`: checks a pasted product link                                                        |
 | `seo.ts`                   | both                                              | `pageMetadata()` for every page + JSON-LD builders (Organization, SoftwareApplication, FAQPage, BlogPosting) |

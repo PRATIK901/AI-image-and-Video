@@ -40,6 +40,10 @@ export const appNav: AppNavItem[] = [
 
 export const appHref = (id: AppNavId) => appNav.find((item) => item.id === id)?.href ?? app;
 
+/** One brand kit in the editor: /app/brand-kit?kit=<id>. */
+export const brandKitHref = (kitId: string) =>
+  `${appHref("brandKit")}?kit=${encodeURIComponent(kitId)}`;
+
 /** Steps on the /app home checklist (each is "done" from real data, see src/server/dashboard.ts). */
 export const onboardingChecklist = [
   {
