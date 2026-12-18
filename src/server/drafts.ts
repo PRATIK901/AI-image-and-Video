@@ -66,6 +66,17 @@ export async function getProductName(workspaceId: string, productId: string) {
   return data?.name ?? null;
 }
 
+/** How many photos a product has (B-roll animates them). */
+export async function countProductPhotos(workspaceId: string, productId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { count } = await supabase
+    .from("product_images")
+    .select("id", { count: "exact", head: true })
+    .eq("product_id", productId)
+    .eq("workspace_id", workspaceId);
+  return count ?? 0;
+}
+
 /** An enabled presenter (Row Level Security hides the others) with its languages, or null. */
 export async function getAdPresenter(presenterId: string) {
   const supabase = await createSupabaseServerClient();

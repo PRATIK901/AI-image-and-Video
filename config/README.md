@@ -26,6 +26,7 @@ Plain settings files that are not secrets.
 - `scripts.ts` — script languages (English, Hindi, Hinglish: writing rules and speaking speed in words per second), ad lengths (15 / 20 / 30 s) and script limits (hooks per script, hook seconds, character limits).
 - `products.ts` — product limits (name, benefits, pain points, photos per product, photos copied per import, imports per hour), currencies in the product form, the shops named in the "Add product" dialog. The database checks the same limits.
 
+- `generation.ts` — making an ad: the 4 timeline stages, typical seconds per stage (estimates for "N min left"; tune after real runs), the B-roll `negative_prompt` and fallback prompts, `MAX_BROLL_CLIPS`.
 - `ad-style.ts` — the create-ad wizard: its 7 steps, the 5 caption styles, music moods, video formats (9:16 first), hook variations (1–5) and which sample ad shows each tier.
 
 Model IDs, costs and credit prices live in the database `models` table, not here.

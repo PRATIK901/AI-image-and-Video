@@ -11,7 +11,7 @@ const statusLabels: Record<string, string> = {
   generating: "Generating",
   rendering: "Rendering",
   ready: "Ready",
-  failed: "Failed",
+  failed: "Needs retry",
 };
 
 /**

@@ -14,6 +14,8 @@ import { checkModeration } from "@/server/moderation";
 // The job system: one AI request at a provider (an avatar clip, a voice-over, B-roll, …).
 //
 //   createJob()        moderation → job row → reserve credits → submit with a webhook URL
+//                      (= prepareJob() + submitJob(); the ad orchestrator calls them apart, so
+//                      a presenter clip can hold its credits while it waits for its voice-over)
 //   handleFalWebhook() fal says a job ended → copy outputs to R2 → finish (commit or refund)
 //   syncJob()          ask the provider directly (Prodia has no webhooks; stuck fal jobs)
 //   syncStuckJobs()    the 5-minute cron: syncJob() for every job that needs it
@@ -30,7 +32,8 @@ const GIVE_UP_AFTER_MS = 2 * 60 * 60 * 1000; // still running after 2 h → fail
 
 const db = () => createSupabaseAdminClient();
 
-export type JobErrorCode = "BLOCKED" | "MODEL_NOT_FOUND" | "MODEL_NOT_USABLE" | "SUBMIT_FAILED";
+export type JobErrorCode =
+  "BLOCKED" | "MODEL_NOT_FOUND" | "MODEL_NOT_USABLE" | "SUBMIT_FAILED" | "STEP_TAKEN";
 
 /** A job that couldn't be created. Credit problems throw a CreditError instead. */
 export class JobError extends Error {
@@ -73,10 +76,13 @@ export type CreateJobInput = {
   input: Record<string, unknown>;
   /**
    * Credits to hold. Default: the model's `credits` (for a presenter model = the whole ad).
-   * 0 for parts already paid for by another job of the same ad (voice, B-roll).
+   * The ad orchestrator passes each step's share of the ad's price.
    */
   credits?: number;
-  adVariantId?: string;
+  adVariantId?: string | null;
+  /** Ad project + step (e.g. "body:voice"): at most one live job per step. */
+  adProjectId?: string;
+  step?: string;
 };
 
 /**
@@ -85,6 +91,16 @@ export type CreateJobInput = {
  * credits, trial limits). If the provider refuses the job, its credits are refunded at once.
  */
 export async function createJob(request: CreateJobInput): Promise<{ jobId: string }> {
+  const { jobId } = await prepareJob(request);
+  await submitJob(jobId);
+  return { jobId };
+}
+
+/**
+ * Saves a job and holds its credits, but doesn't send it yet (`waiting`): submitJob() sends it.
+ * Throws JobError STEP_TAKEN when the step already has a live job (two calls at once).
+ */
+export async function prepareJob(request: CreateJobInput): Promise<{ jobId: string }> {
   const moderation = await checkModeration(request);
   if (!moderation.allowed) throw new JobError("BLOCKED", moderation.reason);
 
@@ -98,20 +114,25 @@ export async function createJob(request: CreateJobInput): Promise<{ jobId: strin
     // OpenRouter (text) is a direct call, not a job: use generateJson().
     throw new JobError("MODEL_NOT_USABLE", `The model ${model.id} can't run jobs right now.`);
   }
-  const provider = model.provider;
 
   const { data: job, error } = await db()
     .from("jobs")
     .insert({
       workspace_id: request.workspaceId,
       ad_variant_id: request.adVariantId ?? null,
+      ad_project_id: request.adProjectId ?? null,
+      step: request.step ?? null,
+      waiting: true,
       kind: request.kind,
       model_id: model.id,
-      provider,
+      provider: model.provider,
       input: request.input as { [key: string]: Json },
     })
     .select("id")
     .single();
+  if (error?.code === "23505") {
+    throw new JobError("STEP_TAKEN", `The step ${request.step} already has a job.`);
+  }
   if (error) throw new Error(`Couldn't create the job: ${error.message}`);
 
   const credits = request.credits ?? model.credits;
@@ -119,24 +140,49 @@ export async function createJob(request: CreateJobInput): Promise<{ jobId: strin
     try {
       await reserveCredits({ workspaceId: request.workspaceId, amount: credits, jobId: job.id });
     } catch (cause) {
-      await finishJob(job.id, {
-        ok: false,
-        error: cause instanceof Error ? cause.message : "No credits",
-      });
+      await failJob(job.id, cause instanceof Error ? cause.message : "No credits");
       throw cause;
     }
   }
+  return { jobId: job.id };
+}
+
+/**
+ * Sends a prepared job to its provider, with `inputPatch` added to its input (e.g. the audio
+ * URL of a finished voice-over). Exactly once: returns false if it was already sent or ended.
+ * If the provider refuses, the job fails (credits refunded) and a JobError SUBMIT_FAILED is thrown.
+ */
+export async function submitJob(jobId: string, inputPatch: Record<string, unknown> = {}) {
+  const { data: job, error } = await db()
+    .from("jobs")
+    .select("id, provider, input, models(endpoint_id)")
+    .eq("id", jobId)
+    .single();
+  if (error) throw new Error(`Couldn't load job ${jobId}: ${error.message}`);
+  const input = { ...(job.input as Record<string, unknown>), ...inputPatch };
+
+  // Claim it: only one caller turns waiting → sent.
+  const { data: claimed, error: claimError } = await db()
+    .from("jobs")
+    .update({ waiting: false, input: input as { [key: string]: Json } })
+    .eq("id", jobId)
+    .eq("waiting", true)
+    .eq("status", "queued")
+    .select("id");
+  if (claimError) throw new Error(`Couldn't send job ${jobId}: ${claimError.message}`);
+  if (claimed.length === 0) return false;
 
   let requestId: string;
   try {
-    ({ requestId } = await getProvider(provider).submit(
-      model.endpoint_id,
-      request.input,
-      jobWebhookUrl(provider, job.id),
+    if (!job.models) throw new Error("its model is gone");
+    ({ requestId } = await getProvider(job.provider as JobProviderName).submit(
+      job.models.endpoint_id,
+      input,
+      jobWebhookUrl(job.provider as JobProviderName, job.id),
     ));
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);
-    await finishJob(job.id, { ok: false, error: `The AI provider refused the job: ${reason}` });
+    await failJob(job.id, `The AI provider refused the job: ${reason}`);
     throw new JobError(
       "SUBMIT_FAILED",
       "The AI service couldn't start this job. Your credits were refunded.",
@@ -149,7 +195,12 @@ export async function createJob(request: CreateJobInput): Promise<{ jobId: strin
     p_provider_request_id: requestId,
   });
   if (startError) console.error(`Job ${job.id}: couldn't save the request id`, startError);
-  return { jobId: job.id };
+  return true;
+}
+
+/** Ends a job that won't run (e.g. its voice-over failed): status "failed", credits refunded. */
+export function failJob(jobId: string, error: string) {
+  return finishJob(jobId, { ok: false, error });
 }
 
 // ---------- finish ----------
@@ -347,6 +398,8 @@ export async function syncStuckJobs(limit = 50) {
     .from("jobs")
     .select(JOB_COLUMNS)
     .in("status", ["queued", "running"])
+    // waiting jobs aren't sent yet: the ad orchestrator sends (or cancels) them
+    .eq("waiting", false)
     .or(`provider.eq.prodia,created_at.lt.${stuckSince}`)
     .order("created_at")
     .limit(limit);

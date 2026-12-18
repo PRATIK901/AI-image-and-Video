@@ -40,6 +40,21 @@ const falSpeech = z.object({
   duration_ms: z.number().nonnegative(),
 });
 
+/** What MiniMax Speech is sent (also by the ad orchestrator's voice jobs). */
+export function speechInput(text: string, voice: Omit<TtsVoice, "endpoint">, speed = 1) {
+  return {
+    prompt: text.trim(),
+    voice_setting: {
+      voice_id: voice.voiceId,
+      speed: clampSpeed(speed),
+      // reads numbers like "₹599" or "30%" better; not needed for Devanagari
+      english_normalization: voice.languageBoost !== "Hindi",
+    },
+    language_boost: voice.languageBoost,
+    output_format: "url", // the default is hex text
+  };
+}
+
 /** Says `text` in `voice` and saves the MP3 at `storageKey` in R2 (labelled AI-generated). */
 export async function synthesize(
   text: string,
@@ -52,17 +67,7 @@ export async function synthesize(
     throw new RangeError(`A voice-over can be up to ${TTS_MAX_CHARS} characters.`);
   }
 
-  const result = await runFal(voice.endpoint, {
-    prompt,
-    voice_setting: {
-      voice_id: voice.voiceId,
-      speed: clampSpeed(options.speed ?? 1),
-      // reads numbers like "₹599" or "30%" better; not needed for Devanagari
-      english_normalization: voice.languageBoost !== "Hindi",
-    },
-    language_boost: voice.languageBoost,
-    output_format: "url", // the default is hex text
-  });
+  const result = await runFal(voice.endpoint, speechInput(prompt, voice, options.speed));
   const parsed = falSpeech.safeParse(result.output);
   if (!parsed.success) throw new ProviderError("fal", "the voice-over answer had the wrong shape");
 

@@ -1,10 +1,14 @@
+import { after } from "next/server";
 import { parseFalWebhook } from "@/lib/providers/fal";
 import { ProviderError } from "@/lib/providers";
 import { handleFalWebhook, verifyJobWebhookToken } from "@/server/jobs";
+import { advanceAfterJob } from "@/server/orchestrator";
 
 // POST /api/webhooks/fal?job={id}&token={signed} — fal calls this when a job ends.
 // Two checks: our own token (the job id was signed by us) and fal's ED25519 signature.
 // Answers 2xx once handled (also for repeats); 5xx makes fal retry for up to ~1 hour.
+// After answering, the job's ad (if any) moves forward: e.g. a finished voice-over sends its
+// presenter clip. Best-effort: the cron (/api/cron/sync-jobs) catches anything missed.
 
 const json = (body: object, status = 200) => Response.json(body, { status });
 
@@ -29,7 +33,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    return json(await handleFalWebhook(jobId, event));
+    const result = await handleFalWebhook(jobId, event);
+    if (result.result === "finished") {
+      after(() =>
+        advanceAfterJob(jobId).catch((cause) =>
+          console.error(`Job ${jobId}: couldn't move its ad forward`, cause),
+        ),
+      );
+    }
+    return json(result);
   } catch (cause) {
     console.error(`fal webhook for job ${jobId} failed`, cause);
     return json({ error: "Couldn't process the result. Please retry." }, 500);

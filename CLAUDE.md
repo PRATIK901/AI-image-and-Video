@@ -179,6 +179,13 @@ All via **fal.ai** unless noted.
 - Change drafts only through `saveDraft` / `deleteDraft` (`src/app/(dashboard)/app/create/draft-actions.ts` → `src/server/drafts.ts`). Start an ad only through `generateAd` → `startAdGeneration()` (`src/server/orchestrator.ts`), which re-checks everything on the server (never trust the browser's draft) and creates `ad_variants` with the admin client.
 - Prices shown in the wizard come from the models table (`getCreditPrices()` / `estimateCredits()` via `priceDraft`); trial workspaces are always Standard + watermarked. Link to an ad with `adHref(id)`, to a draft with `createAdHref({ draft })`.
 
+**Ad generation rules (built in Prompt 28):**
+
+- An ad's AI work goes only through `src/server/orchestrator.ts` (`startAdGeneration`, `advanceAd`, `retryVariant`). Steps and their names live in `src/lib/ad-plan.ts` (`stepNames`; the body is made once per project, each hook per ad); a job of a step carries `ad_project_id` + `step`, and the database allows one live job per step.
+- Credits of an ad are held per step up front (`creditsPerStep`, adds up to the ad's price); a failed step refunds only itself (`finish_job`). Jobs that must wait use `prepareJob()` then `submitJob()`; never send a waiting job any other way.
+- What each fal model is sent lives in `src/lib/generation-inputs.ts` (checked on fal, with the date); a new presenter or B-roll model needs an entry there and a test. The worker's input is `RenderTaskInput` (`version`): change it together with `/worker`.
+- `advanceAd()` must stay idempotent (it runs from webhooks via `after()` and from the cron). Ad status after render tasks exist is set only by the `render_tasks` trigger. Stage times for the estimate live in `config/generation.ts`.
+
 ---
 
 ## 8. Design

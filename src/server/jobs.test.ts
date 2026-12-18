@@ -32,6 +32,15 @@ vi.mock("@/lib/supabase/admin", () => ({
     from: (table: string) => {
       const filters: Record<string, unknown> = {};
       let inserted: Record<string, unknown> | null = null;
+      let updates: Record<string, unknown> | null = null;
+      // a job as the database would return it, with its model's endpoint
+      const withModel = (job: Job | undefined) =>
+        job && {
+          ...job,
+          models: job.models ?? {
+            endpoint_id: fake.models[job.model_id as string]?.endpoint_id,
+          },
+        };
       const rows = () =>
         table === "models"
           ? Object.values(fake.models)
@@ -43,6 +52,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         or: () => query,
         order: () => query,
         limit: () => query,
+        update: (values: Record<string, unknown>) => ((updates = values), query),
         insert: (values: Record<string, unknown>) => {
           inserted = {
             id: `job-${Object.keys(fake.jobs).length + 1}`,
@@ -52,12 +62,25 @@ vi.mock("@/lib/supabase/admin", () => ({
           fake.jobs[inserted.id as string] = inserted as Job;
           return query;
         },
-        single: async () => ({ data: inserted, error: null }),
+        single: async () => ({
+          data: inserted ?? withModel(fake.jobs[filters.id as string]) ?? null,
+          error: null,
+        }),
         maybeSingle: async () => ({
           data: (table === "models" ? fake.models : fake.jobs)[filters.id as string] ?? null,
           error: null,
         }),
-        then: (resolve: (value: unknown) => void) => resolve({ data: rows(), error: null }),
+        then: (resolve: (value: unknown) => void) => {
+          if (updates) {
+            // update … where every eq() matches
+            const matched = Object.values(fake.jobs).filter((job) =>
+              Object.entries(filters).every(([column, value]) => job[column] === value),
+            );
+            matched.forEach((job) => Object.assign(job, updates));
+            return resolve({ data: matched.map((job) => ({ id: job.id })), error: null });
+          }
+          return resolve({ data: rows(), error: null });
+        },
       };
       return query;
     },
@@ -91,6 +114,8 @@ vi.mock("@/server/moderation", () => ({ checkModeration: async () => fake.modera
 const jobs = await import("@/server/jobs");
 const {
   createJob,
+  prepareJob,
+  submitJob,
   handleFalWebhook,
   jobWebhookToken,
   jobWebhookUrl,
@@ -165,6 +190,46 @@ describe("webhook token", () => {
     expect(jobWebhookUrl("prodia", "job-1")).toMatch(
       /^https:\/\/abc\.trycloudflare\.com\/api\/webhooks\/prodia\?job=job-1&token=/,
     );
+  });
+});
+
+describe("prepareJob / submitJob", () => {
+  const request = {
+    workspaceId: WS,
+    kind: "avatar" as const,
+    modelId: "m-fal",
+    input: { image_url: "face.png" },
+    credits: 120,
+    adProjectId: "project-1",
+    step: "body:avatar",
+  };
+
+  it("holds the credits but waits; sending adds the audio and happens only once", async () => {
+    const { jobId } = await prepareJob(request);
+    expect(fake.jobs[jobId]).toMatchObject({
+      waiting: true,
+      step: "body:avatar",
+      ad_project_id: "project-1",
+    });
+    expect(fake.reserve).toHaveBeenCalledWith({ workspaceId: WS, amount: 120, jobId });
+    expect(fake.providers.fal!.submit).not.toHaveBeenCalled();
+
+    expect(await submitJob(jobId, { audio_url: "voice.mp3" })).toBe(true);
+    expect(fake.providers.fal!.submit.mock.calls[0]![1]).toEqual({
+      image_url: "face.png",
+      audio_url: "voice.mp3",
+    });
+    expect(fake.jobs[jobId]!.waiting).toBe(false);
+    expect(await submitJob(jobId)).toBe(false); // already sent
+    expect(fake.providers.fal!.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("refunds the held credits when the reservation fails half-way", async () => {
+    fake.reserve = vi.fn(async () => {
+      throw new Error("INSUFFICIENT_CREDITS");
+    });
+    await expect(prepareJob(request)).rejects.toThrow("INSUFFICIENT_CREDITS");
+    expect(finishCalls()[0]).toMatchObject({ p_succeeded: false });
   });
 });
 

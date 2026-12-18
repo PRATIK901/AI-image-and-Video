@@ -18,8 +18,9 @@ Never import anything from here into a client component (`"use client"`).
 - `models.ts` — the AI model catalog: `getEnabledModels(type)`, `getTierPresets()`,
   `getTierPreset(tier)` (presenter / voice / B-roll models of a tier). Never returns our costs.
 - `jobs.ts` — the job system: `createJob()` (moderation → reserve credits → submit with a signed
-  webhook URL; refund at once if the provider refuses), `handleFalWebhook`, `syncJob`,
-  `syncStuckJobs` (cron). Jobs end only through the Postgres function `finish_job` (exactly once).
+  webhook URL; refund at once if the provider refuses) = `prepareJob()` (row + credits held,
+  `waiting`) + `submitJob(jobId, inputPatch)` (sent exactly once); `failJob()`, `handleFalWebhook`,
+  `syncJob`, `syncStuckJobs` (cron; skips waiting jobs). Jobs end only through the Postgres function `finish_job` (exactly once).
   Tests: `jobs.test.ts`.
 - `llm.ts` — text helpers on OpenRouter (model: `OPENROUTER_MODEL`): `enhancePrompt(text, kind)`
   (idea → detailed image / B-roll prompt) and `moderateText(text)` → `{ allowed, reasons }`
@@ -34,11 +35,18 @@ Never import anything from here into a client component (`"use client"`).
   `importProduct` in `src/app/(dashboard)/app/products/actions.ts`. Tests: `product-import.test.ts`.
 - `drafts.ts` — create-ad drafts (ad_projects with status "draft"): `insertDraft`, `updateDraft`,
   `deleteDraftRow` (drafts only), and the lookups Generate needs (`getProductName`,
-  `getAdPresenter`, `getAdVoice`). The user's own client, so Row Level Security applies.
-- `orchestrator.ts` — `startAdGeneration(order)`: turns a finished draft into ads (draft → active
-  exactly once; one `ad_variants` row per chosen hook, status "queued", the first is the main ad,
-  watermarked on trial). Prompt 28 adds credit reservation and the AI jobs. `OrchestratorError`.
-- `tts.ts` — text to speech: `synthesize(text, voice, { storageKey, speed })` → MP3 in R2 +
+  `countProductPhotos`, `getAdPresenter`, `getAdVoice`). The user's own client, so Row Level Security applies.
+- `orchestrator.ts` — turns an ad project into finished ads. `startAdGeneration(order)` (draft →
+  active exactly once; one `ad_variants` row per chosen hook; every step's job prepared with its
+  share of the credits, then voice-overs + B-roll sent), `advanceAd(projectId)` (sends presenter
+  clips whose voice is ready, cancels ones whose voice failed, marks ads "Needs retry", creates
+  one render task per format; idempotent), `advanceAfterJob` (fal webhook), `advanceActiveAds`
+  (cron), `retryVariant` (Retry button: only the failed parts again). `OrchestratorError`.
+  Tests: `orchestrator.test.ts`.
+- `broll-prompts.ts` — `writeBrollPrompts(product, script, count)`: one text-model call for the
+  B-roll clip prompts; falls back to the ready-made prompts in `config/generation.ts`.
+- `tts.ts` — text to speech: `speechInput()` (what MiniMax is sent; also used by the ad's voice
+  jobs), `synthesize(text, voice, { storageKey, speed })` → MP3 in R2 +
   duration (+ word timestamps when a model gives them; MiniMax doesn't). Waits for fal, so only
   for server code that may wait. Relative `.ts` imports: `scripts/seed-voices.ts` runs it. Tests:
   `tts.test.ts`.

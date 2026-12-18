@@ -519,6 +519,7 @@ export type Database = {
       }
       jobs: {
         Row: {
+          ad_project_id: string | null
           ad_variant_id: string | null
           cost_usd: number | null
           created_at: string
@@ -534,11 +535,14 @@ export type Database = {
           provider_request_id: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["job_status"]
+          step: string | null
           updated_at: string
+          waiting: boolean
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
+          ad_project_id?: string | null
           ad_variant_id?: string | null
           cost_usd?: number | null
           created_at?: string
@@ -554,10 +558,13 @@ export type Database = {
           provider_request_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          step?: string | null
           updated_at?: string
+          waiting?: boolean
           workspace_id: string
         }
         Update: {
+          ad_project_id?: string | null
           ad_variant_id?: string | null
           cost_usd?: number | null
           created_at?: string
@@ -573,10 +580,19 @@ export type Database = {
           provider_request_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          step?: string | null
           updated_at?: string
+          waiting?: boolean
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "jobs_ad_project_fk"
+            columns: ["ad_project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "ad_projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
           {
             foreignKeyName: "jobs_ad_variant_id_workspace_id_fkey"
             columns: ["ad_variant_id", "workspace_id"]
@@ -1076,6 +1092,7 @@ export type Database = {
       }
       render_tasks: {
         Row: {
+          ad_project_id: string | null
           ad_variant_id: string
           attempts: number
           created_at: string
@@ -1093,6 +1110,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ad_project_id?: string | null
           ad_variant_id: string
           attempts?: number
           created_at?: string
@@ -1109,6 +1127,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          ad_project_id?: string | null
           ad_variant_id?: string
           attempts?: number
           created_at?: string
@@ -1125,6 +1144,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "render_tasks_ad_project_fk"
+            columns: ["ad_project_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "ad_projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
           {
             foreignKeyName: "render_tasks_ad_variant_id_workspace_id_fkey"
             columns: ["ad_variant_id", "workspace_id"]

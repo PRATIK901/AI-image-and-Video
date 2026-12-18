@@ -247,6 +247,27 @@ export async function listProjectVariants(workspaceId: string, projectId: string
   return (data ?? []).sort((a, b) => Number(b.kind === "original") - Number(a.kind === "original"));
 }
 
+/**
+ * The jobs (one per step, retries included) and render tasks of an ad project, for its live
+ * timeline. Only columns users may read (our cost column is hidden from them).
+ */
+export async function listProjectProgress(workspaceId: string, projectId: string) {
+  const supabase = await createSupabaseServerClient();
+  const [{ data: jobs }, { data: renders }] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select("id, step, status, waiting, error, created_at, started_at")
+      .eq("workspace_id", workspaceId)
+      .eq("ad_project_id", projectId),
+    supabase
+      .from("render_tasks")
+      .select("id, ad_variant_id, format, status, created_at, started_at")
+      .eq("workspace_id", workspaceId)
+      .eq("ad_project_id", projectId),
+  ]);
+  return { jobs: jobs ?? [], renders: renders ?? [] };
+}
+
 /** Ids of the presenters this user marked as favourite. */
 export async function listFavoritePresenterIds(userId: string) {
   const supabase = await createSupabaseServerClient();

@@ -12,7 +12,13 @@ import { PageContainer } from "@/components/dashboard/page-header";
 import { CardGridSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
 import { readAdDraft } from "@/lib/ad-draft";
-import { getAdProject, getAppContext, listProjectVariants } from "@/server/dashboard";
+import {
+  getAdProject,
+  getAppContext,
+  listProjectProgress,
+  listProjectVariants,
+} from "@/server/dashboard";
+import { getTierPresets } from "@/server/models";
 
 export const metadata: Metadata = { title: appTitle("ads") };
 
@@ -24,8 +30,18 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
   // Not sent off yet: continue it in the wizard.
   if (project.status === "draft") redirect(createAdHref({ draft: project.id }));
 
-  const variants = await listProjectVariants(workspace.id, project.id);
+  const [variants, progress, presets] = await Promise.all([
+    listProjectVariants(workspace.id, project.id),
+    listProjectProgress(workspace.id, project.id),
+    getTierPresets(),
+  ]);
   const settings = readAdDraft(project.settings);
+  // B-roll clips per ad: the ones actually set up, else what the tier makes
+  const brollSteps = new Set(
+    progress.jobs.flatMap((job) => (job.step?.startsWith("broll:") ? [job.step] : [])),
+  );
+  const preset = presets.find((item) => item.tier === settings.tier);
+  const brollClips = brollSteps.size || (settings.broll ? (preset?.brollClips ?? 0) : 0);
   const details = [
     languageById(settings.language).name,
     `${labelOf(captionStyles, settings.captionStyle)} captions`,
@@ -55,17 +71,21 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
       </div>
       <AdStatus
         projectId={project.id}
-        initial={variants.map((variant) => ({
-          id: variant.id,
-          kind: variant.kind,
-          hook_text: variant.hook_text,
-          language: variant.language,
-          tier: variant.tier,
-          formats: variant.formats,
-          status: variant.status,
-          watermarked: variant.watermarked,
-          error: variant.error,
-        }))}
+        brollClips={brollClips}
+        initial={{
+          variants: variants.map((variant) => ({
+            id: variant.id,
+            kind: variant.kind,
+            hook_text: variant.hook_text,
+            language: variant.language,
+            tier: variant.tier,
+            formats: variant.formats,
+            status: variant.status,
+            watermarked: variant.watermarked,
+            error: variant.error,
+          })),
+          ...progress,
+        }}
       />
     </div>
   );

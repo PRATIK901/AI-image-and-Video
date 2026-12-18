@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   balance: 5000,
   presenterLanguages: ["english", "hindi", "hinglish"],
   voiceLanguage: "hinglish",
+  photos: 2,
   allowed: true,
   draftExists: true,
   started: [] as unknown[],
@@ -35,6 +36,7 @@ vi.mock("@/server/dashboard", () => ({
 }));
 vi.mock("@/server/drafts", () => ({
   getProductName: async (_ws: string, id: string) => (id === PRODUCT ? "Glow Serum" : null),
+  countProductPhotos: async () => state.photos,
   getAdPresenter: async (id: string) =>
     id === PRESENTER ? { id, name: "Aanya", languages: state.presenterLanguages } : null,
   getAdVoice: async (id: string) => (id === VOICE ? { id, language: state.voiceLanguage } : null),
@@ -109,6 +111,7 @@ beforeEach(() => {
     balance: 5000,
     presenterLanguages: ["english", "hindi", "hinglish"],
     voiceLanguage: "hinglish",
+    photos: 2,
     allowed: true,
     draftExists: true,
     started: [],
@@ -166,6 +169,12 @@ describe("generateAd", () => {
         draft: expect.objectContaining({ tier: "premium", step: 7 }),
       }),
     ]);
+  });
+
+  it("asks for a product photo when B-roll is on", async () => {
+    state.photos = 0;
+    expect(await generateAd(PROJECT, draft)).toMatchObject({ step: 5 });
+    await expect(generateAd(PROJECT, { ...draft, broll: false })).rejects.toThrow("REDIRECT");
   });
 
   it("forces Standard and a watermark on trial credits", async () => {

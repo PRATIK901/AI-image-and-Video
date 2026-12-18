@@ -19,6 +19,7 @@ import {
   deleteDraftRow,
   getAdPresenter,
   getAdVoice,
+  countProductPhotos,
   getProductName,
   insertDraft,
   updateDraft,
@@ -127,8 +128,9 @@ export async function generateAd(projectId: string, input: unknown): Promise<Gen
   const script = draft.script!;
   const adLanguage = languageById(draft.language).adLanguage;
 
-  const [product, presenter, voice, kits] = await Promise.all([
+  const [product, photos, presenter, voice, kits] = await Promise.all([
     getProductName(workspace.id, draft.productId!),
+    countProductPhotos(workspace.id, draft.productId!),
     getAdPresenter(draft.presenterId!),
     getAdVoice(draft.voiceId!),
     listBrandKits(workspace.id),
@@ -143,6 +145,13 @@ export async function generateAd(projectId: string, input: unknown): Promise<Gen
   }
   if (!voice || voice.language !== adLanguage) {
     return { error: "Pick a voice that speaks the ad's language.", step: 4 };
+  }
+  if (draft.broll && photos === 0) {
+    return {
+      error:
+        "B-roll brings your product photos to life: add a photo to the product, or turn B-roll off.",
+      step: 5,
+    };
   }
   if (draft.brandKitId && !kits.some((kit) => kit.id === draft.brandKitId)) {
     return { error: "This brand kit doesn't exist any more. Pick another one.", step: 5 };

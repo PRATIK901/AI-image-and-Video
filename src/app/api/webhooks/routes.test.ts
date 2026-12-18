@@ -11,6 +11,16 @@ const state = vi.hoisted(() => ({
     error: null,
   })) as () => Promise<unknown>,
   handled: [] as string[],
+  advanced: [] as string[],
+  later: [] as (() => Promise<unknown>)[],
+}));
+// after() runs its callback once the answer is sent: here we run it by hand
+vi.mock("next/server", () => ({
+  after: (callback: () => Promise<unknown>) => state.later.push(callback),
+}));
+vi.mock("@/server/orchestrator", () => ({
+  advanceAfterJob: async (jobId: string) => state.advanced.push(jobId),
+  advanceActiveAds: async () => ({ advanced: 2 }),
 }));
 vi.mock("@/server/jobs", () => ({
   verifyJobWebhookToken: () => state.tokenOk,
@@ -42,6 +52,8 @@ const post = (route: { POST: (r: Request) => Promise<Response> }, query = "?job=
 beforeEach(() => {
   state.tokenOk = true;
   state.handled = [];
+  state.advanced = [];
+  state.later = [];
   state.parse = async () => ({ requestId: "r", ok: true, files: [], output: {}, error: null });
   vi.stubEnv("CRON_SECRET", "c".repeat(64));
 });
@@ -51,6 +63,10 @@ describe("POST /api/webhooks/fal", () => {
     const response = await post(fal);
     expect(response.status).toBe(200);
     expect(state.handled).toEqual(["job-1"]);
+    // then the job's ad moves forward, after the answer
+    expect(state.advanced).toEqual([]);
+    await Promise.all(state.later.map((callback) => callback()));
+    expect(state.advanced).toEqual(["job-1"]);
   });
 
   it("refuses a missing or wrong token before reading anything", async () => {
@@ -95,6 +111,6 @@ describe("GET /api/cron/sync-jobs", () => {
     expect((await get("Bearer wrong")).status).toBe(401);
     const response = await get(`Bearer ${"c".repeat(64)}`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ checked: 0 });
+    expect(await response.json()).toMatchObject({ checked: 0, ads: { advanced: 2 } });
   });
 });
