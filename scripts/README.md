@@ -6,6 +6,10 @@ Developer scripts run from the terminal (never deployed). They run with Node.js 
 - `check-env.ts` — `npm run env:check`: lists missing / invalid env variables.
 - `seed-models.ts` — `npm run db:seed-models`: writes the AI model catalog (ids, our USD cost,
   credit prices) and the ad tier presets into the database. Safe to run again.
+- `generate-presenters.ts` — `npm run presenters:generate -- [--dry-run] [--videos] [--only=a,b]
+[--force] [--publish]`: AI presenter portraits (and idle clips) from `presenter-roster.ts` on
+  fal → R2 + `presenters` table. Prints the cost and asks "yes" first. Details in DOCUMENTATION.md.
+- `presenter-roster.ts` — the 40 invented presenters the generator makes.
 - `test-providers.ts` — `npm run providers:test [-- fal|prodia|openrouter]`: one cheap real call
   to each AI provider, prints results and cost (needs the API keys).
 - `ui-add.mjs` — `npm run ui:add -- <name>`: adds a shadcn component and fixes its imports.

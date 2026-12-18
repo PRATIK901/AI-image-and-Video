@@ -96,7 +96,7 @@ All via **fal.ai** unless noted.
 
 - Schema changes only as new files in `supabase/migrations/` (`npx supabase migration new <name>`); never edit a pushed migration. Every new table gets RLS + explicit grants in the same file, then run `npm run db:types`.
 - Workspace data is protected by RLS via `is_workspace_member()` / `has_workspace_role()`. Credits, jobs, models, payments are written only by trusted server code with the admin (service-role) client.
-- `models`, `jobs`, `payments`, `reports` hide some columns from users: select columns by name, never `select('*')`, from user-facing clients.
+- `models`, `jobs`, `payments`, `reports`, `presenters` hide some columns from users: select columns by name, never `select('*')`, from user-facing clients.
 
 **Auth rules (built in Prompt 14):**
 
@@ -154,6 +154,12 @@ All via **fal.ai** unless noted.
 - Product limits live in `config/products.ts` and are checked by the database too: change both (new migration). Change products only through the actions in `src/app/(dashboard)/app/products/actions.ts`; keep / reorder / drop photos only with `save_product_images()`. Link to a product with `productHref(id)`.
 - New shop formats go in `src/lib/product-extract.ts` (no network there), each with a sample-page test. Store photos from a page only after `sniffImageType()` says JPG / PNG / WebP.
 - Pages with an id in the address (`/app/.../[id]`) need every `usePathname()` in the `/app` layout inside `<Suspense>` (see `AppSidebar`).
+
+**Presenter rules (built in Prompt 25):**
+
+- Presenters are made only by `npm run presenters:generate` (`scripts/generate-presenters.ts`) from the invented people in `scripts/presenter-roster.ts`; prompts, fal models and prices live in `src/lib/presenter-generation.ts` (checked on fal, with the date). Every prompt keeps the "invented person, must not resemble any celebrity" lines. New presenters start hidden: a person checks every face, then `--publish`.
+- The generator prints the estimated cost and asks for "yes" before spending. Never run it with `--yes` for the owner without asking.
+- Presenter tags live in `config/presenters.ts` and are checked by the database too: change both (new migration). Favourites only through `setPresenterFavorite()`.
 
 **Script rules (built in Prompt 24):**
 

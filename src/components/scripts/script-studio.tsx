@@ -16,7 +16,7 @@ import {
 } from "@config/scripts";
 import { festivalTemplates } from "@config/templates";
 import { writeNewHook, writeScripts } from "@/app/(dashboard)/app/create/actions";
-import { FieldError, FormSection } from "@/components/dashboard/form-parts";
+import { FieldError, FormSection, nativeSelectClass } from "@/components/dashboard/form-parts";
 import { ChoiceCards, ChoiceChips } from "@/components/scripts/choice-chips";
 import { ScriptEditor, type EditableScript } from "@/components/scripts/script-editor";
 import { Button } from "@/components/ui/button";
@@ -40,9 +40,6 @@ type Settings = {
   offer: string;
   festival: string;
 };
-
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-input/30 px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
 let keyCounter = 0;
 const newKey = () => `hook-${++keyCounter}`;
@@ -177,7 +174,7 @@ export function ScriptStudio({
                 id={`${id}-product`}
                 value={settings.productId}
                 onChange={(event) => set("productId", event.target.value)}
-                className={selectClass}
+                className={nativeSelectClass}
               >
                 {products.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -211,7 +208,7 @@ export function ScriptStudio({
                       tone: kit?.tone ?? current.tone,
                     }));
                   }}
-                  className={selectClass}
+                  className={nativeSelectClass}
                 >
                   {brandKits.map((kit) => (
                     <option key={kit.id} value={kit.id}>
@@ -298,7 +295,7 @@ export function ScriptStudio({
                     id={`${id}-festival`}
                     value={settings.festival}
                     onChange={(event) => set("festival", event.target.value)}
-                    className={selectClass}
+                    className={nativeSelectClass}
                   >
                     <option value="">Any festive season</option>
                     {festivalTemplates.map((template) => (

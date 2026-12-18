@@ -9,7 +9,8 @@ import {
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { serverEnv } from "@/lib/env";
+// relative import with .ts: scripts/generate-presenters.ts runs this file in plain Node
+import { serverEnv } from "./env.ts";
 
 // Cloudflare R2 file storage, through the AWS S3 SDK (R2 speaks the S3 API).
 // Checked 2026-12-17 on developers.cloudflare.com/r2: region "auto", endpoint

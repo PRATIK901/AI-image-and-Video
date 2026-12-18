@@ -788,6 +788,33 @@ export type Database = {
         }
         Relationships: []
       }
+      presenter_favorites: {
+        Row: {
+          created_at: string
+          presenter_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          presenter_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          presenter_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presenter_favorites_presenter_id_fkey"
+            columns: ["presenter_id"]
+            isOneToOne: false
+            referencedRelation: "presenters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       presenters: {
         Row: {
           age_range: string | null
@@ -795,17 +822,22 @@ export type Database = {
           created_at: string
           description: string | null
           enabled: boolean
+          ethnicity: string | null
           gender: string | null
+          generation_prompt: string | null
           id: string
           is_ai_generated: boolean
           languages: Database["public"]["Enums"]["ad_language"][]
           name: string
           preview_image_key: string | null
           preview_video_key: string | null
+          region: string | null
+          setting: string | null
           slug: string
           sort_order: number
           source_image_key: string
           updated_at: string
+          vibe: string[]
         }
         ComputedFields: never
         Insert: {
@@ -814,17 +846,22 @@ export type Database = {
           created_at?: string
           description?: string | null
           enabled?: boolean
+          ethnicity?: string | null
           gender?: string | null
+          generation_prompt?: string | null
           id?: string
           is_ai_generated?: boolean
           languages?: Database["public"]["Enums"]["ad_language"][]
           name: string
           preview_image_key?: string | null
           preview_video_key?: string | null
+          region?: string | null
+          setting?: string | null
           slug: string
           sort_order?: number
           source_image_key: string
           updated_at?: string
+          vibe?: string[]
         }
         Update: {
           age_range?: string | null
@@ -832,17 +869,22 @@ export type Database = {
           created_at?: string
           description?: string | null
           enabled?: boolean
+          ethnicity?: string | null
           gender?: string | null
+          generation_prompt?: string | null
           id?: string
           is_ai_generated?: boolean
           languages?: Database["public"]["Enums"]["ad_language"][]
           name?: string
           preview_image_key?: string | null
           preview_video_key?: string | null
+          region?: string | null
+          setting?: string | null
           slug?: string
           sort_order?: number
           source_image_key?: string
           updated_at?: string
+          vibe?: string[]
         }
         Relationships: []
       }

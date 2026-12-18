@@ -17,6 +17,7 @@ SQL files that build the database, applied in order (oldest first) with `npm run
 | `20261217170000_job_system.sql`          | `start_job()`, `finish_job()` (status + credits exactly once), jobs in Realtime                              |
 | `20261218051455_brand_kit_editor.sql`    | brand_kits: dark logo, accent colour, CTA, end-card style, Instagram, tone checks; `set_default_brand_kit()` |
 | `20261218065422_product_import.sql`      | products: brand, benefits, target customer, pain points, any 3-letter currency; `save_product_images()`      |
+| `20261218091327_presenter_library.sql`   | presenters: region, ethnicity, setting, vibe, generation prompt (hidden); `presenter_favorites`              |
 
 Rules:
 
@@ -31,5 +32,5 @@ Rules:
 - Product photos are kept / reordered / dropped only through `save_product_images()` in
   `20261218065422_product_import.sql` (it returns the dropped files' keys so they can be deleted in R2).
 - Tests for them: `supabase/tests/credits.test.sql`, `catalog.test.sql`, `jobs.test.sql`,
-  `brand_kits.test.sql` and `products.test.sql` (`npm run db:test`).
+  `brand_kits.test.sql`, `products.test.sql` and `presenters.test.sql` (`npm run db:test`).
 - The `models` and `ad_tier_presets` rows come from `scripts/seed-models.ts` (`npm run db:seed-models`).

@@ -15,6 +15,8 @@ Shared helpers and service clients.
 | `product-extract.ts`       | anywhere                                          | Reads product details from page HTML: JSON-LD, OpenGraph, Shopify JSON, Amazon markup (no network)           |
 | `network-address.ts`       | server                                            | `isPublicAddress()` / `isInternalHostname()`: which addresses the server may fetch (SSRF protection)         |
 | `validation/script.ts`     | both                                              | zod rules for the script studio's settings and "New hook"                                                    |
+| `presenter-generation.ts`  | scripts (plain Node) + tests                      | Presenter image / idle-clip prompts and fal inputs, run plan and cost estimate (no network)                  |
+| `presenter-filters.ts`     | anywhere                                          | Filters of the presenter library (gender, age, region, setting, language, favourites)                        |
 | `script-timing.ts`         | anywhere                                          | Speaking time of a script, too-long warnings, word targets for the writer                                    |
 | `products.ts`              | anywhere                                          | `formatProductPrice()`: "₹1,299", "AED 49"                                                                   |
 | `palette.ts`               | both (`paletteFromImage` browser only)            | Main colours of a logo (`extractPalette`), contrast helpers (`readableOn`, `contrastRatio`)                  |

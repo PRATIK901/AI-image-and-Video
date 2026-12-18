@@ -5,45 +5,44 @@ import { appTitle } from "@config/app";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { CardGridSkeleton } from "@/components/dashboard/skeletons";
-import { Badge } from "@/components/ui/badge";
-import { getAppContext, listPresenters } from "@/server/dashboard";
+import { PresenterBrowser } from "@/components/presenters/presenter-browser";
+import { publicUrlOrNull } from "@/lib/r2";
+import { getAppContext, listFavoritePresenterIds, listPresenters } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("presenters") };
 
-async function PresenterGrid() {
-  await getAppContext();
-  const presenters = await listPresenters();
+async function PresenterLibrary() {
+  const { user } = await getAppContext();
+  const [presenters, favorites] = await Promise.all([
+    listPresenters(),
+    listFavoritePresenterIds(user.id),
+  ]);
   if (presenters.length === 0) {
     return (
       <EmptyState
         icon={UsersRoundIcon}
         title="The presenter library is on its way"
-        description="AI-generated Indian presenters who speak English, Hindi and Hinglish will appear here. Every presenter is an AI face — never a real person without consent."
+        description="AI-generated Indian and global presenters who suit English, Hindi and Hinglish ads will appear here. Every presenter is an AI face, never a real person."
       />
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-      {presenters.map((presenter) => (
-        <article
-          key={presenter.id}
-          className="overflow-hidden rounded-2xl border border-border bg-surface"
-        >
-          <div className="relative grid aspect-[3/4] place-items-center bg-surface-elevated">
-            <UsersRoundIcon aria-hidden className="size-8 text-muted-foreground" />
-            <Badge variant="secondary" className="absolute top-2 right-2">
-              AI
-            </Badge>
-          </div>
-          <div className="p-3">
-            <h2 className="font-medium">{presenter.name}</h2>
-            <p className="text-xs text-muted-foreground capitalize">
-              {presenter.languages.join(", ")}
-            </p>
-          </div>
-        </article>
-      ))}
-    </div>
+    <PresenterBrowser
+      presenters={presenters.map((presenter) => ({
+        id: presenter.id,
+        name: presenter.name,
+        gender: presenter.gender,
+        ageRange: presenter.age_range,
+        region: presenter.region,
+        ethnicity: presenter.ethnicity,
+        setting: presenter.setting,
+        vibe: presenter.vibe,
+        languages: presenter.languages,
+        imageUrl: publicUrlOrNull(presenter.preview_image_key),
+        videoUrl: publicUrlOrNull(presenter.preview_video_key),
+      }))}
+      initialFavorites={favorites}
+    />
   );
 }
 
@@ -52,10 +51,10 @@ export default function PresentersPage() {
     <PageContainer>
       <PageHeader
         title={appTitle("presenters")}
-        description="AI presenters for your ads. All of them are AI-generated."
+        description="AI presenters for your ads, all AI-generated. Hover (or tap ▶) to see them move; ♥ your favourites."
       />
-      <Suspense fallback={<CardGridSkeleton count={8} tall />}>
-        <PresenterGrid />
+      <Suspense fallback={<CardGridSkeleton count={10} tall />}>
+        <PresenterLibrary />
       </Suspense>
     </PageContainer>
   );

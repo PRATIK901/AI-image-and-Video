@@ -181,14 +181,29 @@ export async function listBrandKits(workspaceId: string) {
 
 export type BrandKitRow = Awaited<ReturnType<typeof listBrandKits>>[number];
 
-/** The shared presenter library (enabled presenters only, by RLS). */
+/** The shared presenter library with its tags (enabled presenters only, by RLS). */
 export async function listPresenters() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("presenters")
-    .select("id, name, gender, age_range, description, languages")
+    // never generation_prompt: users can't read it (column grants)
+    .select(
+      "id, slug, name, gender, age_range, region, ethnicity, setting, vibe, languages, description, preview_image_key, preview_video_key",
+    )
     .order("sort_order");
   return data ?? [];
+}
+
+export type PresenterRow = Awaited<ReturnType<typeof listPresenters>>[number];
+
+/** Ids of the presenters this user marked as favourite. */
+export async function listFavoritePresenterIds(userId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("presenter_favorites")
+    .select("presenter_id")
+    .eq("user_id", userId);
+  return (data ?? []).map((row) => row.presenter_id);
 }
 
 /** Latest credit history rows for the billing page. */
