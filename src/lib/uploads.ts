@@ -127,4 +127,6 @@ export const storageKeys = {
     `workspaces/${workspaceId}/jobs/${jobId}/${fileName}`,
   presenter: (fileName: string) => `presenters/${fileName}`,
   voiceSample: (fileName: string) => `voices/samples/${fileName}`,
+  /** Background music the render worker mixes in: one track per mood, uploaded by us. */
+  music: (mood: string) => `music/${mood}.mp3`,
 };

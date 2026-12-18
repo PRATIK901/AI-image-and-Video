@@ -106,6 +106,8 @@ export type RenderTaskInput = {
   endCard: boolean;
   brandKit: RenderBrandKit | null;
   watermark: boolean;
+  /** Text of the trial watermark, e.g. "Made with YourBrand · Free trial" (null = none). */
+  watermarkText: string | null;
   /** Rule 5: every output carries an AI-generated label in its metadata. */
   aiLabel: true;
   /** Ad length the script was written for. */

@@ -43,6 +43,9 @@ Never import anything from here into a client component (`"use client"`).
   one render task per format; idempotent), `advanceAfterJob` (fal webhook), `advanceActiveAds`
   (cron), `retryVariant` (Retry button: only the failed parts again). `OrchestratorError`.
   Tests: `orchestrator.test.ts`.
+- `renders.ts` — `handleRenderCallback(taskId)` (from `/api/worker/callback`): after the render
+  worker finished a task, saves the ad's poster (`thumbnail_key`), length and AI label. Reads the
+  task from the database; idempotent. Tests: `renders.test.ts`.
 - `broll-prompts.ts` — `writeBrollPrompts(product, script, count)`: one text-model call for the
   B-roll clip prompts; falls back to the ready-made prompts in `config/generation.ts`.
 - `tts.ts` — text to speech: `speechInput()` (what MiniMax is sent; also used by the ad's voice

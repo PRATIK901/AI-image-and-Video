@@ -1096,12 +1096,16 @@ export type Database = {
           ad_variant_id: string
           attempts: number
           created_at: string
+          duration_seconds: number | null
           error: string | null
           finished_at: string | null
           format: Database["public"]["Enums"]["ad_format"]
+          heartbeat_at: string | null
           id: string
           input: NonNullable<Json>
           output_key: string | null
+          poster_key: string | null
+          retry_at: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["job_status"]
           updated_at: string
@@ -1114,12 +1118,16 @@ export type Database = {
           ad_variant_id: string
           attempts?: number
           created_at?: string
+          duration_seconds?: number | null
           error?: string | null
           finished_at?: string | null
           format: Database["public"]["Enums"]["ad_format"]
+          heartbeat_at?: string | null
           id?: string
           input?: NonNullable<Json>
           output_key?: string | null
+          poster_key?: string | null
+          retry_at?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           updated_at?: string
@@ -1131,12 +1139,16 @@ export type Database = {
           ad_variant_id?: string
           attempts?: number
           created_at?: string
+          duration_seconds?: number | null
           error?: string | null
           finished_at?: string | null
           format?: Database["public"]["Enums"]["ad_format"]
+          heartbeat_at?: string | null
           id?: string
           input?: NonNullable<Json>
           output_key?: string | null
+          poster_key?: string | null
+          retry_at?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           updated_at?: string
@@ -1497,6 +1509,40 @@ export type Database = {
       }
     }
     Functions: {
+      claim_render_task: {
+        Args: {
+          p_max_attempts?: number
+          p_stale_after?: string
+          p_worker_id: string
+        }
+        Returns: {
+          ad_project_id: string | null
+          ad_variant_id: string
+          attempts: number
+          created_at: string
+          duration_seconds: number | null
+          error: string | null
+          finished_at: string | null
+          format: Database["public"]["Enums"]["ad_format"]
+          heartbeat_at: string | null
+          id: string
+          input: NonNullable<Json>
+          output_key: string | null
+          poster_key: string | null
+          retry_at: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          updated_at: string
+          worker_id: string | null
+          workspace_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "render_tasks"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       commit_credits: {
         Args: { p_job_id: string }
         Returns: {
@@ -1535,6 +1581,23 @@ export type Database = {
           status: Database["public"]["Enums"]["job_status"]
         }[]
       }
+      finish_render_task: {
+        Args: {
+          p_duration_seconds?: number
+          p_error?: string
+          p_max_attempts?: number
+          p_ok: boolean
+          p_output_key?: string
+          p_poster_key?: string
+          p_task_id: string
+          p_worker_id: string
+        }
+        Returns: {
+          changed: boolean
+          status: Database["public"]["Enums"]["job_status"]
+          will_retry: boolean
+        }[]
+      }
       get_balance: { Args: { p_workspace_id: string }; Returns: number }
       grant_credits: {
         Args: {
@@ -1558,6 +1621,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      heartbeat_render_task: {
+        Args: { p_task_id: string; p_worker_id: string }
+        Returns: boolean
+      }
       is_workspace_member: { Args: { ws: string }; Returns: boolean }
       refund_credits: {
         Args: { p_job_id: string; p_reason: string }
@@ -1567,6 +1634,10 @@ export type Database = {
           ledger_id: string
           refunded: number
         }[]
+      }
+      release_render_task: {
+        Args: { p_task_id: string; p_worker_id: string }
+        Returns: boolean
       }
       reserve_credits: {
         Args: { p_amount: number; p_job_id: string; p_workspace_id: string }

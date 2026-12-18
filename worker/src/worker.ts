@@ -1,0 +1,266 @@
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import path from "node:path";
+import { storageKeys } from "@/lib/uploads";
+import type { RenderTaskInput } from "@/lib/generation-inputs";
+import type { WorkerEnv } from "./env";
+import { createLogger, megabytes, seconds, type Logger } from "./log";
+import { createQueue, type RenderTask } from "./queue";
+import { pickLogos } from "./render/overlays";
+import { renderAd, type LocalFiles } from "./render/render";
+import { createStorage } from "./storage";
+
+// The worker loop: claim a task → heartbeat every 20 s while working → download its files →
+// render → upload MP4 + poster → mark it done → tell the app (callback). One task at a time; run
+// more workers (replicas) for more speed: a task is never given to two of them.
+// A failed attempt goes back to the queue for up to 2 retries (the database decides).
+// SIGTERM (redeploy): the current task is stopped and put back in the queue.
+
+const HEARTBEAT_MS = 20_000;
+const TEMP_PREFIX = "render-task-";
+
+export async function runWorker(env: WorkerEnv) {
+  const log = createLogger(`worker ${env.WORKER_ID}`);
+  const queue = createQueue(env);
+  const storage = createStorage(env);
+  const tools = { ffmpeg: env.FFMPEG_PATH, ffprobe: env.FFPROBE_PATH };
+
+  let stopping = false;
+  let current: AbortController | null = null;
+  let wake: (() => void) | null = null;
+  const stop = (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    log.info(`${signal}: stopping after cleaning up`);
+    current?.abort(new Error("shutdown"));
+    wake?.();
+  };
+  process.on("SIGTERM", () => stop("SIGTERM"));
+  process.on("SIGINT", () => stop("SIGINT"));
+
+  const sleep = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, ms);
+      wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+
+  await removeOldTempDirs(env.TEMP_DIR, log);
+  log.info("Started", { poll: `${env.POLL_INTERVAL_MS}ms`, app: env.APP_URL });
+
+  while (!stopping) {
+    let task: RenderTask | null;
+    try {
+      task = await queue.claim();
+    } catch (error) {
+      log.error(message(error));
+      await sleep(env.POLL_INTERVAL_MS * 3);
+      continue;
+    }
+    if (!task) {
+      await sleep(env.POLL_INTERVAL_MS);
+      continue;
+    }
+    current = new AbortController();
+    await handleTask(task, current);
+    current = null;
+  }
+  log.info("Stopped");
+
+  async function handleTask(task: RenderTask, controller: AbortController) {
+    const taskLog = log.child(`task ${task.id.slice(0, 8)}`);
+    const started = Date.now();
+    taskLog.info("Claimed", {
+      format: task.format,
+      attempt: task.attempts,
+      variant: task.ad_variant_id,
+    });
+
+    // heartbeat: if the task was given to someone else, stop
+    const beat = setInterval(() => {
+      queue
+        .heartbeat(task.id)
+        .then((mine) => {
+          if (!mine) {
+            taskLog.warn("The task was taken over by another worker: stopping");
+            controller.abort(new Error("lost"));
+          }
+        })
+        .catch((error) => taskLog.warn(`Heartbeat failed: ${message(error)}`));
+    }, HEARTBEAT_MS);
+
+    const dir = await mkdtemp(path.join(env.TEMP_DIR, TEMP_PREFIX));
+    try {
+      const input = readInput(task);
+      const files = await download(input, dir, controller.signal, taskLog);
+      const result = await renderAd({
+        input,
+        files,
+        dir,
+        tools,
+        log: taskLog,
+        signal: controller.signal,
+      });
+
+      const name = task.format.replace(":", "x");
+      const outputKey = storageKeys.render(task.workspace_id, task.ad_variant_id, `ad-${name}.mp4`);
+      const posterKey = storageKeys.render(
+        task.workspace_id,
+        task.ad_variant_id,
+        `poster-${name}.jpg`,
+      );
+      const size = await storage.upload(outputKey, path.join(dir, result.video), "video/mp4");
+      await storage.upload(posterKey, path.join(dir, result.poster), "image/jpeg");
+      const saved = await queue.succeed(task.id, { outputKey, posterKey, seconds: result.seconds });
+      if (!saved?.changed) {
+        taskLog.warn("Finished, but the task was no longer ours: result not saved");
+        return;
+      }
+      taskLog.info("Done", {
+        took: seconds(started),
+        seconds: result.seconds.toFixed(1),
+        size: megabytes(size),
+      });
+      await callback(task.id, taskLog);
+    } catch (error) {
+      const reason =
+        controller.signal.reason instanceof Error ? controller.signal.reason.message : null;
+      if (reason === "shutdown") {
+        await queue.release(task.id).catch((cause) => taskLog.error(message(cause)));
+        taskLog.info("Put back in the queue (shutting down)");
+        return;
+      }
+      if (reason === "lost") return;
+      taskLog.error(`Failed: ${message(error)}`);
+      try {
+        const outcome = await queue.fail(task.id, message(error));
+        if (outcome?.will_retry) taskLog.info("Will retry (back in the queue)");
+        else if (outcome?.changed) {
+          taskLog.warn('Out of retries: the ad shows "Needs retry"');
+          await callback(task.id, taskLog);
+        }
+      } catch (cause) {
+        // the heartbeat stops, so the task is retried by any worker after ~2 minutes
+        taskLog.error(message(cause));
+      }
+    } finally {
+      clearInterval(beat);
+      await rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  /** Every file the edit needs, saved in the task's folder. */
+  async function download(
+    input: RenderTaskInput,
+    dir: string,
+    signal: AbortSignal,
+    taskLog: Logger,
+  ) {
+    const started = Date.now();
+    let bytes = 0;
+    const get = async (key: string, name: string, optional = false) => {
+      const file = `${name}${path.extname(key) || ""}`;
+      const size = await storage.download(key, path.join(dir, file), signal);
+      if (size === null) {
+        if (optional) return null;
+        throw new Error(`Missing file in storage: ${key}`);
+      }
+      bytes += size;
+      return file;
+    };
+    const logos = pickLogos(input);
+    const [
+      hookVoice,
+      hookPresenter,
+      bodyVoice,
+      bodyPresenter,
+      cornerLogo,
+      endCardLogo,
+      music,
+      ...broll
+    ] = await Promise.all([
+      get(input.segments.hook.voice.key, "hook-voice"),
+      get(input.segments.hook.presenter.key, "hook-presenter"),
+      get(input.segments.body.voice.key, "body-voice"),
+      get(input.segments.body.presenter.key, "body-presenter"),
+      logos.corner ? get(logos.corner, "logo-corner", true) : null,
+      logos.endCard ? get(logos.endCard, "logo-end", true) : null,
+      input.music === "none" ? null : get(storageKeys.music(input.music), "music", true),
+      ...input.broll.map((clip, index) => get(clip.key, `broll-${index + 1}`)),
+    ]);
+    if (input.music !== "none" && !music) {
+      taskLog.warn(
+        `No music file for "${input.music}" (upload ${storageKeys.music(input.music)} to R2): no music`,
+      );
+    }
+    taskLog.info("Downloaded files", { took: seconds(started), size: megabytes(bytes) });
+    const files: LocalFiles = {
+      hookVoice: hookVoice!,
+      hookPresenter: hookPresenter!,
+      bodyVoice: bodyVoice!,
+      bodyPresenter: bodyPresenter!,
+      broll: broll as string[],
+      cornerLogo,
+      endCardLogo,
+      music,
+    };
+    return files;
+  }
+
+  /** Tells the app a task ended (it saves the poster and length on the ad). A few tries. */
+  async function callback(taskId: string, taskLog: Logger) {
+    const url = new URL("/api/worker/callback", env.APP_URL);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${env.WORKER_SECRET}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ taskId }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (response.ok) return;
+        if (response.status < 500) {
+          taskLog.warn(`Callback refused (${response.status}): check APP_URL and WORKER_SECRET`);
+          return;
+        }
+        throw new Error(`HTTP ${response.status}`);
+      } catch (error) {
+        if (attempt === 3)
+          taskLog.warn(`Callback failed: ${message(error)} (the ad is saved anyway)`);
+        else await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+      }
+    }
+  }
+}
+
+/** The task's input, checked enough to trust (the app writes it: RenderTaskInput). */
+function readInput(task: RenderTask): RenderTaskInput {
+  const input = task.input as unknown as RenderTaskInput;
+  if (!input || typeof input !== "object" || input.version !== 1) {
+    throw new Error(`Unknown render task version: ${(input as { version?: unknown })?.version}`);
+  }
+  if (!input.segments?.hook?.voice?.key || !input.segments?.body?.presenter?.key) {
+    throw new Error("The render task has no voice-over or presenter clip.");
+  }
+  // the database row decides the format (one task per format)
+  return { ...input, format: task.format, broll: input.broll ?? [] };
+}
+
+/** Task folders left behind by a crash. */
+async function removeOldTempDirs(tempDir: string, log: Logger) {
+  const names = await readdir(tempDir).catch(() => [] as string[]);
+  for (const name of names.filter((item) => item.startsWith(TEMP_PREFIX))) {
+    const full = path.join(tempDir, name);
+    const info = await stat(full).catch(() => null);
+    if (info?.isDirectory()) {
+      await rm(full, { recursive: true, force: true }).catch(() => {});
+      log.info(`Removed old temp folder ${name}`);
+    }
+  }
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));

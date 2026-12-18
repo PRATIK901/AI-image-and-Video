@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { brandKitDefaults } from "@config/brand-kit";
+import { siteConfig } from "@config/site";
 import { languageById } from "@config/scripts";
 import type { LanguageBoost } from "@config/voices";
 import { readAdDraft, selectedHooks, type AdDraft } from "@/lib/ad-draft";
@@ -548,6 +549,7 @@ async function createRenderTasks(
     endCard: draft.endCard,
     brandKit: await loadBrandKit(project.brandKitId),
     watermark: variant.watermarked,
+    watermarkText: variant.watermarked ? `Made with ${siteConfig.name} · Free trial` : null,
     aiLabel: true,
     targetSeconds: draft.scriptSettings.duration,
   };
@@ -615,7 +617,16 @@ export async function retryVariant(workspaceId: string, variantId: string) {
   // putting the video together failed: back to the worker (the trigger shows "rendering")
   const { data: renders, error: renderError } = await db()
     .from("render_tasks")
-    .update({ status: "queued", error: null, worker_id: null, started_at: null, finished_at: null })
+    .update({
+      status: "queued",
+      error: null,
+      worker_id: null,
+      attempts: 0,
+      retry_at: null,
+      heartbeat_at: null,
+      started_at: null,
+      finished_at: null,
+    })
     .eq("ad_variant_id", variantId)
     .eq("status", "failed")
     .select("id");

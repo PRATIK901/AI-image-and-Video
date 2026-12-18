@@ -1,0 +1,14 @@
+# Docker builds from the repo root only need what the render worker uses
+# (worker/Dockerfile): worker/, src/lib/, config/ and tsconfig.json. Never send secrets.
+*
+!tsconfig.json
+!config/
+!src/lib/
+!worker/
+**/node_modules
+worker/dist
+worker/out
+**/.env
+**/.env.*
+!**/.env.example
+**/*.test.ts

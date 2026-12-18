@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// handleRenderCallback() against a tiny in-memory database.
+
+vi.mock("server-only", () => ({}));
+type Row = Record<string, unknown>;
+const fake = vi.hoisted(() => ({ tables: {} as Record<string, Row[]> }));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createSupabaseAdminClient: () => ({
+    from: (table: string) => {
+      const filters: [string, unknown][] = [];
+      let values: Row | null = null;
+      const rows = () =>
+        fake.tables[table]!.filter((row) => filters.every(([key, value]) => row[key] === value));
+      const query = {
+        select: () => query,
+        update: (next: Row) => ((values = next), query),
+        eq: (key: string, value: unknown) => (filters.push([key, value]), query),
+        maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+        then: (resolve: (value: unknown) => void) => {
+          rows().forEach((row) => Object.assign(row, values));
+          resolve({ error: null });
+        },
+      };
+      return query;
+    },
+  }),
+}));
+
+const { handleRenderCallback } = await import("./renders");
+
+const task = (id: string, format: string, extra: Row = {}): Row => ({
+  id,
+  ad_variant_id: "v1",
+  format,
+  status: "succeeded",
+  poster_key: `poster-${format}.jpg`,
+  duration_seconds: 21.5,
+  ...extra,
+});
+
+beforeEach(() => {
+  fake.tables = {
+    render_tasks: [
+      task("t-916", "9:16"),
+      task("t-11", "1:1"),
+      task("t-run", "4:5", { status: "running" }),
+    ],
+    ad_variants: [
+      { id: "v1", formats: ["9:16", "1:1"], thumbnail_key: null, ai_label_embedded: false },
+    ],
+  };
+});
+
+const variant = () => fake.tables.ad_variants![0]!;
+
+describe("handleRenderCallback", () => {
+  it("saves the poster, length and AI label; the first format's poster wins", async () => {
+    expect(await handleRenderCallback("t-11")).toEqual({ result: "saved", status: "succeeded" });
+    expect(variant()).toMatchObject({
+      thumbnail_key: "poster-1:1.jpg",
+      duration_seconds: 21.5,
+      ai_label_embedded: true,
+    });
+    await handleRenderCallback("t-916");
+    expect(variant().thumbnail_key).toBe("poster-9:16.jpg");
+    await handleRenderCallback("t-11"); // a repeat doesn't replace the 9:16 poster
+    expect(variant().thumbnail_key).toBe("poster-9:16.jpg");
+  });
+
+  it("ignores unknown and unfinished tasks", async () => {
+    expect(await handleRenderCallback("nope")).toMatchObject({ result: "ignored" });
+    expect(await handleRenderCallback("t-run")).toMatchObject({ result: "ignored" });
+    expect(variant().ai_label_embedded).toBe(false);
+  });
+});

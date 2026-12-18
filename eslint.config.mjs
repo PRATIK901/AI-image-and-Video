@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Render worker build output and test renders:
+    "worker/dist/**",
+    "worker/out/**",
   ]),
 ]);
 

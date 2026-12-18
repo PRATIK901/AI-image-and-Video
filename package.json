@@ -19,7 +19,10 @@
     "presenters:generate": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/generate-presenters.ts",
     "voices:seed": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/seed-voices.ts",
     "providers:test": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/test-providers.ts",
-    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql && supabase db query --linked -f supabase/tests/catalog.test.sql && supabase db query --linked -f supabase/tests/jobs.test.sql && supabase db query --linked -f supabase/tests/brand_kits.test.sql && supabase db query --linked -f supabase/tests/products.test.sql && supabase db query --linked -f supabase/tests/presenters.test.sql && supabase db query --linked -f supabase/tests/voices.test.sql && supabase db query --linked -f supabase/tests/ad_drafts.test.sql && supabase db query --linked -f supabase/tests/ad_generation.test.sql"
+    "worker:test": "npm --prefix worker test",
+    "worker:typecheck": "npm --prefix worker run typecheck",
+    "worker:sample": "npm --prefix worker run sample",
+    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql && supabase db query --linked -f supabase/tests/catalog.test.sql && supabase db query --linked -f supabase/tests/jobs.test.sql && supabase db query --linked -f supabase/tests/brand_kits.test.sql && supabase db query --linked -f supabase/tests/products.test.sql && supabase db query --linked -f supabase/tests/presenters.test.sql && supabase db query --linked -f supabase/tests/voices.test.sql && supabase db query --linked -f supabase/tests/ad_drafts.test.sql && supabase db query --linked -f supabase/tests/ad_generation.test.sql && supabase db query --linked -f supabase/tests/render_worker.test.sql"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",

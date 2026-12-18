@@ -186,6 +186,13 @@ All via **fal.ai** unless noted.
 - What each fal model is sent lives in `src/lib/generation-inputs.ts` (checked on fal, with the date); a new presenter or B-roll model needs an entry there and a test. The worker's input is `RenderTaskInput` (`version`): change it together with `/worker`.
 - `advanceAd()` must stay idempotent (it runs from webhooks via `after()` and from the cron). Ad status after render tasks exist is set only by the `render_tasks` trigger. Stage times for the estimate live in `config/generation.ts`.
 
+**Render worker rules (built in Prompt 29):**
+
+- The worker (`/worker`) is its own package (own `package.json`, `npm run worker:test` / `worker:typecheck` / `worker:sample` from the root). It takes tasks only through `claim_render_task` / `heartbeat_render_task` / `finish_render_task` / `release_render_task` (service role); never update `render_tasks` from the worker directly. Retries (max 3 attempts) are decided by the database.
+- The worker reuses `src/lib/brand-kit.ts` (end card look), `src/lib/uploads.ts` (`storageKeys`), `src/lib/generation-inputs.ts` (`RenderTaskInput`) and `config/brand-kit.ts`: keep these free of Next.js / `server-only` imports. Its FFmpeg commands are pure functions in `worker/src/render/filters.ts` with tests; check a change with `npm run worker:sample` and look at the frames.
+- Every output carries AI metadata (`ai_generated=true` tags + R2 metadata) and the visible "AI-generated" label; trial ads carry `watermarkText`. The app learns about finished tasks through `POST /api/worker/callback` (Bearer `WORKER_SECRET`, reads the task from the database, idempotent).
+- The owner said not to run Docker on this computer: test the worker with Node + FFmpeg directly; the Dockerfile is for Railway's build.
+
 ---
 
 ## 8. Design

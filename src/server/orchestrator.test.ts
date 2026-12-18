@@ -251,6 +251,7 @@ describe("advanceAd", () => {
       version: 1,
       format: "9:16",
       watermark: false,
+      watermarkText: null,
       aiLabel: true,
       segments: {
         hook: { presenter: { key: `k/hook:${MAIN}:avatar`, seconds: 4 }, text: "Dry skin?" },
@@ -288,7 +289,11 @@ describe("retryVariant", () => {
       { id: "r1", ad_variant_id: MAIN, format: "9:16", status: "failed", error: "ffmpeg" },
     ];
     expect(await retryVariant(WS, MAIN)).toEqual({ retried: 1 });
-    expect(fake.tables.render_tasks[0]).toMatchObject({ status: "queued", error: null });
+    expect(fake.tables.render_tasks[0]).toMatchObject({
+      status: "queued",
+      error: null,
+      attempts: 0,
+    });
   });
 
   it("refuses ads that don't need it or aren't in the workspace", async () => {

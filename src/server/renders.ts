@@ -1,0 +1,44 @@
+import "server-only";
+
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+// After the render worker finishes a task (POST /api/worker/callback). The task row itself was
+// already updated by the worker (finish_render_task) and the ad's status by the database
+// trigger; here the app adds what the trigger doesn't: the ad's poster, length and AI label.
+// Reads the task from the database (never trusts the request body). Safe to call many times.
+
+export type RenderCallbackResult =
+  { result: "ignored"; reason: string } | { result: "saved"; status: "succeeded" | "failed" };
+
+export async function handleRenderCallback(taskId: string): Promise<RenderCallbackResult> {
+  const db = createSupabaseAdminClient();
+  const { data: task } = await db
+    .from("render_tasks")
+    .select("id, ad_variant_id, format, status, poster_key, duration_seconds")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (!task) return { result: "ignored", reason: "unknown task" };
+  if (task.status === "failed") return { result: "saved", status: "failed" };
+  if (task.status !== "succeeded") return { result: "ignored", reason: `task is ${task.status}` };
+
+  const { data: variant } = await db
+    .from("ad_variants")
+    .select("id, formats, thumbnail_key")
+    .eq("id", task.ad_variant_id)
+    .maybeSingle();
+  if (!variant) return { result: "ignored", reason: "unknown ad" };
+
+  // the poster of the ad's first format (usually 9:16) wins; any poster beats none
+  const usePoster =
+    Boolean(task.poster_key) && (!variant.thumbnail_key || task.format === variant.formats[0]);
+  const { error } = await db
+    .from("ad_variants")
+    .update({
+      ai_label_embedded: true,
+      ...(usePoster && { thumbnail_key: task.poster_key }),
+      ...(task.duration_seconds && { duration_seconds: task.duration_seconds }),
+    })
+    .eq("id", variant.id);
+  if (error) throw new Error(`Couldn't save the ad's poster: ${error.message}`);
+  return { result: "saved", status: "succeeded" };
+}
