@@ -81,6 +81,15 @@ export const falProvider: AIProvider = {
   },
 };
 
+/**
+ * Runs a SHORT fal job and waits for it (fal's subscribe: queue + polling). Only for calls that
+ * take seconds, like a voice-over; videos go through submit() + a webhook.
+ */
+export async function runFal(modelEndpoint: string, input: Record<string, unknown>) {
+  const { data } = await call(() => fal().subscribe(modelEndpoint, { input }));
+  return { output: data, files: findFiles(data), costUsd: null };
+}
+
 // ---------------------------------------------------------------------------
 // Webhooks: fal POSTs the result to our webhook URL (public https only; it drops localhost).
 // Payload: { request_id, gateway_request_id, status: "OK" | "ERROR", payload, error?,

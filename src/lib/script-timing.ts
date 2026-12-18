@@ -28,11 +28,12 @@ export function countSentences(text: string) {
 
 const round = (seconds: number) => Math.round(seconds * 10) / 10;
 
-/** Seconds to say `text` in `language`, to one decimal. */
-export function speakingSeconds(text: string, language: ScriptLanguageId) {
+/** Seconds to say `text` in `language` at the voice's `speed` (1 = normal), to one decimal. */
+export function speakingSeconds(text: string, language: ScriptLanguageId, speed = 1) {
   const { wordsPerSecond } = languageById(language);
   return round(
-    countSpokenWords(text) / wordsPerSecond + countSentences(text) * scriptLimits.pauseSeconds,
+    (countSpokenWords(text) / wordsPerSecond + countSentences(text) * scriptLimits.pauseSeconds) /
+      speed,
   );
 }
 
@@ -50,15 +51,16 @@ export type ScriptTiming = {
   warnings: string[];
 };
 
-/** Timing of hook + body + CTA against the ad length, with warnings when too long. */
+/** Timing of hook + body + CTA against the ad length (at the voice's speed), with warnings. */
 export function scriptTiming(
   parts: ScriptParts,
   language: ScriptLanguageId,
   duration: ScriptDuration,
+  speed = 1,
 ): ScriptTiming {
-  const hook = speakingSeconds(parts.hook, language);
-  const body = speakingSeconds(parts.body, language);
-  const cta = speakingSeconds(parts.cta, language);
+  const hook = speakingSeconds(parts.hook, language, speed);
+  const body = speakingSeconds(parts.body, language, speed);
+  const cta = speakingSeconds(parts.cta, language, speed);
   const total = round(hook + body + cta);
   const warnings: string[] = [];
   if (hook > scriptLimits.hookSeconds) {

@@ -86,7 +86,3 @@ export function ageRangeOf(age: number): PresenterAgeRange {
   if (!range) throw new RangeError(`No age range for ${age}.`);
   return range.id;
 }
-
-/** Label of a tag value, e.g. labelOf(presenterSettings, "casual_selfie") → "Selfie". */
-export const labelOf = (list: readonly { id: string; label: string }[], id: string | null) =>
-  list.find((item) => item.id === id)?.label ?? id ?? "";

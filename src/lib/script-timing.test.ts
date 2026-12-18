@@ -36,6 +36,10 @@ describe("speakingSeconds", () => {
     expect(speakingSeconds("one two three four five six seven eight nine ten.", "en")).toBe(4.2);
     // Hindi is spoken a little slower: 10 / 2.3 + 0.2
     expect(speakingSeconds("एक दो तीन चार पाँच छह सात आठ नौ दस।", "hi")).toBe(4.5);
+    // a faster voice: 4.2 s at 1.1× ≈ 3.8 s
+    expect(speakingSeconds("one two three four five six seven eight nine ten.", "en", 1.1)).toBe(
+      3.8,
+    );
   });
 });
 

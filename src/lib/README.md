@@ -16,6 +16,7 @@ Shared helpers and service clients.
 | `network-address.ts`       | server                                            | `isPublicAddress()` / `isInternalHostname()`: which addresses the server may fetch (SSRF protection)         |
 | `validation/script.ts`     | both                                              | zod rules for the script studio's settings and "New hook"                                                    |
 | `presenter-generation.ts`  | scripts (plain Node) + tests                      | Presenter image / idle-clip prompts and fal inputs, run plan and cost estimate (no network)                  |
+| `voice-seeding.ts`         | scripts (plain Node) + tests                      | Voice sample lines, which voices a seeding run makes and its cost (no network)                               |
 | `presenter-filters.ts`     | anywhere                                          | Filters of the presenter library (gender, age, region, setting, language, favourites)                        |
 | `script-timing.ts`         | anywhere                                          | Speaking time of a script, too-long warnings, word targets for the writer                                    |
 | `products.ts`              | anywhere                                          | `formatProductPrice()`: "₹1,299", "AED 49"                                                                   |

@@ -1301,11 +1301,15 @@ export type Database = {
           gender: string | null
           id: string
           language: Database["public"]["Enums"]["ad_language"]
+          language_boost: string
+          model_id: string | null
           name: string
           preview_audio_key: string | null
           provider: string
           provider_voice_id: string
+          sample_text: string | null
           sort_order: number
+          style: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1316,11 +1320,15 @@ export type Database = {
           gender?: string | null
           id?: string
           language: Database["public"]["Enums"]["ad_language"]
+          language_boost?: string
+          model_id?: string | null
           name: string
           preview_audio_key?: string | null
           provider: string
           provider_voice_id: string
+          sample_text?: string | null
           sort_order?: number
+          style?: string | null
           updated_at?: string
         }
         Update: {
@@ -1330,14 +1338,26 @@ export type Database = {
           gender?: string | null
           id?: string
           language?: Database["public"]["Enums"]["ad_language"]
+          language_boost?: string
+          model_id?: string | null
           name?: string
           preview_audio_key?: string | null
           provider?: string
           provider_voice_id?: string
+          sample_text?: string | null
           sort_order?: number
+          style?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "voices_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       workspace_members: {
         Row: {

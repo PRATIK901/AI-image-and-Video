@@ -9,12 +9,14 @@ const queue = vi.hoisted(() => ({
   status: vi.fn(),
   result: vi.fn(),
 }));
+const subscribe = vi.hoisted(() => vi.fn());
 vi.mock("@fal-ai/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@fal-ai/client")>()),
-  createFalClient: () => ({ queue }),
+  createFalClient: () => ({ queue, subscribe }),
 }));
 
-const { falProvider, findFiles, parseFalWebhook, verifyFalWebhook } = await import("./fal.ts");
+const { falProvider, findFiles, parseFalWebhook, runFal, verifyFalWebhook } =
+  await import("./fal.ts");
 
 // A test signing key in place of fal's: its public half is served as the fake JWKS.
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -164,5 +166,30 @@ describe("fal webhooks", () => {
       files: [],
       error: "Invalid status code: 422",
     });
+  });
+});
+
+describe("runFal", () => {
+  it("waits for a short job and returns its output and files", async () => {
+    subscribe.mockResolvedValueOnce({
+      data: {
+        audio: { url: "https://v3b.fal.media/files/a.mp3", content_type: "audio/mpeg" },
+        duration_ms: 1200,
+      },
+      requestId: "req-9",
+    });
+    const result = await runFal("fal-ai/minimax/speech-2.8-turbo", { prompt: "Hi" });
+    expect(subscribe).toHaveBeenCalledWith("fal-ai/minimax/speech-2.8-turbo", {
+      input: { prompt: "Hi" },
+    });
+    expect(result.files).toEqual([
+      { kind: "url", url: "https://v3b.fal.media/files/a.mp3", contentType: "audio/mpeg" },
+    ]);
+    expect(result.output).toMatchObject({ duration_ms: 1200 });
+  });
+
+  it("turns fal errors into ProviderErrors", async () => {
+    subscribe.mockRejectedValueOnce(new Error("socket hang up"));
+    await expect(runFal("x", {})).rejects.toMatchObject({ name: "ProviderError", retryable: true });
   });
 });

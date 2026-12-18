@@ -10,6 +10,10 @@ Developer scripts run from the terminal (never deployed). They run with Node.js 
 [--force] [--publish]`: AI presenter portraits (and idle clips) from `presenter-roster.ts` on
   fal → R2 + `presenters` table. Prints the cost and asks "yes" first. Details in DOCUMENTATION.md.
 - `presenter-roster.ts` — the 40 invented presenters the generator makes.
+- `seed-voices.ts` — `npm run voices:seed -- [--dry-run] [--only=id,…] [--force] [--publish]`:
+  sample lines for the voices in `voice-catalog.ts` (MiniMax on fal) → R2 + `voices` table.
+  Prints the cost and asks "yes" first. Details in DOCUMENTATION.md.
+- `voice-catalog.ts` — the 15 voices the seeder adds.
 - `test-providers.ts` — `npm run providers:test [-- fal|prodia|openrouter]`: one cheap real call
   to each AI provider, prints results and cost (needs the API keys).
 - `ui-add.mjs` — `npm run ui:add -- <name>`: adds a shadcn component and fixes its imports.

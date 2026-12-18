@@ -2,12 +2,8 @@
 
 import { HeartIcon, PauseIcon, PlayIcon, UserRoundIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import {
-  labelOf,
-  presenterAgeRanges,
-  presenterLanguages,
-  presenterSettings,
-} from "@config/presenters";
+import { labelOf } from "@config/labels";
+import { presenterAgeRanges, presenterLanguages, presenterSettings } from "@config/presenters";
 import { cn } from "@/lib/utils";
 import type { LibraryPresenter } from "@/lib/presenter-filters";
 

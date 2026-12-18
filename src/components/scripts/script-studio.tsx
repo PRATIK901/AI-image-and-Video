@@ -8,6 +8,7 @@ import { productHref } from "@config/app";
 import { tones, type ToneId } from "@config/brand-kit";
 import { defaultHookStyles, hookStyles, type HookStyleId } from "@config/hooks";
 import {
+  languageById,
   scriptDurations,
   scriptLanguages,
   scriptLimits,
@@ -15,11 +16,13 @@ import {
   type ScriptLanguageId,
 } from "@config/scripts";
 import { festivalTemplates } from "@config/templates";
+import { voiceSpeed } from "@config/voices";
 import { writeNewHook, writeScripts } from "@/app/(dashboard)/app/create/actions";
 import { FieldError, FormSection, nativeSelectClass } from "@/components/dashboard/form-parts";
-import { ChoiceCards, ChoiceChips } from "@/components/scripts/choice-chips";
+import { ChoiceCards, ChoiceChips } from "@/components/dashboard/choice-chips";
 import { ScriptEditor, type EditableScript } from "@/components/scripts/script-editor";
 import { Button } from "@/components/ui/button";
+import { VoicePicker, type PickerVoice, type VoiceChoice } from "@/components/voices/voice-picker";
 import { Input } from "@/components/ui/input";
 import { scriptRequestSchema, type ScriptRequestInput } from "@/lib/validation/script";
 import type { GeneratedScript } from "@/server/scripts";
@@ -57,11 +60,13 @@ function toEditable(script: GeneratedScript): EditableScript {
 export function ScriptStudio({
   products,
   brandKits,
+  voices,
   initialProductId,
   initialFestival,
 }: {
   products: StudioProduct[];
   brandKits: StudioBrandKit[];
+  voices: PickerVoice[];
   initialProductId: string | null;
   initialFestival: string | null;
 }) {
@@ -83,6 +88,7 @@ export function ScriptStudio({
   const [writtenWith, setWrittenWith] = useState<ScriptRequestInput & Settings>();
   const [writing, startWriting] = useTransition();
   const [busyHook, setBusyHook] = useState<number | null>(null);
+  const [voice, setVoice] = useState<VoiceChoice>({ voiceId: null, speed: voiceSpeed.default });
 
   // Scripts aren't saved yet: warn before leaving the page with one.
   useEffect(() => {
@@ -337,9 +343,21 @@ export function ScriptStudio({
             onChange={setScript}
             language={writtenWith.language}
             duration={writtenWith.duration}
+            speed={voice.speed}
             busyHook={busyHook}
             onNewHook={newHook}
           />
+          <FormSection
+            title="Voice"
+            description="Who says the script. The speed also changes the time estimate above."
+          >
+            <VoicePicker
+              voices={voices}
+              value={voice}
+              onChange={setVoice}
+              defaultLanguage={languageById(writtenWith.language).adLanguage}
+            />
+          </FormSection>
         </section>
       )}
     </div>

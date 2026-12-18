@@ -11,7 +11,8 @@ import { PanelSkeleton } from "@/components/dashboard/skeletons";
 import { AddProductDialog } from "@/components/products/add-product-dialog";
 import { ScriptStudio } from "@/components/scripts/script-studio";
 import { normalizeProductUrl } from "@/lib/product-url";
-import { getAppContext, listBrandKits, listProducts } from "@/server/dashboard";
+import { publicUrlOrNull } from "@/lib/r2";
+import { getAppContext, listBrandKits, listProducts, listVoices } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("create") };
 
@@ -30,9 +31,10 @@ async function CreateContent({
   const url = normalizeProductUrl(first(params.url) ?? "") ?? "";
   const template = festivalTemplates.find((item) => item.id === first(params.template));
   const { workspace } = await getAppContext();
-  const [products, kits] = await Promise.all([
+  const [products, kits, voices] = await Promise.all([
     listProducts(workspace.id),
     listBrandKits(workspace.id),
+    listVoices(),
   ]);
   const wanted = first(params.product);
 
@@ -83,6 +85,16 @@ async function CreateContent({
             name: kit.name,
             isDefault: kit.is_default,
             tone: toneOf(kit.tone_of_voice),
+          }))}
+          voices={voices.map((voice) => ({
+            id: voice.id,
+            name: voice.name,
+            language: voice.language,
+            gender: voice.gender,
+            accent: voice.accent,
+            style: voice.style,
+            sampleUrl: publicUrlOrNull(voice.preview_audio_key),
+            sampleText: voice.sample_text,
           }))}
           initialProductId={products.some((product) => product.id === wanted) ? wanted! : null}
           initialFestival={template?.name ?? null}

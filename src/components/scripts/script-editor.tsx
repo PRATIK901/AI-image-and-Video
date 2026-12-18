@@ -74,17 +74,19 @@ function Counter({
   text,
   max,
   language,
+  speed,
   tooLong,
 }: {
   id: string;
   text: string;
   max: number;
   language: ScriptLanguageId;
+  speed: number;
   tooLong?: boolean;
 }) {
   return (
     <p id={id} className={cn("text-xs", tooLong ? "text-warning" : "text-muted-foreground")}>
-      {text.length} / {max} characters · about {speakingSeconds(text, language)} s
+      {text.length} / {max} characters · about {speakingSeconds(text, language, speed)} s
     </p>
   );
 }
@@ -94,6 +96,7 @@ export function ScriptEditor({
   onChange,
   language,
   duration,
+  speed,
   busyHook,
   onNewHook,
 }: {
@@ -101,6 +104,8 @@ export function ScriptEditor({
   onChange: (script: EditableScript) => void;
   language: ScriptLanguageId;
   duration: ScriptDuration;
+  /** Speed of the chosen voice (1 = normal): changes the time estimates. */
+  speed: number;
   /** Index of the hook being rewritten, or null. */
   busyHook: number | null;
   onNewHook: (index: number) => void;
@@ -111,6 +116,7 @@ export function ScriptEditor({
     { hook: hook?.text ?? "", body: script.body, cta: script.cta },
     language,
     duration,
+    speed,
   );
   const fill = Math.min(100, (timing.total / duration) * 100);
 
@@ -153,7 +159,7 @@ export function ScriptEditor({
       >
         <ul className="space-y-3">
           {script.hooks.map((item, index) => {
-            const seconds = speakingSeconds(item.text, language);
+            const seconds = speakingSeconds(item.text, language, speed);
             const selected = index === script.selected;
             const busy = busyHook === index;
             const textId = `${id}-hook-${index}`;
@@ -225,6 +231,7 @@ export function ScriptEditor({
                   text={item.text}
                   max={scriptLimits.hookChars}
                   language={language}
+                  speed={speed}
                   tooLong={seconds > scriptLimits.hookSeconds}
                 />
                 <FlagList flags={item.flags} />
@@ -251,6 +258,7 @@ export function ScriptEditor({
           text={script.body}
           max={scriptLimits.bodyChars}
           language={language}
+          speed={speed}
         />
       </FormSection>
 
@@ -270,6 +278,7 @@ export function ScriptEditor({
           text={script.cta}
           max={scriptLimits.ctaChars}
           language={language}
+          speed={speed}
         />
       </FormSection>
 

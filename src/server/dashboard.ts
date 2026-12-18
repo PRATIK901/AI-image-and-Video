@@ -196,6 +196,16 @@ export async function listPresenters() {
 
 export type PresenterRow = Awaited<ReturnType<typeof listPresenters>>[number];
 
+/** The shared voice library (enabled voices only, by RLS), in sort order. */
+export async function listVoices() {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("voices")
+    .select("id, name, language, gender, accent, style, preview_audio_key, sample_text")
+    .order("sort_order");
+  return data ?? [];
+}
+
 /** Ids of the presenters this user marked as favourite. */
 export async function listFavoritePresenterIds(userId: string) {
   const supabase = await createSupabaseServerClient();

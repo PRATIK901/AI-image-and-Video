@@ -161,6 +161,12 @@ All via **fal.ai** unless noted.
 - The generator prints the estimated cost and asks for "yes" before spending. Never run it with `--yes` for the owner without asking.
 - Presenter tags live in `config/presenters.ts` and are checked by the database too: change both (new migration). Favourites only through `setPresenterFavorite()`.
 
+**Voice rules (built in Prompt 26):**
+
+- Text to speech only through `synthesize()` in `src/server/tts.ts` (it waits for fal via `runFal()`, so never call it from a credit-spending click; that goes through `createJob()`). Speed stays in `voiceSpeed` (0.9–1.15) from `config/voices.ts`.
+- Voices come only from `npm run voices:seed` (`scripts/voice-catalog.ts`, MiniMax voice ids spelled exactly as MiniMax lists them). New voices start hidden: someone listens, then `--publish`. Styles and language boosts are checked by the database too: change both (new migration).
+- Script time estimates take the chosen voice speed (`scriptTiming(..., speed)`).
+
 **Script rules (built in Prompt 24):**
 
 - Hook styles live in `config/hooks.ts`, languages / speaking speeds / ad lengths / script limits in `config/scripts.ts`. A new hook style needs a `guidance` line that keeps rule 6 (no fake testimonials, medical or income claims).
