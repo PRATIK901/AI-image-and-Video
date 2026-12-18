@@ -4,7 +4,7 @@
 // Tones and end-card styles are also checked by the database
 // (supabase/migrations/20261218051455_brand_kit_editor.sql): add a value there too (new migration).
 // Fonts: every id here needs a matching next/font entry in src/components/brand-kit/caption-fonts.ts,
-// and the render worker must bundle the same font files later. All are free Google Fonts (OFL).
+// and the same font file in worker/assets/fonts + worker/src/render/fonts.ts. All are free Google Fonts (OFL).
 
 const ids = <T extends readonly { id: string }[]>(items: T) =>
   items.map((item) => item.id) as [T[number]["id"], ...T[number]["id"][]];

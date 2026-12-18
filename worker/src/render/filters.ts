@@ -1,4 +1,6 @@
+import type { EmojiOverlay } from "./caption-styles";
 import type { EndCardBackground } from "./overlays";
+import { safeArea } from "./safe-zones";
 import { FPS, type Cutaway } from "./timeline";
 
 // FFmpeg commands of the edit, as argument lists (pure; tested in filters.test.ts). File names
@@ -7,11 +9,18 @@ import { FPS, type Cutaway } from "./timeline";
 //   segmentArgs()  one talking part: presenter picture + voice-over, cut to the voice's length,
 //                  cover-cropped to the format, B-roll cutaways laid over it
 //   endCardArgs()  the end card: brand colours, logo, CTA button, links, silent audio
-//   finalArgs()    joins the parts, logo in the corner, captions + labels, music ducked under
-//                  the voice, AI-generated metadata, H.264 MP4 for phones (fast start)
+//   finalArgs()    joins the parts, logo in the corner, captions + labels, emoji pictures,
+//                  music ducked under the voice, AI-generated metadata, H.264 MP4 for phones
+//
+// Text is drawn with the fonts in FONTS_DIR (copied into the task's folder): the same look on
+// every machine. The logo, the PiP box and the labels stay inside the safe zone.
 //   posterArgs()   one JPG frame for the thumbnail
 
 type Size = { width: number; height: number };
+
+/** Folder (inside the task's folder) with the bundled fonts. */
+export const FONTS_DIR = "fonts";
+const subtitles = (ass: string) => `subtitles=${ass}:fontsdir=${FONTS_DIR}`;
 
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
 const n = (value: number) => String(Math.round(value * 1000) / 1000);
@@ -46,18 +55,19 @@ const cover = ({ width, height }: Size, top = 0.5) =>
 const voiceAudio = (input: number, duration: number) =>
   `[${input}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration=${n(duration)},asetpts=PTS-STARTPTS[a]`;
 
-/** Picture-in-picture box: top right, a 3:4 window with a white border. */
-export function pipBox({ width, height }: Size) {
-  const boxHeight = even(Math.min(width * 0.44 * (4 / 3), height * 0.5));
+/** Picture-in-picture box: top right inside the safe zone (below the label), 3:4, white border. */
+export function pipBox(size: Size) {
+  const { width, height } = size;
+  const safe = safeArea(size);
+  const boxHeight = even(Math.min(width * 0.44 * (4 / 3), height * 0.45));
   const boxWidth = even((boxHeight * 3) / 4);
   const border = even(width * 0.008);
-  const margin = even(width * 0.045);
   return {
     width: boxWidth,
     height: boxHeight,
     border,
-    x: width - boxWidth - border * 2 - margin,
-    y: margin + even(height * 0.06),
+    x: even(safe.right - boxWidth - border * 2),
+    y: even(safe.top + width * 0.06),
   };
 }
 
@@ -138,7 +148,7 @@ export function endCardArgs(options: {
     );
     last = "bg1";
   }
-  graph.push(`[${last}]subtitles=${options.ass},fade=t=in:st=0:d=0.3[v]`);
+  graph.push(`[${last}]${subtitles(options.ass)},fade=t=in:st=0:d=0.3[v]`);
 
   return [
     "-f",
@@ -176,31 +186,56 @@ export function finalArgs(options: {
   music: string | null;
   logo: string | null;
   ass: string;
+  /** Emoji pictures over the video (Emoji caption style), files inside the task's folder. */
+  emojis?: EmojiOverlay[];
   metadata: Record<string, string>;
   out: string;
 }) {
   const { size, total, parts } = options;
+  const emojis = options.emojis ?? [];
   const musicInput = options.music ? parts.length : -1;
   const logoInput = options.logo ? parts.length + (options.music ? 1 : 0) : -1;
+  const firstEmoji = parts.length + (options.music ? 1 : 0) + (options.logo ? 1 : 0);
   const inputs = [
     ...parts.flatMap((part) => ["-i", part]),
     ...(options.music ? ["-stream_loop", "-1", "-i", options.music] : []),
     ...(options.logo ? ["-i", options.logo] : []),
+    ...emojis.flatMap((emoji) => [
+      "-loop",
+      "1",
+      "-framerate",
+      String(FPS),
+      "-t",
+      n(total),
+      "-i",
+      emoji.file,
+    ]),
   ];
 
   const joined = parts.map((_, index) => `[${index}:v][${index}:a]`).join("");
   const graph = [`${joined}concat=n=${parts.length}:v=1:a=1[cv][ca]`];
   let video = "cv";
   if (options.logo) {
-    const margin = even(size.width * 0.045);
+    const safe = safeArea(size);
     const until = options.endCardStart ?? total + 1;
     graph.push(
       `[${logoInput}:v]scale=w=${even(size.width * 0.2)}:h=${even(size.width * 0.1)}:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa=0.9[logo]`,
-      `[cv][logo]overlay=x=${margin}:y=${margin}:enable='lt(t,${n(until)})'[lv]`,
+      `[cv][logo]overlay=x=${safe.left}:y=${safe.top}:enable='lt(t,${n(until)})'[lv]`,
     );
     video = "lv";
   }
-  graph.push(`[${video}]subtitles=${options.ass}[v]`);
+  graph.push(`[${video}]${subtitles(options.ass)}[sv]`);
+  video = "sv";
+  // each emoji fades in with its caption line and out at its end
+  emojis.forEach((emoji, index) => {
+    const out = Math.max(emoji.start, emoji.end - 0.12);
+    graph.push(
+      `[${firstEmoji + index}:v]scale=${emoji.size}:${emoji.size},format=rgba,fade=t=in:st=${n(emoji.start)}:d=0.15:alpha=1,fade=t=out:st=${n(out)}:d=0.12:alpha=1[e${index}]`,
+      `[${video}][e${index}]overlay=x=${emoji.x}:y=${emoji.y}:enable='between(t,${n(emoji.start)},${n(emoji.end)})'[ev${index}]`,
+    );
+    video = `ev${index}`;
+  });
+  graph.push(`[${video}]null[v]`);
 
   if (options.music) {
     // the music dips whenever the voice speaks (sidechain), then fades out at the end

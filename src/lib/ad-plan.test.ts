@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   creditsPerStep,
   dependencyOf,
+  isOptionalStep,
   latestJobs,
   modelCostUsd,
   planSteps,
@@ -46,6 +47,28 @@ describe("planSteps", () => {
       "hook:hook2:voice",
       "hook:hook2:avatar",
     ]);
+  });
+
+  it("adds an optional speech-to-text step after each voice-over when asked", () => {
+    const steps = planSteps([MAIN], 0, true);
+    expect(steps.map((item) => item.step)).toEqual([
+      "body:voice",
+      "body:avatar",
+      "body:words",
+      "hook:main:voice",
+      "hook:main:avatar",
+      "hook:main:words",
+    ]);
+    expect(steps.find((item) => item.step === "body:words")).toMatchObject({
+      kind: "words",
+      variantId: null,
+      dependsOn: "body:voice",
+    });
+    expect(dependencyOf("body:words")).toBe("body:voice");
+    expect(dependencyOf("hook:abc:words")).toBe("hook:abc:voice");
+    expect(isOptionalStep("hook:abc:words")).toBe(true);
+    expect(isOptionalStep("hook:abc:avatar")).toBe(false);
+    expect(stepsForVariant(MAIN, 0, true)).toContain("hook:main:words");
   });
 });
 

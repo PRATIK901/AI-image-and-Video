@@ -62,6 +62,7 @@ All via **fal.ai** unless noted.
   - `fal-ai/bytedance/omnihuman/v1.5` — $0.16/s
 - **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per input-video second, rounded up to 5 s; clips of 2–10 s only (checked 2026-12-17; the old note said per 5 s)
 - **Voice:** MiniMax Speech 2.8 Turbo on fal — $0.06 per 1,000 characters
+- **Speech-to-text (caption word timings):** `fal-ai/elevenlabs/speech-to-text/scribe-v2` — $0.008 per audio minute, word start/end times (checked 2026-12-18; Hindi language code not listed on fal: unverified)
 - **B-roll video:** Kling 3.0 (fal; Standard $0.084/s for Standard + HD ads, Pro $0.112/s for Premium, audio off). Seedance 2.0 Fast (`bytedance/seedance-2.0/fast/image-to-video`, $0.2419/s at 720p) was dropped on 2026-12-17: too expensive. Costs in §4 updated the same day (at ~₹88/$).
 - **Images:** Seedream 4.5 (fal), FLUX family (fal)
 - **Cheap draft video:** Wan 2.2 Lightning (**Prodia**)
@@ -192,6 +193,13 @@ All via **fal.ai** unless noted.
 - The worker reuses `src/lib/brand-kit.ts` (end card look), `src/lib/uploads.ts` (`storageKeys`), `src/lib/generation-inputs.ts` (`RenderTaskInput`) and `config/brand-kit.ts`: keep these free of Next.js / `server-only` imports. Its FFmpeg commands are pure functions in `worker/src/render/filters.ts` with tests; check a change with `npm run worker:sample` and look at the frames.
 - Every output carries AI metadata (`ai_generated=true` tags + R2 metadata) and the visible "AI-generated" label; trial ads carry `watermarkText`. The app learns about finished tasks through `POST /api/worker/callback` (Bearer `WORKER_SECRET`, reads the task from the database, idempotent).
 - The owner said not to run Docker on this computer: test the worker with Node + FFmpeg directly; the Dockerfile is for Railway's build.
+
+**Caption rules (built in Prompt 30):**
+
+- Word timings come from the optional "words" step after each voice-over (`stepNames.bodyWords` / `hookWords`, job kind `transcript`, the first enabled `transcription` model). It never fails an ad: if it fails, the worker estimates timing. Its input is `transcriptInput()`, its result `jobWords()` (`src/lib/generation-inputs.ts`).
+- The 5 caption styles are drawn only in `worker/src/render/caption-styles.ts` (ids from `captionStyles` in `config/ad-style.ts`); everything on the video stays inside `safeArea()` (`worker/src/render/safe-zones.ts`). Check a change with `npm run worker:sample -- --all-styles` and look at the frames.
+- Caption fonts are files in `worker/assets/fonts` (OFL, licences beside them) listed in `worker/src/render/fonts.ts`; a new brand-kit font needs its file there too (the worker won't type-check without it). Emoji pictures: `worker/assets/emoji`, made by `npm run emoji` (in `/worker`) from `emojiRules`; the keywords never add claims.
+- Caption edits go only through `editAdCaptions()` (`src/server/captions.ts`: text check, then `rerender_ad_captions()`): no AI, no credits, at most `captionEdits.maxRerenders` per ad. Every render uploads new file names and deletes the previous ones (R2 files are cached as immutable).
 
 ---
 

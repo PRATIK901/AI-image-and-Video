@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// retryAd(): the Retry button's server action. The orchestrator is replaced by a fake.
+// retryAd() and editCaptions(): the ad page's server actions. The server code is replaced by fakes.
 
 const state = vi.hoisted(() => ({ outcome: "ok" as string, calls: [] as unknown[][] }));
 
@@ -21,8 +21,24 @@ const errors = vi.hoisted(() => {
       super(message);
     }
   }
-  return { CreditError, OrchestratorError };
+  class CaptionEditError extends Error {
+    constructor(
+      message: string,
+      readonly code: string,
+    ) {
+      super(message);
+    }
+  }
+  return { CreditError, OrchestratorError, CaptionEditError };
 });
+vi.mock("@/server/captions", () => ({
+  CaptionEditError: errors.CaptionEditError,
+  editAdCaptions: async (...args: unknown[]) => {
+    state.calls.push(args);
+    if (state.outcome === "limit") throw new errors.CaptionEditError("Too many", "LIMIT");
+    if (state.outcome === "boom") throw new Error("database down");
+  },
+}));
 vi.mock("@/server/credits", () => ({ CreditError: errors.CreditError }));
 vi.mock("@/server/orchestrator", () => ({
   OrchestratorError: errors.OrchestratorError,
@@ -35,7 +51,7 @@ vi.mock("@/server/orchestrator", () => ({
   },
 }));
 
-const { retryAd } = await import("./actions");
+const { editCaptions, retryAd } = await import("./actions");
 const VARIANT = "00000000-0000-4000-8000-000000000123";
 
 beforeEach(() => {
@@ -63,6 +79,27 @@ describe("retryAd", () => {
     state.outcome = "boom";
     expect(await retryAd(VARIANT)).toMatchObject({
       error: expect.stringContaining("Couldn't retry"),
+    });
+  });
+});
+
+describe("editCaptions", () => {
+  it("saves the lines for the user's workspace", async () => {
+    expect(await editCaptions(VARIANT, ["Dry skin?", ""])).toEqual({ ok: true });
+    expect(state.calls).toEqual([["ws-1", VARIANT, ["Dry skin?", ""]]]);
+  });
+
+  it("refuses bad input and passes on the server's reason", async () => {
+    expect(await editCaptions("nope", ["x"])).toMatchObject({ error: expect.any(String) });
+    expect(await editCaptions(VARIANT, ["x".repeat(500)])).toMatchObject({
+      error: expect.any(String),
+    });
+    expect(state.calls).toEqual([]);
+    state.outcome = "limit";
+    expect(await editCaptions(VARIANT, ["x"])).toEqual({ error: "Too many" });
+    state.outcome = "boom";
+    expect(await editCaptions(VARIANT, ["x"])).toMatchObject({
+      error: expect.stringContaining("Couldn't save"),
     });
   });
 });

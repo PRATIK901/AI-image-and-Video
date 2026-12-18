@@ -43,6 +43,10 @@ Never import anything from here into a client component (`"use client"`).
   one render task per format; idempotent), `advanceAfterJob` (fal webhook), `advanceActiveAds`
   (cron), `retryVariant` (Retry button: only the failed parts again). `OrchestratorError`.
   Tests: `orchestrator.test.ts`.
+- `captions.ts` — `editAdCaptions(workspaceId, variantId, lines)`: edited caption lines of a ready
+  ad → text check (`moderateText`) → `rerender_ad_captions()` (saves them and puts the ad's render
+  tasks back in the worker's queue: no AI, no credits, limited per ad). `editedCues()` keeps each
+  line's timing. Tests: `captions.test.ts`.
 - `renders.ts` — `handleRenderCallback(taskId)` (from `/api/worker/callback`): after the render
   worker finished a task, saves the ad's poster (`thumbnail_key`), length and AI label. Reads the
   task from the database; idempotent. Tests: `renders.test.ts`.

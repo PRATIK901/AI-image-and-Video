@@ -9,6 +9,7 @@ import { readAdDraft, selectedHooks, type AdDraft } from "@/lib/ad-draft";
 import {
   creditsPerStep,
   dependencyOf,
+  isOptionalStep,
   latestJobs,
   modelCostUsd,
   planSteps,
@@ -22,6 +23,8 @@ import {
   brollInput,
   jobFile,
   jobSeconds,
+  jobWords,
+  transcriptInput,
   type RenderAsset,
   type RenderTaskInput,
 } from "@/lib/generation-inputs";
@@ -31,7 +34,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
 import { writeBrollPrompts } from "@/server/broll-prompts";
 import { failJob, JobError, prepareJob, submitJob } from "@/server/jobs";
-import { getTierPreset } from "@/server/models";
+import { getEnabledModels, getTierPreset } from "@/server/models";
 import { speechInput } from "@/server/tts";
 
 // The ad orchestrator: turns an ad project into finished ads.
@@ -39,7 +42,8 @@ import { speechInput } from "@/server/tts";
 //   startAdGeneration()  (generateAd action)  project → active, one ad per chosen hook, then
 //                        every step's job is prepared at once (credits held per step) and the
 //                        ones that wait for nothing are sent: the voice-overs and B-roll clips.
-//   advanceAd()          (fal webhook, cron)  sends presenter clips whose voice-over is ready,
+//   advanceAd()          (fal webhook, cron)  sends presenter clips (and the speech-to-text of
+//                        the captions) whose voice-over is ready,
 //                        cancels (refunds) the ones whose voice-over failed, marks ads that lost
 //                        a part as failed ("Needs retry") and creates the render tasks of ads
 //                        whose parts are all ready. Safe to call any time, any number of times.
@@ -50,6 +54,8 @@ import { speechInput } from "@/server/tts";
 // variations and the B-roll is shared; each ad adds only its own hook's voice + presenter clip.
 // The render worker joins hook + body + B-roll per ad and format. A failed step refunds only its
 // own credits (finish_job), so a retry never charges for the parts that worked.
+// Caption word timings ("words" steps, a speech-to-text model) are optional: an ad waits for
+// them to end, but goes ahead if they failed (the worker then estimates the timing).
 
 type JobRow = Database["public"]["Tables"]["jobs"]["Row"];
 type VariantRow = Database["public"]["Tables"]["ad_variants"]["Row"];
@@ -93,6 +99,7 @@ const kindOf: Record<PlannedStep["kind"], JobKind> = {
   voice: "voice",
   avatar: "avatar",
   broll: "broll",
+  words: "transcript",
 };
 
 // ---------------------------------------------------------------------------
@@ -268,9 +275,12 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
 
   // B-roll animates product photos: none without one (generateAd asks for a photo)
   const brollClips = draft.broll && product && photos.length > 0 ? preset.brollClips : 0;
+  // caption word timings: the first switched-on speech-to-text model (none = estimated timing)
+  const [transcriber] = await getEnabledModels("transcription");
   const planned = planSteps(
     project.variants.map((variant) => variant.id),
     brollClips,
+    Boolean(transcriber),
   );
 
   const voiceModelId = voice.model_id ?? preset.voice.id;
@@ -278,7 +288,12 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
   const { data: models, error } = await db()
     .from("models")
     .select("id, endpoint_id, cost_usd_per_unit, unit_size")
-    .in("id", [voiceModelId, preset.avatar.id, preset.broll.id]);
+    .in("id", [
+      voiceModelId,
+      preset.avatar.id,
+      preset.broll.id,
+      ...(transcriber ? [transcriber.id] : []),
+    ]);
   if (error) throw new Error(`Couldn't load the models: ${error.message}`);
   const model = (id: string) => {
     const found = models.find((item) => item.id === id);
@@ -320,6 +335,16 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
         draft.speed,
       );
       costs[item.step] = modelCostUsd(voiceModel, text.length);
+    } else if (item.kind === "words" && transcriber) {
+      modelId = transcriber.id;
+      // the audio URL is added when the voice-over is ready (advanceAd)
+      input = transcriptInput(transcriber.endpoint_id, {
+        language: languageById(draft.language).adLanguage,
+      });
+      costs[item.step] = modelCostUsd(
+        model(transcriber.id),
+        speakingSeconds(text, draft.language, draft.speed),
+      );
     } else if (item.kind === "avatar") {
       modelId = avatarModel.id;
       // the audio URL is added when the voice-over is ready (advanceAd)
@@ -357,7 +382,7 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
     input,
     credits: credits[item.step] ?? 0,
   }));
-  return { steps, brollClips };
+  return { steps, brollClips, transcripts: Boolean(transcriber) };
 }
 
 /** Saves each step's job and holds its credits; `held` collects the new job ids. */
@@ -411,6 +436,13 @@ async function loadJobs(projectId: string): Promise<ProjectJob[]> {
 const brollCount = (jobs: { step: string | null }[]) =>
   new Set(jobs.flatMap((job) => (job.step?.startsWith("broll:") ? [job.step] : []))).size;
 
+/** Whether the project was planned with speech-to-text steps (older ads weren't). */
+const hasTranscripts = (jobs: { step: string | null }[]) =>
+  jobs.some((job) => job.step !== null && isOptionalStep(job.step));
+
+const ended = (job: ProjectJob | undefined) =>
+  job?.status === "succeeded" || job?.status === "failed";
+
 /**
  * Moves an ad project forward. Idempotent: every change is guarded (a job is sent once,
  * finish_job ends a job once, render tasks are unique per ad and format).
@@ -457,14 +489,17 @@ export async function advanceAd(projectId: string) {
   ]);
   const assembling = new Set((renders ?? []).map((task) => task.ad_variant_id));
   const clips = brollCount(jobs);
+  const transcripts = hasTranscripts(jobs);
 
   for (const variant of project.variants) {
     // once its render tasks exist, a database trigger keeps the ad's status
     if (assembling.has(variant.id)) continue;
-    const parts = stepsForVariant(variant.id, clips).map((step) => latest.get(step));
+    const steps = stepsForVariant(variant.id, clips, transcripts);
+    const parts = steps.filter((step) => !isOptionalStep(step)).map((step) => latest.get(step));
+    const optional = steps.filter(isOptionalStep).map((step) => latest.get(step));
     if (parts.some((job) => job?.status === "failed")) {
       if (variant.status !== "failed") await setVariant(variant.id, "failed", NEEDS_RETRY);
-    } else if (parts.every((job) => job?.status === "succeeded")) {
+    } else if (parts.every((job) => job?.status === "succeeded") && optional.every(ended)) {
       await createRenderTasks(project, variant, latest, clips);
     } else if (parts.every(Boolean) && variant.status !== "generating") {
       await setVariant(variant.id, "generating", null);
@@ -522,10 +557,15 @@ async function createRenderTasks(
     if (!job || !file) throw new Error(`Step ${step} has no file.`);
     return { ...file, seconds: jobSeconds(job.output) };
   };
+  // what the speech-to-text heard (null: that step failed or wasn't planned → estimated timing)
+  const words = (step: string) => {
+    const job = latest.get(step);
+    return job?.status === "succeeded" ? jobWords(job.output) : null;
+  };
 
   const { draft } = project;
   const input: Omit<RenderTaskInput, "format"> = {
-    version: 1,
+    version: 2,
     projectId: project.id,
     variantId: variant.id,
     formats: variant.formats,
@@ -534,12 +574,14 @@ async function createRenderTasks(
         voice: asset(stepNames.hookVoice(variant.id)),
         presenter: asset(stepNames.hookAvatar(variant.id)),
         text: variant.hook_text ?? "",
+        words: words(stepNames.hookWords(variant.id)),
       },
       body: {
         voice: asset(stepNames.bodyVoice),
         presenter: asset(stepNames.bodyAvatar),
         text: script.body.trim(),
         cta: script.cta.trim(),
+        words: words(stepNames.bodyWords),
       },
     },
     broll: Array.from({ length: brollClips }, (_, index) => asset(stepNames.broll(index + 1))),
@@ -637,7 +679,7 @@ export async function retryVariant(workspaceId: string, variantId: string) {
   const jobs = await loadJobs(project.id);
   const latest = latestJobs(jobs);
   const plan = await buildPlan(project, jobs);
-  const needed = new Set(stepsForVariant(variantId, plan.brollClips));
+  const needed = new Set(stepsForVariant(variantId, plan.brollClips, plan.transcripts));
   const redo = plan.steps.filter((request) => {
     if (!needed.has(request.step)) return false;
     const job = latest.get(request.step);

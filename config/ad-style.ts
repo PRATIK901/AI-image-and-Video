@@ -37,6 +37,17 @@ export const adFormats = [
   { id: "1:1", label: "Square 1:1", hint: "Feeds and marketplaces", ratio: "1 / 1" },
 ] as const;
 
+/**
+ * Editing a finished ad's captions (/app/ads/<id> → Edit captions). Only the video is put
+ * together again (no AI, no credits), so it is free but limited per ad.
+ */
+export const captionEdits = {
+  /** Re-renders per ad after editing its captions. */
+  maxRerenders: 5,
+  /** Letters per caption line (long lines shrink, then wrap onto two lines). */
+  maxLineChars: 60,
+} as const;
+
 /** How many hook variations an ad can have (each is the same ad with a new first seconds). */
 export const hookVariations = { min: 1, max: 5 } as const;
 

@@ -37,6 +37,7 @@ const task = (id: string, format: string, extra: Row = {}): Row => ({
   status: "succeeded",
   poster_key: `poster-${format}.jpg`,
   duration_seconds: 21.5,
+  captions: [{ text: `Lines of ${format}`, start: 0, end: 1 }],
   ...extra,
 });
 
@@ -48,7 +49,13 @@ beforeEach(() => {
       task("t-run", "4:5", { status: "running" }),
     ],
     ad_variants: [
-      { id: "v1", formats: ["9:16", "1:1"], thumbnail_key: null, ai_label_embedded: false },
+      {
+        id: "v1",
+        formats: ["9:16", "1:1"],
+        thumbnail_key: null,
+        captions: null,
+        ai_label_embedded: false,
+      },
     ],
   };
 });
@@ -67,6 +74,14 @@ describe("handleRenderCallback", () => {
     expect(variant().thumbnail_key).toBe("poster-9:16.jpg");
     await handleRenderCallback("t-11"); // a repeat doesn't replace the 9:16 poster
     expect(variant().thumbnail_key).toBe("poster-9:16.jpg");
+  });
+
+  it("copies the caption lines, the first format's winning", async () => {
+    await handleRenderCallback("t-11");
+    expect(variant().captions).toEqual([{ text: "Lines of 1:1", start: 0, end: 1 }]);
+    await handleRenderCallback("t-916");
+    await handleRenderCallback("t-11");
+    expect(variant().captions).toEqual([{ text: "Lines of 9:16", start: 0, end: 1 }]);
   });
 
   it("ignores unknown and unfinished tasks", async () => {

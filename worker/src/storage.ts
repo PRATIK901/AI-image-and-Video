@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import {
+  DeleteObjectsCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -56,6 +57,17 @@ export function createStorage(env: WorkerEnv) {
         }),
       );
       return body.length;
+    },
+
+    /** Deletes files (e.g. the previous render of an ad). */
+    async remove(keys: string[]) {
+      if (keys.length === 0) return;
+      await client.send(
+        new DeleteObjectsCommand({
+          Bucket: env.R2_BUCKET,
+          Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
     },
   };
 }

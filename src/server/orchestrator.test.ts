@@ -10,6 +10,8 @@ const fake = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
   submitted: [] as [string, Row][],
   prepared: [] as Row[],
+  /** The switched-on speech-to-text model (caption word timings), or none. */
+  transcriber: null as Row | null,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -102,6 +104,7 @@ vi.mock("@/server/jobs", () => {
   };
 });
 vi.mock("@/server/models", () => ({
+  getEnabledModels: async () => (fake.transcriber ? [fake.transcriber] : []),
   getTierPreset: async () => ({
     tier: "standard",
     avatar: { id: "m-avatar", credits: 200, credits_per_hook: 50 },
@@ -118,6 +121,7 @@ vi.mock("@/server/broll-prompts", () => ({
 vi.mock("@/lib/r2", () => ({ getPublicUrl: (key: string) => `https://cdn/${key}` }));
 
 const { advanceAd, retryVariant, NEEDS_RETRY } = await import("./orchestrator");
+type RenderInput = import("@/lib/generation-inputs").RenderTaskInput;
 
 const P = "project-1";
 const PRODUCT = "00000000-0000-4000-8000-0000000000a1";
@@ -163,6 +167,7 @@ const job = (step: string, status: string, extra: Row = {}): Row => ({
 beforeEach(() => {
   fake.submitted = [];
   fake.prepared = [];
+  fake.transcriber = null;
   fake.tables = {
     ad_projects: [
       { id: P, workspace_id: WS, settings: draft, product_id: PRODUCT, brand_kit_id: null },
@@ -198,6 +203,12 @@ beforeEach(() => {
         endpoint_id: "fal-ai/kling-video/v3/standard/image-to-video",
         cost_usd_per_unit: 0.084,
         unit_size: 1,
+      },
+      {
+        id: "m-stt",
+        endpoint_id: "fal-ai/elevenlabs/speech-to-text/scribe-v2",
+        cost_usd_per_unit: 0.008,
+        unit_size: 60,
       },
     ],
     jobs: [],
@@ -248,19 +259,55 @@ describe("advanceAd", () => {
     expect(fake.tables.render_tasks!.map((task) => task.format)).toEqual(["9:16", "1:1"]);
     const input = fake.tables.render_tasks![0]!.input as Row;
     expect(input).toMatchObject({
-      version: 1,
+      version: 2,
       format: "9:16",
       watermark: false,
       watermarkText: null,
       aiLabel: true,
       segments: {
-        hook: { presenter: { key: `k/hook:${MAIN}:avatar`, seconds: 4 }, text: "Dry skin?" },
-        body: { voice: { key: "k/body:voice" }, cta: "Shop now." },
+        hook: {
+          presenter: { key: `k/hook:${MAIN}:avatar`, seconds: 4 },
+          text: "Dry skin?",
+          words: null,
+        },
+        body: { voice: { key: "k/body:voice" }, cta: "Shop now.", words: null },
       },
       broll: [],
+      captions: { style: "bold-pop" },
     });
     await advanceAd(P); // a second call changes nothing
     expect(fake.tables.render_tasks).toHaveLength(2);
+  });
+
+  it("sends the speech-to-text with the voice-over's audio and waits for it", async () => {
+    setJobs(
+      job("body:voice", "succeeded"),
+      job("body:avatar", "succeeded"),
+      job("body:words", "queued", { waiting: true }),
+      job(`hook:${MAIN}:voice`, "succeeded"),
+      job(`hook:${MAIN}:avatar`, "succeeded"),
+      job(`hook:${MAIN}:words`, "running"),
+    );
+    await advanceAd(P);
+    expect(fake.submitted).toEqual([["body:words", { audio_url: "https://cdn/k/body:voice" }]]);
+    expect(fake.tables.render_tasks).toEqual([]); // the timings aren't back yet
+  });
+
+  it("goes ahead without timings when the speech-to-text failed, and passes them when not", async () => {
+    const heard = { words: [{ text: "Dry", start: 0.1, end: 0.4, type: "word" }] };
+    setJobs(
+      job("body:voice", "succeeded"),
+      job("body:avatar", "succeeded"),
+      job("body:words", "failed"),
+      job(`hook:${MAIN}:voice`, "succeeded"),
+      job(`hook:${MAIN}:avatar`, "succeeded"),
+      job(`hook:${MAIN}:words`, "succeeded", { output: { files: [], result: heard } }),
+    );
+    await advanceAd(P);
+    expect(variant().status).not.toBe("failed");
+    const input = fake.tables.render_tasks![0]!.input as RenderInput;
+    expect(input.segments.hook.words).toEqual([{ text: "Dry", start: 0.1, end: 0.4 }]);
+    expect(input.segments.body.words).toBeNull();
   });
 });
 
@@ -281,6 +328,24 @@ describe("retryVariant", () => {
     // the new voice-over is sent now; its presenter clip waits for it
     expect(fake.submitted.map(([id]) => id)).toEqual(["job-new-0"]);
     expect(variant().status).toBe("generating");
+  });
+
+  it("plans the speech-to-text of a new voice-over when a transcription model is on", async () => {
+    fake.transcriber = { id: "m-stt", endpoint_id: "fal-ai/elevenlabs/speech-to-text/scribe-v2" };
+    variant().status = "failed";
+    setJobs(
+      job("body:voice", "succeeded"),
+      job("body:avatar", "succeeded"),
+      job(`hook:${MAIN}:voice`, "failed"),
+      job(`hook:${MAIN}:avatar`, "failed"),
+    );
+    await retryVariant(WS, MAIN);
+    const words = fake.prepared.find((request) => request.step === `hook:${MAIN}:words`);
+    expect(words).toMatchObject({
+      kind: "transcript",
+      modelId: "m-stt",
+      input: { language_code: "eng", diarize: false, tag_audio_events: false },
+    });
   });
 
   it("puts a failed assembly back in the worker's queue", async () => {

@@ -7,3 +7,7 @@
   "Needs retry" with a **Retry** button (`retryAd` in `src/app/(dashboard)/app/ads/[adId]/actions.ts`).
   Live through Supabase Realtime by `useAdProgress()` (`src/lib/use-ad-progress.ts`: ads, jobs and
   render tasks of the project). Client.
+- `caption-editor.tsx` — `CaptionEditor`: "Edit captions" on a ready ad. One box per caption line
+  (from `ad_variants.captions`, the lines in the current video); saving calls `editCaptions`
+  (same actions file) → only the video is put together again, free, at most
+  `captionEdits.maxRerenders` times per ad (`config/ad-style.ts`). Client.

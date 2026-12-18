@@ -240,7 +240,9 @@ export async function listProjectVariants(workspaceId: string, projectId: string
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("ad_variants")
-    .select("id, kind, hook_text, language, tier, formats, status, watermarked, error, created_at")
+    .select(
+      "id, kind, hook_text, language, tier, formats, status, watermarked, error, captions, caption_rerenders, created_at",
+    )
     .eq("workspace_id", workspaceId)
     .eq("project_id", projectId)
     .order("created_at");

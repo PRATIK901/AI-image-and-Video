@@ -8,7 +8,7 @@
 //     avatar  = one whole ad in that tier (presenter + voice + B-roll + script + render)
 //     lipsync = one video in one extra language
 //     image   = one product image set (4 images)
-//     voice / video / text = 0, because they are parts of an ad and included in its price
+//     voice / video / text / transcription = 0, because they are parts of an ad and included in its price
 // - credits_per_hook: avatar models only, one extra hook variation (new first 5 seconds)
 //
 // Checked 2026-12-17 on the providers' own pages. "CHECK" marks values to confirm by hand
@@ -133,6 +133,27 @@ const models: ModelInsert[] = [
     badge: null,
     description: "Natural AI voice-over.",
     sort_order: 50,
+  },
+
+  // ---------- speech-to-text (caption word timings) ----------
+  {
+    // Checked 2026-12-18 on fal: "$0.008 per minute of input audio" (30% more with keyterms,
+    // which we don't use). Word-level start/end times; 99 languages (Hindi code unverified).
+    // Chosen over fal-ai/whisper (no usable price on its page) and fal-ai/wizper (no word level).
+    slug: "elevenlabs-scribe-v2",
+    name: "ElevenLabs Scribe v2",
+    provider: "fal",
+    endpoint_id: "fal-ai/elevenlabs/speech-to-text/scribe-v2",
+    type: "transcription",
+    tier: null,
+    cost_usd_per_unit: 0.008,
+    unit: "second",
+    unit_size: 60,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Word timings for captions.",
+    sort_order: 55,
   },
 
   // ---------- B-roll video ----------

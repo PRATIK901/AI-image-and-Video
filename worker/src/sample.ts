@@ -1,15 +1,20 @@
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { captionStyles } from "@config/ad-style";
 import type { RenderTaskInput } from "@/lib/generation-inputs";
+import { ASSETS_DIR } from "./assets";
 import { ffmpeg, type Tools } from "./ffmpeg";
 import { createLogger, megabytes, seconds } from "./log";
+import { captionStyleOf } from "./render/caption-styles";
+import { createMeasure } from "./render/fonts";
 import { renderAd } from "./render/render";
-import { stat } from "node:fs/promises";
 
 // npm run sample — renders a test ad in all 3 formats from made-up clips (colour bars, tones),
 // without Supabase, R2 or API keys. Checks that FFmpeg, fonts and the edit work on this machine
 // (or inside the Docker image). Output: worker/out/ (or SAMPLE_OUT_DIR).
-//   npm run sample -- --hindi    Hindi captions (checks Devanagari text)
+//   npm run sample -- --hindi             Hindi captions (checks Devanagari text)
+//   npm run sample -- --style=karaoke     another caption style (default bold-pop)
+//   npm run sample -- --all-styles        the 5 caption styles, 9:16 only (sample-<style>.mp4)
 
 const tools: Tools = {
   ffmpeg: process.env.FFMPEG_PATH ?? "ffmpeg",
@@ -17,6 +22,10 @@ const tools: Tools = {
 };
 const log = createLogger("sample");
 const hindi = process.argv.includes("--hindi");
+const allStyles = process.argv.includes("--all-styles");
+const style = captionStyleOf(
+  process.argv.find((arg) => arg.startsWith("--style="))?.slice("--style=".length) ?? "",
+);
 const dir = path.resolve(process.env.SAMPLE_OUT_DIR ?? "out");
 
 const text = hindi
@@ -27,7 +36,7 @@ const text = hindi
     }
   : {
       hook: "Is your skin always dry by noon?",
-      body: "This serum is light, sinks in fast and keeps your skin soft all day. One drop is enough.",
+      body: "This serum is light, sinks in fast and keeps your skin glowing all day. One drop is enough.",
       cta: "Tap the link and try it today!",
     };
 
@@ -52,10 +61,10 @@ const make: [string, string[]][] = [
   ["logo.png", ["-f", "lavfi", "-i", "color=c=0xFACC15:s=400x160:d=1", "-frames:v", "1"]],
 ];
 
-const input = (format: RenderTaskInput["format"]): RenderTaskInput => {
+const input = (format: RenderTaskInput["format"], captionStyle: string): RenderTaskInput => {
   const asset = (key: string) => ({ key, url: key, seconds: null });
   return {
-    version: 1,
+    version: 2,
     projectId: "sample",
     variantId: "sample",
     format,
@@ -65,17 +74,19 @@ const input = (format: RenderTaskInput["format"]): RenderTaskInput => {
         voice: asset("hook-voice.mp3"),
         presenter: asset("hook-presenter.mp4"),
         text: text.hook,
+        words: null,
       },
       body: {
         voice: asset("body-voice.mp3"),
         presenter: asset("body-presenter.mp4"),
         text: text.body,
         cta: text.cta,
+        words: null,
       },
     },
     broll: [asset("broll-1.mp4"), asset("broll-2.mp4")],
     language: hindi ? "hindi" : "english",
-    captions: { style: "bold-pop" },
+    captions: { style: captionStyle },
     music: "upbeat",
     endCard: true,
     brandKit: {
@@ -103,10 +114,17 @@ async function main() {
   for (const [file, args] of make) await ffmpeg(tools, [...args, file], dir);
   log.info("Made test clips", { folder: dir });
 
-  for (const format of ["9:16", "4:5", "1:1"] as const) {
-    const name = format.replace(":", "x");
+  const measure = createMeasure(path.join(ASSETS_DIR, "fonts"));
+  const runs = allStyles
+    ? captionStyles.map((item) => ({ format: "9:16" as const, style: item.id, name: item.id }))
+    : (["9:16", "4:5", "1:1"] as const).map((format) => ({
+        format,
+        style,
+        name: format.replace(":", "x"),
+      }));
+  for (const { format, style: captionStyle, name } of runs) {
     const result = await renderAd({
-      input: input(format),
+      input: input(format, captionStyle),
       files: {
         hookVoice: "hook-voice.mp3",
         hookPresenter: "hook-presenter.mp4",
@@ -119,7 +137,9 @@ async function main() {
       },
       dir,
       tools,
-      log: log.child(format),
+      log: log.child(`${format} ${captionStyle}`),
+      assetsDir: ASSETS_DIR,
+      measure,
       out: { video: `sample-${name}.mp4`, poster: `sample-${name}.jpg` },
     });
     const size = (await stat(path.join(dir, result.video))).size;

@@ -28,7 +28,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                                                                                                                                                                                                                  | Done, tested on the real project — do the dashboard steps in "Sign-in setup"                                                                                                           |
 | App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                                                                                                                                                                                                                | Done — sections show real data or empty states; ad studio, editors and payments come later                                                                                             |
 | Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`                                                                                                                                                                                                | Done — 45 SQL checks + 26 unit tests; used by the ad orchestrator (credits held per step)                                                                                              |
-| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                                                                                                                                                                           | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)                                                                                                    |
+| AI model catalog (14 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                                                                                                                                                                           | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)                                                                                                    |
 | AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                                                                                                                                                                                  | Done — unit-tested; live test waits for your API keys                                                                                                                                  |
 | Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                                                                                                                                                                                        | Done — 13 unit tests; moderation checks scripts on Generate, the text model writes B-roll prompts                                                                                      |
 | Product import (`/app/products`): paste a link (Shopify, WooCommerce, Amazon, Flipkart) or add by hand; safe page reader; AI benefits; photos to R2; editable product card                                                                                                                                  | Done — 13 SQL checks + 95 unit tests; you still need to check it in the browser (see How to test)                                                                                      |
@@ -41,6 +41,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                                                                                                                                                                           | Done — tested; real uploads wait for your R2 bucket                                                                                                                                    |
 | Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                                                                                                                                                                                   | Done — tested live; real AI jobs wait for API keys + R2                                                                                                                                |
 | Render worker (`/worker`, Node.js + FFmpeg, Railway): claims render tasks safely, heartbeat, hook + body with B-roll cutaways (full / picture-in-picture), ducked music, corner logo, captions, end card, trial watermark, AI metadata; 9:16 / 4:5 / 1:1 MP4 + poster to R2; 2 retries; callback to the app | Done — 24 SQL checks + 19 worker tests + 5 app tests; sample renders checked on this PC (English + Hindi); not deployed (Railway steps in `worker/README.md`)                          |
+| Captions: word timings from speech-to-text (fal Scribe v2, optional "words" step), 5 styles drawn by the worker (bold pop, minimal, karaoke, boxed, emoji), bundled fonts incl. Noto Sans Devanagari, Reels safe zones, "Edit captions" on a ready ad (re-renders only the video, free, 5× per ad)          | Done — 12 SQL checks + 24 new worker tests + 11 new app tests; all 5 styles + Hindi rendered and checked on this PC; a real transcript needs `FAL_KEY`                                 |
 | Billing layer (provider-agnostic)                                                                                                                                                                                                                                                                           | Not started                                                                                                                                                                            |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                               | Not started                                                                                                                                                                            |
 
@@ -121,10 +122,11 @@ I am rich/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
-│   └── tests/               # credits / catalog / jobs / brand_kits / products / presenters / voices / ad_drafts / ad_generation / render_worker .test.sql (npm run db:test, always rolled back)
+│   └── tests/               # credits / catalog / jobs / brand_kits / products / presenters / voices / ad_drafts / ad_generation / render_worker / captions .test.sql (npm run db:test, always rolled back)
 ├── vercel.json              # Vercel settings: the 5-minute job sync cron (needs the Pro plan)
 ├── worker/                  # Render worker: separate Node.js + TypeScript + FFmpeg service (Railway), own package.json,
-│                            #   Dockerfile, .env.example; src/ (loop, queue, R2, FFmpeg edit), README with run + deploy steps
+│                            #   Dockerfile, .env.example; src/ (loop, queue, R2, FFmpeg edit, caption styles), assets/
+│                            #   (bundled fonts + emoji pictures), scripts/make-emoji.ts, README with run + deploy steps
 ├── .dockerignore            # What the worker's Docker build may see (worker/, src/lib/, config/ — never .env files)
 ├── public/                  # Static files served as-is (images, videos)
 │   ├── demo/serum.svg       # Product picture used in the fake demo
@@ -221,7 +223,8 @@ I am rich/
     │                        #   drafts.ts (save / delete create-ad drafts, lookups for Generate),
     │                        #   orchestrator.ts (startAdGeneration, advanceAd, retryVariant: ad project → jobs → render tasks) + tests,
     │                        #   broll-prompts.ts (B-roll prompts from the text model, with fallbacks),
-    │                        #   renders.ts (after the render worker: poster, length, AI label on the ad) + tests,
+    │                        #   renders.ts (after the render worker: poster, length, AI label, caption lines on the ad) + tests,
+    │                        #   captions.ts (editAdCaptions: edited caption lines → re-render, free) + tests,
     │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
     │                        #   jobs.ts (createJob = prepareJob + submitJob, failJob, webhooks, syncJob, syncStuckJobs) + tests,
     │                        #   llm.ts (enhancePrompt, moderateText, summariseProduct via OpenRouter) + tests,
@@ -694,10 +697,35 @@ So an ad with 3 hooks makes the 20-second body once and only three short hook cl
 A separate service (its own `package.json`, Node.js 22 + TypeScript bundled with esbuild, FFmpeg) that runs on Railway. Full details, file list, local run and the Railway steps: **`worker/README.md`**.
 
 1. **Queue** (migration `20261218165522_render_worker.sql`, service role only): `claim_render_task(worker)` hands out the oldest queued task with `FOR UPDATE SKIP LOCKED` (two workers never get the same one) and takes over tasks whose worker stopped sending heartbeats for 2 minutes; `heartbeat_render_task` every 20 s; `finish_render_task` saves the file, poster and length — or puts a failed task back in the queue after 30 s / 60 s (**2 retries**), then fails it for good (the ad shows "Needs retry"; Retry resets the attempts); `release_render_task` on shutdown (not counted as a try).
-2. **The edit** (per ad and format): hook part → body part with **B-roll cutaways** (spread over the body, away from its first and last second: full screen, then picture-in-picture) → **end card** (2.5 s: brand colours from `endCardLook()`, logo, CTA button, website, Instagram). Over it: **captions** (word times estimated from the voice length; MiniMax has no timestamps), **logo** top-left, **trial watermark** (`watermarkText` from the orchestrator, e.g. "Made with YourBrand · Free trial"), a small **"AI-generated"** label. **Music**: `music/<mood>.mp3` from R2, looped, faded, and **ducked** under the voice (sidechain compression). Hindi captions are shaped correctly (libass + Noto Sans Devanagari).
-3. **Output:** H.264 MP4 (9:16 = 1080x1920, 4:5 = 1080x1350, 1:1 = 1080x1080, 30 fps, AAC, fast start) with AI metadata tags (`ai_generated=true`, comment, description) + poster JPG → R2 `workspaces/<id>/renders/<ad id>/ad-9x16.mp4` / `poster-9x16.jpg` (object metadata `ai-generated: true`). The database trigger marks the ad **ready** with `outputs = { "9:16": "<key>", … }` once every format is done.
-4. **Callback:** the worker calls `POST /api/worker/callback` (`Authorization: Bearer WORKER_SECRET`, `{ taskId }`); the app (`src/server/renders.ts`) reads the task from the database and saves the ad's **poster** (`thumbnail_key`, the first format's wins), **length** and `ai_label_embedded = true`.
+2. **The edit** (per ad and format): hook part → body part with **B-roll cutaways** (spread over the body, away from its first and last second: full screen, then picture-in-picture) → **end card** (2.5 s: brand colours from `endCardLook()`, logo, CTA button, website, Instagram). Over it: **captions** (see "Captions" below), **logo** top-left, **trial watermark** (`watermarkText` from the orchestrator, e.g. "Made with YourBrand · Free trial"), a small **"AI-generated"** label. **Music**: `music/<mood>.mp3` from R2, looped, faded, and **ducked** under the voice (sidechain compression). Everything on the video stays inside the safe zone (see "Captions").
+3. **Output:** H.264 MP4 (9:16 = 1080x1920, 4:5 = 1080x1350, 1:1 = 1080x1080, 30 fps, AAC, fast start) with AI metadata tags (`ai_generated=true`, comment, description) + poster JPG → R2 `workspaces/<id>/renders/<ad id>/ad-9x16-<stamp>.mp4` / `poster-9x16-<stamp>.jpg` (object metadata `ai-generated: true`; new names every render because files are cached as immutable, and the previous render's files are deleted). The database trigger marks the ad **ready** with `outputs = { "9:16": "<key>", … }` once every format is done.
+4. **Callback:** the worker calls `POST /api/worker/callback` (`Authorization: Bearer WORKER_SECRET`, `{ taskId }`); the app (`src/server/renders.ts`) reads the task from the database and saves the ad's **poster** (`thumbnail_key`, the first format's wins), **length**, `ai_label_embedded = true` and the **caption lines** in the video (`ad_variants.captions`, for the caption editor).
 5. **Music files** are yours to provide: upload MP3s you have the rights to as `music/upbeat.mp3`, `music/calm.mp3`, `music/festive.mp3` in the R2 bucket. Without them ads render without music (the log says so).
+
+### Captions (word timings, 5 styles, safe zones, editing)
+
+1. **Word timings.** MiniMax voice-overs come without word timestamps, so each voice-over gets a short **"words" step** (`body:words`, `hook:<id>:words`; job kind `transcript`). It runs **fal ElevenLabs Scribe v2** (`fal-ai/elevenlabs/speech-to-text/scribe-v2`, $0.008 per audio minute ≈ ₹0.25 per 20-second ad; `transcriptInput()` sends `language_code` "eng" / "hin", or nothing for Hinglish so it detects it). It starts as soon as its voice-over is ready, next to the presenter clip. Its tiny cost is part of the ad's price (credits split by cost, like the other steps). The step is **optional**: the ad waits for it to end, but if it **fails** the ad still goes ahead and the worker **estimates** the timing. Switch it off by disabling the model in `scripts/seed-models.ts` (no transcription model enabled = no words steps).
+2. **Matching.** The worker shows the **script's own words** (our spelling, e.g. Hinglish in Latin letters) with the **times heard** (`alignWords`: words found in the transcript take its times, the others are shared out between their neighbours; speaking starts and ends where the transcript says).
+3. **5 styles** (chosen in the wizard; drawn in `worker/src/render/caption-styles.ts`):
+   - **Bold pop:** big capitals that appear word by word, each word popping in.
+   - **Minimal:** smaller, clean lines that fade.
+   - **Karaoke:** the whole line, with the word being said in the brand kit's accent colour (`captionHighlight()`).
+   - **Boxed:** white text in a dark **rounded** box, measured to fit the text.
+   - **Emoji:** bold lines popping in, with a colour emoji above some of them. The emoji is picked from the words said (keywords in English, Hinglish and Hindi, e.g. skin → ✨, today → ⏰, Diwali → 🪔). It never adds a claim.
+   - Lines are made to fit the screen. Long edited lines shrink a little, then wrap onto two lines.
+4. **Fonts:** bundled in `worker/assets/fonts` (all free OFL fonts, licences beside them).
+   - Noto Sans and **Noto Sans Devanagari** (Hindi).
+   - The 8 brand-kit caption fonts (the kit's font is used for captions, brand name and CTA).
+   - Hindi lines use the brand font when it has Hindi letters (Poppins, Baloo 2, Mukta, Hind, Rozha One), else Noto Sans Devanagari.
+   - Captions look the same on Railway and on any computer.
+5. **Safe zones** (`worker/src/render/safe-zones.ts`):
+   - **9:16:** nothing in the top 14%, the bottom 35% or 6% at each side, so Reels / Stories / Shorts buttons and text don't cover captions, logo, labels or the picture-in-picture box.
+   - **4:5 and 1:1:** small margins.
+6. **Edit captions** (`/app/ads/<id>`, a **Ready** ad):
+   - "Edit captions" shows one box per line (the lines in the current video, with their time). Change a word, shorten a line, or empty it to hide it.
+   - "Save and re-make video" checks the text (`moderateText`). Then `rerender_ad_captions()` saves the lines and puts every format back in the worker's queue: **only the assembly runs again, no AI, no credits**.
+   - Each line keeps its timing; unchanged lines keep their exact word times.
+   - Limited to **5 per ad** (`captionEdits` in `config/ad-style.ts`, max 60 letters per line). The old video stays until the new one is done.
 
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
@@ -731,7 +759,7 @@ Two small server-only helpers on OpenRouter. The model comes from `OPENROUTER_MO
 
 `scripts/seed-models.ts` (`npm run db:seed-models`) writes every AI model we resell into the `models` table: provider id, **our cost per unit in USD** (`cost_usd_per_unit` per `unit_size` `unit`s) and **our credit price** (`credits`). Run it again after editing it — rows are matched by `slug` and updated, never duplicated. Code reads the catalog through `src/server/models.ts`: `getEnabledModels(type)` (switched-on models of one type, in order; our costs are left out so the result is safe for the browser) and `getTierPreset(tier)`.
 
-**What `credits` means per type:** avatar = one whole ad in that tier (presenter + voice + B-roll + script + render) and `credits_per_hook` = one extra hook; lipsync = one video in one extra language; image = one set of 4 images; voice / video / text = 0 (parts of an ad, included in its price — their cost is still stored so we can see our margin).
+**What `credits` means per type:** avatar = one whole ad in that tier (presenter + voice + B-roll + script + render) and `credits_per_hook` = one extra hook; lipsync = one video in one extra language; image = one set of 4 images; voice / video / text / transcription = 0 (parts of an ad, included in its price — their cost is still stored so we can see our margin).
 
 **Ad tier presets** (`ad_tier_presets` table, one row per tier; change them in the script's `presets` list and re-run):
 
@@ -745,21 +773,22 @@ The database refuses a preset with the wrong kind of model (e.g. a voice model a
 
 **The catalog — checked on the providers' pages on 2026-12-17:**
 
-| Model (slug)                       | Provider id                                         | Our cost                                 | Credits         | Status                                                                                                                                            |
-| ---------------------------------- | --------------------------------------------------- | ---------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FlashTalk (`flashtalk`)            | `fal-ai/flashtalk`                                  | $0.02 / s                                | 200, hook 50    | ✅ confirmed — ⚠ **deprecated on fal**                                                                                                            |
-| Kling AI Avatar v2 Standard        | `fal-ai/kling-video/ai-avatar/v2/standard`          | $0.0562 / s                              | 400, hook 50    | ✅ confirmed                                                                                                                                      |
-| Kling AI Avatar v2 Pro             | `fal-ai/kling-video/ai-avatar/v2/pro`               | $0.115 / s                               | 1000, hook 50   | ✅ confirmed                                                                                                                                      |
-| OmniHuman 1.5 (switched off)       | `fal-ai/bytedance/omnihuman/v1.5`                   | $0.16 / s                                | 1000, hook 50   | ✅ confirmed (an old fal docs page still says $0.14)                                                                                              |
-| Kling LipSync                      | `fal-ai/kling-video/lipsync/audio-to-video`         | $0.014 / input second, rounded up to 5 s | 50              | ✅ confirmed (2–10 s clips only)                                                                                                                  |
-| MiniMax Speech 2.8 Turbo           | `fal-ai/minimax/speech-2.8-turbo`                   | $0.06 / 1,000 characters                 | 0 (included)    | ✅ confirmed                                                                                                                                      |
-| Seedance 2.0 Fast                  | `bytedance/seedance-2.0/fast/image-to-video`        | $0.2419 / s (720p)                       | 0 (included)    | ✅ confirmed (no `fal-ai/` prefix) — not used by a preset (too expensive); 480p price not listed                                                  |
-| Kling 3.0 Standard                 | `fal-ai/kling-video/v3/standard/image-to-video`     | $0.084 / s (audio off)                   | 0 (included)    | ✅ confirmed — B-roll of Standard + HD (replaced Seedance)                                                                                        |
-| Kling 3.0 Pro                      | `fal-ai/kling-video/v3/pro/image-to-video`          | $0.112 / s (audio off)                   | 0 (included)    | ✅ confirmed                                                                                                                                      |
-| Wan 2.2 Lightning, draft (Prodia)  | `inference.tenstorrent.wan2-2-lightning.img2vid.v1` | $0.084 per video (flat)                  | 0 (included)    | ⚠ **check manually**: Prodia's main job type `inference.wan2-2.lightning.img2vid.v0` has no published price — ask with `?price=true` and pick one |
-| Seedream 4.5 (edit)                | `fal-ai/bytedance/seedream/v4.5/edit`               | $0.04 / image                            | 40 per set of 4 | ✅ confirmed                                                                                                                                      |
-| FLUX.1 Kontext [pro]               | `fal-ai/flux-pro/kontext`                           | $0.04 / image                            | 40 per set of 4 | ✅ confirmed (FLUX family; `fal-ai/flux-2-pro/edit` at $0.03 / MP is an alternative)                                                              |
-| Gemini 2.5 Flash-Lite (OpenRouter) | `google/gemini-2.5-flash-lite`                      | stored $0.40 / million output tokens     | 0 (included)    | ⚠ **check manually**: id confirmed, but OpenRouter shows several provider prices ($0.20–0.72 / M output)                                          |
+| Model (slug)                          | Provider id                                         | Our cost                                 | Credits         | Status                                                                                                                                            |
+| ------------------------------------- | --------------------------------------------------- | ---------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FlashTalk (`flashtalk`)               | `fal-ai/flashtalk`                                  | $0.02 / s                                | 200, hook 50    | ✅ confirmed — ⚠ **deprecated on fal**                                                                                                            |
+| Kling AI Avatar v2 Standard           | `fal-ai/kling-video/ai-avatar/v2/standard`          | $0.0562 / s                              | 400, hook 50    | ✅ confirmed                                                                                                                                      |
+| Kling AI Avatar v2 Pro                | `fal-ai/kling-video/ai-avatar/v2/pro`               | $0.115 / s                               | 1000, hook 50   | ✅ confirmed                                                                                                                                      |
+| OmniHuman 1.5 (switched off)          | `fal-ai/bytedance/omnihuman/v1.5`                   | $0.16 / s                                | 1000, hook 50   | ✅ confirmed (an old fal docs page still says $0.14)                                                                                              |
+| Kling LipSync                         | `fal-ai/kling-video/lipsync/audio-to-video`         | $0.014 / input second, rounded up to 5 s | 50              | ✅ confirmed (2–10 s clips only)                                                                                                                  |
+| MiniMax Speech 2.8 Turbo              | `fal-ai/minimax/speech-2.8-turbo`                   | $0.06 / 1,000 characters                 | 0 (included)    | ✅ confirmed                                                                                                                                      |
+| ElevenLabs Scribe v2 (speech-to-text) | `fal-ai/elevenlabs/speech-to-text/scribe-v2`        | $0.008 / audio minute                    | 0 (included)    | ✅ confirmed 2026-12-18 — caption word timings; Hindi code `hin` not listed on fal (unverified)                                                   |
+| Seedance 2.0 Fast                     | `bytedance/seedance-2.0/fast/image-to-video`        | $0.2419 / s (720p)                       | 0 (included)    | ✅ confirmed (no `fal-ai/` prefix) — not used by a preset (too expensive); 480p price not listed                                                  |
+| Kling 3.0 Standard                    | `fal-ai/kling-video/v3/standard/image-to-video`     | $0.084 / s (audio off)                   | 0 (included)    | ✅ confirmed — B-roll of Standard + HD (replaced Seedance)                                                                                        |
+| Kling 3.0 Pro                         | `fal-ai/kling-video/v3/pro/image-to-video`          | $0.112 / s (audio off)                   | 0 (included)    | ✅ confirmed                                                                                                                                      |
+| Wan 2.2 Lightning, draft (Prodia)     | `inference.tenstorrent.wan2-2-lightning.img2vid.v1` | $0.084 per video (flat)                  | 0 (included)    | ⚠ **check manually**: Prodia's main job type `inference.wan2-2.lightning.img2vid.v0` has no published price — ask with `?price=true` and pick one |
+| Seedream 4.5 (edit)                   | `fal-ai/bytedance/seedream/v4.5/edit`               | $0.04 / image                            | 40 per set of 4 | ✅ confirmed                                                                                                                                      |
+| FLUX.1 Kontext [pro]                  | `fal-ai/flux-pro/kontext`                           | $0.04 / image                            | 40 per set of 4 | ✅ confirmed (FLUX family; `fal-ai/flux-2-pro/edit` at $0.03 / MP is an alternative)                                                              |
+| Gemini 2.5 Flash-Lite (OpenRouter)    | `google/gemini-2.5-flash-lite`                      | stored $0.40 / million output tokens     | 0 (included)    | ⚠ **check manually**: id confirmed, but OpenRouter shows several provider prices ($0.20–0.72 / M output)                                          |
 
 **What an ad really costs us** (20 s presenter, ~350-character voice-over, 2 × 5 s B-roll; at ~₹88 per $; script cost is tiny). A credit earns us ₹1.00 (Starter), ₹0.91 (Growth) or ₹0.83 (Agency). The presets first used Seedance 2.0 Fast as CLAUDE.md said; on 2026-12-17 Standard and HD were switched to Kling 3.0 Standard (last column = today):
 
@@ -1166,10 +1195,30 @@ npm run format:check
 
 **Render worker**
 
-1. `npm run worker:test` (19 tests: timeline, captions, overlays, FFmpeg commands), `npm run worker:typecheck`, and `npm test` in the project (callback route + `renders.ts`). `npm run db:test` → `all_render_worker_tests_passed: 24`.
-2. **Sample render, no keys** (needs FFmpeg: `ffmpeg -version`): `npm run worker:sample` → `worker/out/sample-9x16.mp4`, `sample-4x5.mp4`, `sample-1x1.mp4` + JPGs (about 2 minutes). Play them: captions at the bottom, yellow box = corner logo, at ~4 s a full-screen cutaway, at ~8 s a picture-in-picture box top right, the watermark and "AI-generated" at the top, the last 2.5 s a purple-blue end card with "Shop now", the website and Instagram. `npm run worker:sample -- --hindi` → Hindi captions with correctly joined letters.
+1. `npm run worker:test` (43 tests: timeline, captions, caption styles, overlays, FFmpeg commands, assets), `npm run worker:typecheck`, and `npm test` in the project (callback route + `renders.ts`). `npm run db:test` → `all_render_worker_tests_passed: 24`.
+2. **Sample render, no keys** (needs FFmpeg: `ffmpeg -version`): `npm run worker:sample` → `worker/out/sample-9x16.mp4`, `sample-4x5.mp4`, `sample-1x1.mp4` + JPGs (about 2 minutes). Play them: captions in the lower middle (above the Reels safe zone), yellow box = corner logo, at ~4 s a full-screen cutaway, at ~8 s a picture-in-picture box top right, the watermark and "AI-generated" near the top (below the top 14%), the last 2.5 s a purple-blue end card with "Shop now", the website and Instagram. `npm run worker:sample -- --hindi` → Hindi captions with correctly joined letters.
 3. **Real run** (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`, the tunnel): fill `worker/.env`, start the app, then `cd worker && npm run dev`. Generate an ad; when its steps are ✓, the worker log shows `Claimed … Done`, the status page's Assembly turns ✓ and the ad is **Ready**; R2 has `workspaces/<id>/renders/<ad>/ad-9x16.mp4`. In Supabase `render_tasks`: `status succeeded`, `output_key`, `poster_key`; in `ad_variants`: `thumbnail_key` and `ai_label_embedded = true`.
 4. **Retries:** stop the worker mid-render with Ctrl+C → the task is `queued` again. Delete a voice file from R2 and run → `Failed: Missing file…`, retried twice, then the ad shows Needs retry.
+
+**Captions**
+
+1. `npm run worker:test` (43 tests incl. caption styles, transcript matching, emoji, fonts, safe zones), `npm test` (words step, transcript input, caption edits), `npm run db:test` → `all_caption_tests_passed: 12`.
+2. **All 5 styles, no keys:** `npm run worker:sample -- --all-styles` → `worker/out/sample-bold-pop.mp4`, `sample-minimal.mp4`, `sample-karaoke.mp4`, `sample-boxed.mp4`, `sample-emoji.mp4` (about 6 minutes). Check:
+   - Bold pop: words appear one by one in capitals.
+   - Karaoke: the spoken word turns yellow.
+   - Boxed: a dark rounded box hugs each line.
+   - Emoji: ✨ above "skin", ⏰ above "today".
+   - In every style, the captions sit around 60% down the frame: above the bottom 35%.
+3. **Hindi:** `npm run worker:sample -- --hindi --style=boxed` → Devanagari joined correctly inside the boxes, in all 3 formats.
+4. **Real run** (needs `FAL_KEY` + the rest): generate an ad.
+   - In Supabase `jobs` you see `body:words` and `hook:…:words` (kind `transcript`) finish right after their voice-overs.
+   - The worker log says `Captions … timing=transcript`.
+5. **Edit captions:** on a **Ready** ad click **Edit captions**, change a word, then **Save and re-make video**.
+   - The card shows Assembly running again, then Ready.
+   - The worker log says `timing=edited`.
+   - R2 has new `ad-9x16-<stamp>.mp4` files (the old ones are gone).
+   - The edit count goes up (5 at most).
+   - Text with a medical claim is refused.
 
 **File uploads (Brand kit → Logo)**
 
@@ -1297,7 +1346,12 @@ There is no page for these yet, so they are tested in the terminal:
 - **IPv6-only networks (e.g. many Indian mobile networks) use NAT64:** DNS answers like `64:ff9b::17e3:2620` are a public IPv4 address in disguise. `isPublicAddress()` judges them by the IPv4 address inside, so imports work there and `64:ff9b::7f00:1` (127.0.0.1) stays blocked.
 - **Pages with an id in the address (`/app/products/<id>`):** the sidebar and phone tab bar read the address inside `<Suspense>` (Next.js 16 can't know it while prerendering such pages), so they appear first without the active highlight. Any new client component in the `/app` layout that calls `usePathname()` needs the same.
 - **MiniMax has no Indian-English or Hinglish voices of its own**, and only one male Hindi voice. The Indian-English and Hinglish rows reuse the Hindi voices with another `language_boost`: listen before publishing. To add voices later, pick ids from MiniMax's "System voice ID" page (exact spelling), add them to `scripts/voice-catalog.ts`, and run `npm run voices:seed`.
-- **No word timestamps from MiniMax:** `synthesize()` returns `words: null`, so the render worker **estimates** caption timing from the voice's length (longer words and sentence ends get more time). Usually close; for exact word-by-word captions add speech-to-text alignment later (`estimateWordTimings` in `worker/src/render/captions.ts` is the place to swap).
+- **No word timestamps from MiniMax:** `synthesize()` returns `words: null`; the ads get theirs from the speech-to-text "words" step (Scribe v2). If that step fails, the worker **estimates** timing from the voice's length (usually close, not word-perfect).
+- **Scribe's Hindi code isn't on fal's page:** we send `language_code: "hin"` (ISO 639-3, like fal's example "eng"). If fal refuses it, the words step fails and Hindi ads fall back to estimated timing: test one Hindi ad when `FAL_KEY` is set, and if needed send nothing (auto-detect) in `transcriptInput()`.
+- **Reels safe-zone numbers:** Meta's own Reels ads page couldn't be opened on 2026-12-18 (404). We use the widely given Meta figures (top 14%, bottom 35%, sides 6%); change `safeZones` in `worker/src/render/safe-zones.ts` if Meta publishes others.
+- **Ads made before Prompt 30** have no saved caption lines, so they show no "Edit captions" button (their next render saves them).
+- **Emoji style shows pictures, not font emoji:** FFmpeg's subtitle engine can't draw colour emoji, so emoji typed into a caption are removed and the Emoji style lays PNGs over the video. A new emoji needs a row in `emojiRules` + `npm run emoji` (in `/worker`; uses Microsoft Edge headless).
+- **Hindi text measuring is approximate** (opentype.js doesn't fully shape Devanagari): Hindi boxes are slightly roomier than needed. Fine in the checked renders.
 - **Presenter faces must be checked by a person before `--publish`.** The prompt rules out famous faces, but an image model can still produce someone who looks like a real person by chance. If a face reminds you of anyone known, remake it (`--only=<slug> --force`). Never add a real person's photo without a signed consent document (`consent_document_key`).
 - **The two fal models for presenters were chosen on 2026-12-18:** Wan 2.2 (cheaper per clip in the past) is being removed from fal on 2027-01-04, and Kling's shortest clip is 5 s ($0.21). If fal changes prices or removes LTX 0.9.8, update `src/lib/presenter-generation.ts`.
 - **Speaking speeds are estimates** (`config/scripts.ts`: English 2.5, Hindi 2.3, Hinglish 2.4 words per second). Once real AI voices are connected, time a few voice-overs and adjust them: the length warnings and the writer's word targets both use them.
@@ -1306,7 +1360,7 @@ There is no page for these yet, so they are tested in the terminal:
 - **Ads stop at "Assembly — waiting" until a render worker runs** (on your computer: `cd worker && npm run dev`; in production: Railway). The task's input shape is `RenderTaskInput` (`src/lib/generation-inputs.ts`, `version: 1`): change it together with `/worker`.
 - **The worker reuses app files** (`src/lib/brand-kit.ts`, `uploads.ts`, `generation-inputs.ts`, `config/brand-kit.ts`) through esbuild. Keep those files free of Next.js / server-only imports, or the worker build breaks. A change there needs a worker redeploy too (Railway watch paths include `src/lib/**` and `config/**`).
 - **No music until you upload tracks** to R2 (`music/<mood>.mp3`). Only use music you have the rights to use in ads.
-- **The worker's fonts:** the Docker image has Noto Sans + Noto Sans Devanagari; the brand kit's caption fonts (Poppins, …) come with caption styles in the next prompt.
+- **The worker's fonts are files in the repo** (`worker/assets/fonts`, ~3.6 MB, OFL): a new brand-kit caption font needs its file there and a line in `worker/src/render/fonts.ts` (the worker won't type-check without it).
 - **Advancing an ad after a webhook is best-effort** (`after()` runs once the answer is sent). If it is lost, the 5-minute cron moves every ad still being made. Without the cron (e.g. on your computer), presenter clips wait until the next fal webhook of the same ad.
 - **The model inputs were checked on fal on 2026-12-18** (presenter: `image_url` + `audio_url`; Kling 3.0: `start_image_url`, `duration` "3"–"15" as text, `generate_audio: false`). If fal changes them, update `src/lib/generation-inputs.ts` (its tests say what each model gets).
 - **The time left is an estimate** (`typicalStageSeconds` in `config/generation.ts`). After the first real runs, set them to what fal actually takes.
@@ -1317,6 +1371,56 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 30 — 2026-12-18 — Captions: word timings, 5 styles, safe zones, caption editing
+
+- **Request:**
+  - Get word timings from a speech-to-text model on fal when TTS has none (check the current endpoint).
+  - Draw 5 ASS caption styles in the worker (bold pop, minimal, karaoke, boxed, emoji) with Devanagari fonts bundled.
+  - Keep captions out of the Instagram / Reels UI areas.
+  - Let users edit caption text per variant and re-render only the assembly (no AI cost).
+  - Update the documentation.
+- **Checked:**
+  - fal (2026-12-18): **Scribe v2** `fal-ai/elevenlabs/speech-to-text/scribe-v2`, $0.008 per audio minute, `words[{text, start, end, type}]`. Chosen over `fal-ai/whisper` (its page shows no usable price) and `fal-ai/wizper` (no word level). Hindi language code not listed: unverified.
+  - Meta's Reels safe-zone page: could not be opened (404), so the widely given figures are used.
+- **Done:**
+  - Migration `20261218175756_captions.sql` (pushed, types regenerated):
+    - model type `transcription`, job kind `transcript`;
+    - `render_tasks.captions`, `ad_variants.captions` / `caption_rerenders`;
+    - `finish_render_task(…, p_captions)`, `rerender_ad_captions()`;
+    - SQL tests `supabase/tests/captions.test.sql` (12), added to `npm run db:test`.
+  - Model catalog: Scribe v2 (seeded).
+  - Ad plan / orchestrator:
+    - optional `body:words` / `hook:<id>:words` steps after each voice-over (sent with the voice-over's audio; a failed one doesn't fail the ad);
+    - `RenderTaskInput` version 2 (`segments.*.words`, `captions.cues`);
+    - `transcriptInput()` / `jobWords()`.
+  - Worker:
+    - transcript matching (`alignWords`) and the 5 styles (`caption-styles.ts`);
+    - bundled fonts (Noto Sans, Noto Sans Devanagari, the 8 brand-kit fonts) and colour emoji pictures (Noto Color Emoji) with the keyword picker;
+    - safe zones for captions, logo, labels and the picture-in-picture box;
+    - new file names per render, with the old files deleted; caption lines saved with each render;
+    - `npm run emoji`; sample `--style=` / `--all-styles`.
+  - App:
+    - "Edit captions" dialog on a ready ad (`CaptionEditor`) → `editCaptions` action → `editAdCaptions()` (text check, then `rerender_ad_captions`), 5 per ad (`captionEdits` in `config/ad-style.ts`);
+    - the worker callback saves the caption lines.
+- **Files:**
+  - New:
+    - `supabase/migrations/20261218175756_captions.sql`, `supabase/tests/captions.test.sql`
+    - `src/server/captions.ts` (+ test), `src/lib/captions.ts`, `src/components/ads/caption-editor.tsx`
+    - worker: `src/assets.ts`, `src/render/caption-styles.ts`, `emoji.ts`, `fonts.ts`, `safe-zones.ts` (+ tests `caption-styles.test.ts`, `assets.test.ts`), `scripts/make-emoji.ts`, `assets/fonts/**`, `assets/emoji/**`
+  - Changed:
+    - `src/lib/ad-plan.ts`, `src/lib/generation-inputs.ts`, `src/server/orchestrator.ts`, `src/server/renders.ts`, `src/server/dashboard.ts`, `src/lib/use-ad-progress.ts`, `src/components/ads/ad-status.tsx`
+    - `src/app/(dashboard)/app/ads/[adId]/page.tsx`, `src/app/(dashboard)/app/ads/[adId]/actions.ts` (+ tests)
+    - `config/ad-style.ts`, `scripts/seed-models.ts`, `src/lib/supabase/types.ts`
+    - worker: `src/render/captions.ts`, `overlays.ts`, `filters.ts`, `render.ts`, `src/worker.ts`, `queue.ts`, `storage.ts`, `sample.ts`, `Dockerfile`, `package.json` (opentype.js), `tsconfig.json`, README
+    - `package.json`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs
+- **Env variables:** none new.
+- **Verified:**
+  - format, lint, typecheck, build;
+  - 366 app tests and 43 worker tests (+ worker typecheck);
+  - `npm run db:test` (all 11 files, captions 12);
+  - all 5 styles and Hindi (boxed, 3 formats) rendered and checked frame by frame.
+- **Not done yet:** a real transcript (needs `FAL_KEY`) and a Hindi test of Scribe's `hin` code.
 
 ### Prompt 29 — 2026-12-18 — Render worker (/worker) + callback
 

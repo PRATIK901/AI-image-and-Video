@@ -1,18 +1,28 @@
 import { describe, expect, it } from "vitest";
 import type { RenderTaskInput } from "@/lib/generation-inputs";
+import type { Measure } from "./fonts";
 import { adOverlay, endCardOverlay, pickLogos } from "./overlays";
 import { planTimeline } from "./timeline";
 
+// a stand-in for real font measuring: every letter is half the font size wide
+const measure: Measure = (text, _face, size) => text.length * size * 0.5;
+
 const asset = (key: string) => ({ key, url: key, seconds: null });
 const input = (extra: Partial<RenderTaskInput> = {}): RenderTaskInput => ({
-  version: 1,
+  version: 2,
   projectId: "p",
   variantId: "v",
   format: "9:16",
   formats: ["9:16"],
   segments: {
-    hook: { voice: asset("hv"), presenter: asset("hp"), text: "Dry skin?" },
-    body: { voice: asset("bv"), presenter: asset("bp"), text: "Try this serum.", cta: "Shop now!" },
+    hook: { voice: asset("hv"), presenter: asset("hp"), text: "Dry skin?", words: null },
+    body: {
+      voice: asset("bv"),
+      presenter: asset("bp"),
+      text: "Try this serum.",
+      cta: "Shop now!",
+      words: null,
+    },
   },
   broll: [],
   language: "english",
@@ -41,21 +51,50 @@ const timeline = planTimeline({ hook: 2, body: 4, broll: [], endCard: true });
 
 describe("adOverlay", () => {
   it("has captions for hook + body + CTA and the AI label, no watermark when not a trial", () => {
-    const ass = adOverlay(input(), timeline, size);
-    expect(ass).toContain(",Caption,,0,0,0,,Dry skin?");
-    expect(ass).toContain("Shop now!");
-    expect(ass).toContain(",Label,,0,0,0,,AI-generated");
+    const { ass, cues, emojis } = adOverlay(input(), timeline, size, measure);
+    expect(cues.map((cue) => cue.text)).toEqual(["Dry skin?", "Try this serum.", "Shop now!"]);
+    // bold pop: capitals, one word after the other (the newest pops in)
+    expect(ass).toContain("}DRY");
+    expect(ass).toMatch(/DRY \{\\fscx55\\fscy55\\t\(0,120,\\fscx100\\fscy100\)\}SKIN\?/);
+    expect(ass).toContain(",Label,,0,0,0,,{\\an9\\pos(1015,269)}AI-generated");
     expect(ass).not.toContain(",Mark,");
+    expect(emojis).toEqual([]);
   });
 
-  it("adds the trial watermark for the whole video", () => {
-    const ass = adOverlay(
+  it("times words by the transcript when there is one", () => {
+    const heard = [
+      { text: "Dry", start: 0.5, end: 0.8 },
+      { text: "skin", start: 0.9, end: 1.4 },
+    ];
+    const withWords = input();
+    withWords.segments.hook.words = heard;
+    const [first] = adOverlay(withWords, timeline, size, measure).cues;
+    expect(first.start).toBe(0.5);
+    expect(first.words?.map((word) => word.start)).toEqual([0.5, 0.9]);
+  });
+
+  it("shows the user's edited lines as they are", () => {
+    const cues = [{ text: "Fixed line", start: 0.2, end: 1.5 }];
+    const result = adOverlay(
+      input({ captions: { style: "minimal", cues } }),
+      timeline,
+      size,
+      measure,
+    );
+    expect(result.cues).toBe(cues);
+    expect(result.ass).toContain("Fixed line");
+    expect(result.ass).not.toContain("Dry skin");
+  });
+
+  it("adds the trial watermark for the whole video, inside the safe zone", () => {
+    const { ass } = adOverlay(
       input({ watermark: true, watermarkText: "Made with X · Free trial" }),
       timeline,
       size,
+      measure,
     );
-    expect(ass).toContain(
-      "Dialogue: 0,0:00:00.00,0:00:08.50,Mark,,0,0,0,,Made with X · Free trial",
+    expect(ass).toMatch(
+      /Dialogue: 0,0:00:00\.00,0:00:08\.50,Mark,,0,0,0,,\{\\an8\\pos\(540,\d+\)\}Made with X · Free trial/,
     );
   });
 });

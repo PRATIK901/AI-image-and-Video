@@ -1,73 +1,110 @@
 import { brandKitDefaults, type EndCardStyleId } from "@config/brand-kit";
 import { displayWebsite, endCardLook } from "@/lib/brand-kit";
 import type { RenderTaskInput } from "@/lib/generation-inputs";
-import { buildAss, estimateWordTimings, groupCues, type AssLine, type AssStyle } from "./captions";
+import { captionCues, drawCaptions, type CaptionContext } from "./caption-styles";
+import {
+  alignWords,
+  buildAss,
+  estimateWordTimings,
+  type AssLine,
+  type AssStyle,
+  type Cue,
+} from "./captions";
+import { faceFor, notoSans, type Measure } from "./fonts";
+import { safeArea, type Size } from "./safe-zones";
 import type { Timeline } from "./timeline";
 
 // The two text layers of an ad, as ASS files (pure; tested in overlays.test.ts):
-//   adOverlay()       captions, the trial watermark and the small "AI-generated" label
+//   adOverlay()       captions (style from the wizard, words timed by the transcript), the trial
+//                     watermark and the small "AI-generated" label, all inside the safe zone
 //   endCardOverlay()  the end card's CTA button, website and Instagram (+ brand name without a
 //                     logo), in the colours of endCardLook() — the same look as the brand-kit
 //                     preview in the app.
 
-type Size = { width: number; height: number };
+/** The caption lines of the ad: the user's edited lines, else made from the timed words. */
+export function captionLines(
+  input: RenderTaskInput,
+  timeline: Timeline,
+  ctx: CaptionContext,
+): Cue[] {
+  if (input.captions.cues) return input.captions.cues;
+  const { hook, body } = input.segments;
+  const timed = (text: string, words: typeof hook.words, part: Timeline["hook"]) =>
+    words
+      ? alignWords(text, words, part.start, part.duration)
+      : estimateWordTimings(text, part.start, part.duration);
+  return captionCues(
+    input.captions.style,
+    [
+      ...timed(hook.text, hook.words, timeline.hook),
+      ...timed(`${body.text} ${body.cta}`, body.words, timeline.body),
+    ],
+    ctx,
+  );
+}
 
-/** Bottom margin of the captions: tall videos keep clear of the apps' buttons and text. */
-const captionMargin = ({ width, height }: Size) =>
-  Math.round(height * (height / width > 1.5 ? 0.22 : 0.1));
+export function adOverlay(
+  input: RenderTaskInput,
+  timeline: Timeline,
+  size: Size,
+  measure: Measure,
+) {
+  const { width } = size;
+  const safe = safeArea(size);
+  const kit = input.brandKit;
+  const ctx: CaptionContext = {
+    size,
+    fontId: kit?.font ?? brandKitDefaults.font,
+    accent: kit?.colors.accent ?? brandKitDefaults.accentColor,
+    measure,
+  };
+  const cues = captionLines(input, timeline, ctx);
+  const captions = drawCaptions(input.captions.style, cues, ctx);
 
-export function adOverlay(input: RenderTaskInput, timeline: Timeline, size: Size) {
-  const { width, height } = size;
   const styles: AssStyle[] = [
-    {
-      name: "Caption",
-      size: width * 0.072,
-      color: "#FFFFFF",
-      outline: width * 0.007,
-      shadow: 2,
-      alignment: 2,
-      marginX: width * 0.08,
-      marginV: captionMargin(size),
-    },
+    ...captions.styles,
     {
       name: "Mark",
+      font: notoSans.family,
       size: width * 0.04,
       color: "#FFFFFF",
       alpha: 110,
       outline: 2,
       alignment: 8,
-      marginV: height * 0.12,
     },
     {
       name: "Label",
+      font: notoSans.family,
       size: width * 0.026,
       color: "#FFFFFF",
       alpha: 60,
       outline: 2,
       alignment: 9,
-      marginX: width * 0.035,
-      marginV: width * 0.035,
     },
   ];
-
-  const { hook, body } = input.segments;
-  const words = [
-    ...estimateWordTimings(hook.text, timeline.hook.start, timeline.hook.duration),
-    ...estimateWordTimings(`${body.text} ${body.cta}`, timeline.body.start, timeline.body.duration),
-  ];
-  const lines: AssLine[] = groupCues(words).map((cue) => ({
-    style: "Caption",
-    start: cue.start,
-    end: cue.end,
-    text: cue.text,
-  }));
+  const lines: AssLine[] = [...captions.lines];
   if (input.watermark && input.watermarkText) {
-    lines.push({ style: "Mark", start: 0, end: timeline.total, text: input.watermarkText });
+    // below the logo row, centred
+    lines.push({
+      style: "Mark",
+      start: 0,
+      end: timeline.total,
+      pos: { x: width / 2, y: safe.top + width * 0.13 },
+      align: 8,
+      text: input.watermarkText,
+    });
   }
   if (input.aiLabel) {
-    lines.push({ style: "Label", start: 0, end: timeline.total, text: "AI-generated" });
+    lines.push({
+      style: "Label",
+      start: 0,
+      end: timeline.total,
+      pos: { x: safe.right, y: safe.top },
+      align: 9,
+      text: "AI-generated",
+    });
   }
-  return buildAss(width, height, styles, lines);
+  return { ass: buildAss(size.width, size.height, styles, lines), cues, emojis: captions.emojis };
 }
 
 /** The end card's colours: the brand kit's (or the default kit's) through endCardLook(). */
@@ -113,10 +150,24 @@ export function endCardOverlay(
       ? { kind: "gradient", from: colors[0], to: colors[1] }
       : { kind: "solid", color: colors[0] };
 
+  // the brand's caption font for its name and the button (Noto Sans for Hindi-less fonts)
+  const brandFace = faceFor(kit?.font ?? brandKitDefaults.font, kit?.name ?? "");
+  const ctaText = kit?.ctaText || brandKitDefaults.ctaText;
+  const ctaFace = faceFor(kit?.font ?? brandKitDefaults.font, ctaText);
   const styles: AssStyle[] = [
-    { name: "Brand", size: width * 0.085, color: look.ink, outline: 0, alignment: 5 },
+    {
+      name: "Brand",
+      font: brandFace.family,
+      bold: brandFace.bold,
+      size: width * 0.085,
+      color: look.ink,
+      outline: 0,
+      alignment: 5,
+    },
     {
       name: "Cta",
+      font: ctaFace.family,
+      bold: ctaFace.bold,
       size: width * 0.058,
       color: look.buttonInk,
       outline: width * 0.03, // the button's padding
@@ -124,7 +175,15 @@ export function endCardOverlay(
       borderStyle: 3,
       alignment: 5,
     },
-    { name: "Link", size: width * 0.038, color: look.ink, bold: false, outline: 0, alignment: 5 },
+    {
+      name: "Link",
+      font: notoSans.family,
+      size: width * 0.038,
+      color: look.ink,
+      bold: false,
+      outline: 0,
+      alignment: 5,
+    },
   ];
   const end = options.duration;
   const lines: AssLine[] = [];
@@ -142,7 +201,7 @@ export function endCardOverlay(
     style: "Cta",
     start: 0.15,
     end,
-    text: kit?.ctaText || brandKitDefaults.ctaText,
+    text: ctaText,
     pos: { x: width / 2, y: height * 0.58 },
     fadeMs: 250,
   });

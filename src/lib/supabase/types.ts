@@ -155,6 +155,8 @@ export type Database = {
       ad_variants: {
         Row: {
           ai_label_embedded: boolean
+          caption_rerenders: number
+          captions: Json | null
           created_at: string
           created_by: string | null
           duration_seconds: number | null
@@ -180,6 +182,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_label_embedded?: boolean
+          caption_rerenders?: number
+          captions?: Json | null
           created_at?: string
           created_by?: string | null
           duration_seconds?: number | null
@@ -204,6 +208,8 @@ export type Database = {
         }
         Update: {
           ai_label_embedded?: boolean
+          caption_rerenders?: number
+          captions?: Json | null
           created_at?: string
           created_by?: string | null
           duration_seconds?: number | null
@@ -1095,6 +1101,7 @@ export type Database = {
           ad_project_id: string | null
           ad_variant_id: string
           attempts: number
+          captions: Json | null
           created_at: string
           duration_seconds: number | null
           error: string | null
@@ -1117,6 +1124,7 @@ export type Database = {
           ad_project_id?: string | null
           ad_variant_id: string
           attempts?: number
+          captions?: Json | null
           created_at?: string
           duration_seconds?: number | null
           error?: string | null
@@ -1138,6 +1146,7 @@ export type Database = {
           ad_project_id?: string | null
           ad_variant_id?: string
           attempts?: number
+          captions?: Json | null
           created_at?: string
           duration_seconds?: number | null
           error?: string | null
@@ -1519,6 +1528,7 @@ export type Database = {
           ad_project_id: string | null
           ad_variant_id: string
           attempts: number
+          captions: Json | null
           created_at: string
           duration_seconds: number | null
           error: string | null
@@ -1583,6 +1593,7 @@ export type Database = {
       }
       finish_render_task: {
         Args: {
+          p_captions?: Json
           p_duration_seconds?: number
           p_error?: string
           p_max_attempts?: number
@@ -1639,6 +1650,10 @@ export type Database = {
         Args: { p_task_id: string; p_worker_id: string }
         Returns: boolean
       }
+      rerender_ad_captions: {
+        Args: { p_cues: Json; p_max_rerenders: number; p_variant_id: string }
+        Returns: number
+      }
       reserve_credits: {
         Args: { p_amount: number; p_job_id: string; p_workspace_id: string }
         Returns: {
@@ -1678,10 +1693,24 @@ export type Database = {
         | "refund"
         | "trial"
         | "grant"
-      job_kind: "script" | "voice" | "avatar" | "broll" | "lipsync" | "image"
+      job_kind:
+        | "script"
+        | "voice"
+        | "avatar"
+        | "broll"
+        | "lipsync"
+        | "image"
+        | "transcript"
       job_role: "brand_owner" | "marketer" | "agency"
       job_status: "queued" | "running" | "succeeded" | "failed"
-      model_type: "avatar" | "lipsync" | "voice" | "video" | "image" | "text"
+      model_type:
+        | "avatar"
+        | "lipsync"
+        | "voice"
+        | "video"
+        | "image"
+        | "text"
+        | "transcription"
       model_unit: "second" | "character" | "image" | "request" | "token"
       payment_status: "pending" | "succeeded" | "failed" | "refunded"
       project_status: "draft" | "active" | "archived"
@@ -1855,10 +1884,26 @@ export const Constants = {
         "trial",
         "grant",
       ],
-      job_kind: ["script", "voice", "avatar", "broll", "lipsync", "image"],
+      job_kind: [
+        "script",
+        "voice",
+        "avatar",
+        "broll",
+        "lipsync",
+        "image",
+        "transcript",
+      ],
       job_role: ["brand_owner", "marketer", "agency"],
       job_status: ["queued", "running", "succeeded", "failed"],
-      model_type: ["avatar", "lipsync", "voice", "video", "image", "text"],
+      model_type: [
+        "avatar",
+        "lipsync",
+        "voice",
+        "video",
+        "image",
+        "text",
+        "transcription",
+      ],
       model_unit: ["second", "character", "image", "request", "token"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],
       project_status: ["draft", "active", "archived"],

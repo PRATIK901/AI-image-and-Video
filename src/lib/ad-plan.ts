@@ -4,24 +4,31 @@ import type { Database } from "@/lib/supabase/types";
 // The plan of an ad project, as steps (one job each), and its live timeline. Pure: used by
 // the orchestrator (server) and the status page (browser); tested in ad-plan.test.ts.
 //
-//   shared by every hook variation:   body:voice → body:avatar,  broll:1 … broll:n
-//   per ad (main ad + each hook):     hook:<id>:voice → hook:<id>:avatar
+//   shared by every hook variation:   body:voice → body:avatar (+ body:words),  broll:1 … broll:n
+//   per ad (main ad + each hook):     hook:<id>:voice → hook:<id>:avatar (+ hook:<id>:words)
 //
 // The body (said after every hook) is made once; each hook only adds its own short voice-over
 // and presenter clip. The render worker joins hook + body + B-roll for every ad.
+// "words" = speech-to-text of a voice-over (word timings for the captions; the voice model
+// gives none). Optional: if it fails, the ad still goes ahead with estimated caption timing.
 
 type JobStatus = Database["public"]["Enums"]["job_status"];
 type AdTier = Database["public"]["Enums"]["ad_tier"];
 
-export type StepKind = "voice" | "avatar" | "broll";
+export type StepKind = "voice" | "avatar" | "broll" | "words";
 
 export const stepNames = {
   bodyVoice: "body:voice",
   bodyAvatar: "body:avatar",
   hookVoice: (variantId: string) => `hook:${variantId}:voice`,
   hookAvatar: (variantId: string) => `hook:${variantId}:avatar`,
+  bodyWords: "body:words",
+  hookWords: (variantId: string) => `hook:${variantId}:words`,
   broll: (index: number) => `broll:${index}`,
 };
+
+/** Steps an ad doesn't wait to succeed (only to end): the caption word timings. */
+export const isOptionalStep = (step: string) => step.endsWith(":words");
 
 export type PlannedStep = {
   step: string;
@@ -32,11 +39,21 @@ export type PlannedStep = {
   dependsOn: string | null;
 };
 
-/** Every step of a project: shared body + B-roll, then each ad's hook. */
-export function planSteps(variantIds: string[], brollClips: number): PlannedStep[] {
+/**
+ * Every step of a project: shared body + B-roll, then each ad's hook. `transcripts` adds the
+ * speech-to-text step after each voice-over.
+ */
+export function planSteps(
+  variantIds: string[],
+  brollClips: number,
+  transcripts = false,
+): PlannedStep[] {
+  const words = (step: string, variantId: string | null, voice: string): PlannedStep[] =>
+    transcripts ? [{ step, kind: "words", variantId, dependsOn: voice }] : [];
   const shared: PlannedStep[] = [
     { step: stepNames.bodyVoice, kind: "voice", variantId: null, dependsOn: null },
     { step: stepNames.bodyAvatar, kind: "avatar", variantId: null, dependsOn: stepNames.bodyVoice },
+    ...words(stepNames.bodyWords, null, stepNames.bodyVoice),
     ...Array.from({ length: brollClips }, (_, index) => ({
       step: stepNames.broll(index + 1),
       kind: "broll" as const,
@@ -52,20 +69,21 @@ export function planSteps(variantIds: string[], brollClips: number): PlannedStep
       variantId,
       dependsOn: stepNames.hookVoice(variantId),
     },
+    ...words(stepNames.hookWords(variantId), variantId, stepNames.hookVoice(variantId)),
   ]);
   return [...shared, ...hooks];
 }
 
 /** The step whose output a step needs, or null. */
 export function dependencyOf(step: string): string | null {
-  if (step === stepNames.bodyAvatar) return stepNames.bodyVoice;
-  const hook = /^hook:(.+):avatar$/.exec(step);
+  if (step === stepNames.bodyAvatar || step === stepNames.bodyWords) return stepNames.bodyVoice;
+  const hook = /^hook:(.+):(avatar|words)$/.exec(step);
   return hook ? stepNames.hookVoice(hook[1]) : null;
 }
 
 /** The steps one ad needs before it can be put together. */
-export function stepsForVariant(variantId: string, brollClips: number) {
-  return planSteps([variantId], brollClips).map((item) => item.step);
+export function stepsForVariant(variantId: string, brollClips: number, transcripts = false) {
+  return planSteps([variantId], brollClips, transcripts).map((item) => item.step);
 }
 
 /**

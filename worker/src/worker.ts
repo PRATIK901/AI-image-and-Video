@@ -2,9 +2,11 @@ import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { storageKeys } from "@/lib/uploads";
 import type { RenderTaskInput } from "@/lib/generation-inputs";
+import { ASSETS_DIR } from "./assets";
 import type { WorkerEnv } from "./env";
 import { createLogger, megabytes, seconds, type Logger } from "./log";
 import { createQueue, type RenderTask } from "./queue";
+import { createMeasure } from "./render/fonts";
 import { pickLogos } from "./render/overlays";
 import { renderAd, type LocalFiles } from "./render/render";
 import { createStorage } from "./storage";
@@ -14,6 +16,8 @@ import { createStorage } from "./storage";
 // more workers (replicas) for more speed: a task is never given to two of them.
 // A failed attempt goes back to the queue for up to 2 retries (the database decides).
 // SIGTERM (redeploy): the current task is stopped and put back in the queue.
+// Every render gets new file names (a re-render after a caption edit must not be served from a
+// cache), and the files of the previous render are deleted once the new ones are saved.
 
 const HEARTBEAT_MS = 20_000;
 const TEMP_PREFIX = "render-task-";
@@ -23,6 +27,7 @@ export async function runWorker(env: WorkerEnv) {
   const queue = createQueue(env);
   const storage = createStorage(env);
   const tools = { ffmpeg: env.FFMPEG_PATH, ffprobe: env.FFPROBE_PATH };
+  const measure = createMeasure(path.join(ASSETS_DIR, "fonts"));
 
   let stopping = false;
   let current: AbortController | null = null;
@@ -100,10 +105,13 @@ export async function runWorker(env: WorkerEnv) {
         dir,
         tools,
         log: taskLog,
+        assetsDir: ASSETS_DIR,
+        measure,
         signal: controller.signal,
       });
 
-      const name = task.format.replace(":", "x");
+      // e.g. ad-9x16-mbx3k2.mp4: new names every time (files are cached as immutable)
+      const name = `${task.format.replace(":", "x")}-${Date.now().toString(36)}`;
       const outputKey = storageKeys.render(task.workspace_id, task.ad_variant_id, `ad-${name}.mp4`);
       const posterKey = storageKeys.render(
         task.workspace_id,
@@ -112,10 +120,25 @@ export async function runWorker(env: WorkerEnv) {
       );
       const size = await storage.upload(outputKey, path.join(dir, result.video), "video/mp4");
       await storage.upload(posterKey, path.join(dir, result.poster), "image/jpeg");
-      const saved = await queue.succeed(task.id, { outputKey, posterKey, seconds: result.seconds });
+      const saved = await queue.succeed(task.id, {
+        outputKey,
+        posterKey,
+        seconds: result.seconds,
+        cues: result.cues,
+      });
       if (!saved?.changed) {
         taskLog.warn("Finished, but the task was no longer ours: result not saved");
+        await storage.remove([outputKey, posterKey]).catch(() => {});
         return;
+      }
+      // the previous render of this task (before a caption edit): no longer used
+      const old = [task.output_key, task.poster_key].filter(
+        (key): key is string => Boolean(key) && key !== outputKey && key !== posterKey,
+      );
+      if (old.length > 0) {
+        await storage
+          .remove(old)
+          .catch((error) => taskLog.warn(`Couldn't delete the old files: ${message(error)}`));
       }
       taskLog.info("Done", {
         took: seconds(started),
@@ -240,7 +263,7 @@ export async function runWorker(env: WorkerEnv) {
 /** The task's input, checked enough to trust (the app writes it: RenderTaskInput). */
 function readInput(task: RenderTask): RenderTaskInput {
   const input = task.input as unknown as RenderTaskInput;
-  if (!input || typeof input !== "object" || input.version !== 1) {
+  if (!input || typeof input !== "object" || input.version !== 2) {
     throw new Error(`Unknown render task version: ${(input as { version?: unknown })?.version}`);
   }
   if (!input.segments?.hook?.voice?.key || !input.segments?.body?.presenter?.key) {

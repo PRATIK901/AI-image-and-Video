@@ -20,5 +20,5 @@
       "@config/*": ["../config/*"]
     }
   },
-  "include": ["src/**/*.ts", "build.mjs", "vitest.config.mts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "build.mjs", "vitest.config.mts"]
 }

@@ -107,6 +107,23 @@ describe("finalArgs / posterArgs", () => {
     );
   });
 
+  it("lays emoji pictures over the video and draws text with the bundled fonts", () => {
+    const args = finalArgs({
+      ...base,
+      music: null,
+      logo: null,
+      emojis: [{ file: "2728.png", start: 2, end: 3.5, x: 470, y: 900, size: 140 }],
+    });
+    expect(args).toEqual(
+      expect.arrayContaining(["-loop", "1", "-framerate", "30", "-i", "2728.png"]),
+    );
+    const graph = graphOf(args);
+    expect(graph).toContain("subtitles=ad.ass:fontsdir=fonts[sv]");
+    expect(graph).toContain("scale=140:140,format=rgba,fade=t=in:st=2:d=0.15:alpha=1");
+    expect(graph).toContain("[sv][e0]overlay=x=470:y=900:enable='between(t,2,3.5)'[ev0]");
+    expect(graph).toContain("[ev0]null[v]");
+  });
+
   it("works without music or logo", () => {
     const graph = graphOf(finalArgs({ ...base, music: null, logo: null }));
     expect(graph).not.toContain("sidechaincompress");

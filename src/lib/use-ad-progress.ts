@@ -15,7 +15,17 @@ type Tables = Database["public"]["Tables"];
 
 export type LiveVariant = Pick<
   Tables["ad_variants"]["Row"],
-  "id" | "kind" | "hook_text" | "language" | "tier" | "formats" | "status" | "watermarked" | "error"
+  | "id"
+  | "kind"
+  | "hook_text"
+  | "language"
+  | "tier"
+  | "formats"
+  | "status"
+  | "watermarked"
+  | "error"
+  | "captions"
+  | "caption_rerenders"
 >;
 /** Only columns users may read (our cost column is hidden from them). */
 export type LiveStepJob = Pick<
@@ -39,6 +49,8 @@ const pickVariant = (row: Tables["ad_variants"]["Row"]): LiveVariant => ({
   status: row.status,
   watermarked: row.watermarked,
   error: row.error,
+  captions: row.captions,
+  caption_rerenders: row.caption_rerenders,
 });
 const pickJob = (row: Tables["jobs"]["Row"]): LiveStepJob => ({
   id: row.id,

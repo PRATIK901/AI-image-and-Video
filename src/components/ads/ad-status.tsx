@@ -13,16 +13,19 @@ import Link from "next/link";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { appHref } from "@config/app";
 import { retryAd, type RetryResult } from "@/app/(dashboard)/app/ads/[adId]/actions";
+import { CaptionEditor } from "@/components/ads/caption-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { secondsLeft, variantTimeline, type StageState, type TimelineStage } from "@/lib/ad-plan";
+import { readCaptions } from "@/lib/captions";
 import { useAdProgress, type AdProgress, type LiveVariant } from "@/lib/use-ad-progress";
 import { cn } from "@/lib/utils";
 
 // Live status of an ad and its hook variations (/app/ads/<id>). Each ad shows its steps:
 // Voice → Presenter (+ B-roll alongside) → Assembly, live from Supabase Realtime, with about how
 // long is left. An ad that lost a part shows "Needs retry" and a Retry button (only the failed
-// part is made again; its credits were refunded when it failed).
+// part is made again; its credits were refunded when it failed). A ready ad can have its
+// captions edited (the video is put together again, free).
 
 // A clock for the "about N min left" line: ticks every 15 s, only in the browser (the server
 // render shows no estimate, so the page hydrates without a mismatch).
@@ -163,6 +166,7 @@ function VariantCard({
   const failed = variant.status === "failed";
   const ready = variant.status === "ready";
   const left = !ready && !failed && now > 0 ? secondsLeft(stages, variant.tier, now) : null;
+  const captions = ready ? readCaptions(variant.captions) : null;
 
   return (
     <li className="space-y-3 rounded-2xl border border-border bg-surface p-4">
@@ -207,6 +211,14 @@ function VariantCard({
           </p>
           <RetryButton variantId={variant.id} />
         </div>
+      )}
+      {captions && (
+        <CaptionEditor
+          key={variant.caption_rerenders}
+          variantId={variant.id}
+          cues={captions}
+          rerendersUsed={variant.caption_rerenders}
+        />
       )}
       <p className="text-xs text-muted-foreground capitalize">
         {variant.language} · {variant.tier} · {variant.formats.join(", ")}

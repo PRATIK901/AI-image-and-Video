@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/types";
+import type { CaptionCue } from "@/lib/generation-inputs";
+import type { Database, Json } from "@/lib/supabase/types";
 import type { WorkerEnv } from "./env";
 
 // The render queue in Supabase (functions from supabase/migrations/20261218165522_render_worker.sql,
@@ -37,7 +38,7 @@ export function createQueue(env: WorkerEnv) {
 
     async succeed(
       taskId: string,
-      result: { outputKey: string; posterKey: string; seconds: number },
+      result: { outputKey: string; posterKey: string; seconds: number; cues: CaptionCue[] },
     ) {
       const { data, error } = await db.rpc("finish_render_task", {
         p_task_id: taskId,
@@ -46,6 +47,8 @@ export function createQueue(env: WorkerEnv) {
         p_output_key: result.outputKey,
         p_poster_key: result.posterKey,
         p_duration_seconds: Math.round(result.seconds * 100) / 100,
+        // the caption lines in the video (the app's caption editor starts from these)
+        p_captions: result.cues as unknown as Json,
       });
       if (error) fail("Couldn't save the result", error);
       return data?.[0] ?? null;

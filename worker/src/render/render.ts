@@ -1,14 +1,17 @@
-import { writeFile } from "node:fs/promises";
-import type { RenderTaskInput } from "@/lib/generation-inputs";
+import { copyFile, cp, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { CaptionCue, RenderTaskInput } from "@/lib/generation-inputs";
 import { ffmpeg, probeSeconds, type Tools } from "../ffmpeg";
 import { seconds, type Logger } from "../log";
-import { endCardArgs, finalArgs, posterArgs, segmentArgs } from "./filters";
+import { endCardArgs, finalArgs, FONTS_DIR, posterArgs, segmentArgs } from "./filters";
+import type { Measure } from "./fonts";
 import { adOverlay, endCardOverlay } from "./overlays";
 import { frameSizes, planTimeline } from "./timeline";
 
 // Makes one ad in one format from files already in the task's folder:
-//   hook part + body part (B-roll cutaways) + end card → joined with logo, captions, labels and
-//   ducked music → MP4 + poster JPG.
+//   hook part + body part (B-roll cutaways) + end card → joined with logo, captions, labels,
+//   emoji pictures and ducked music → MP4 + poster JPG.
+// `assetsDir` holds the bundled fonts and emoji pictures (worker/assets).
 
 /** The task's files, by name inside its folder. */
 export type LocalFiles = {
@@ -22,7 +25,8 @@ export type LocalFiles = {
   music: string | null;
 };
 
-export type RenderResult = { video: string; poster: string; seconds: number };
+/** The finished files, the video's length and the caption lines drawn (the app shows them). */
+export type RenderResult = { video: string; poster: string; seconds: number; cues: CaptionCue[] };
 
 export async function renderAd(options: {
   input: RenderTaskInput;
@@ -30,6 +34,8 @@ export async function renderAd(options: {
   dir: string;
   tools: Tools;
   log: Logger;
+  assetsDir: string;
+  measure: Measure;
   signal?: AbortSignal;
   /** Output file names (inside `dir`). */
   out?: { video: string; poster: string };
@@ -60,8 +66,23 @@ export async function renderAd(options: {
     music: Boolean(files.music),
   });
 
-  // 2. text layers
-  await writeFile(`${dir}/ad.ass`, adOverlay(input, timeline, size), "utf8");
+  // 2. text layers (+ the fonts and emoji pictures they use)
+  const overlay = adOverlay(input, timeline, size, options.measure);
+  await writeFile(`${dir}/ad.ass`, overlay.ass, "utf8");
+  await cp(join(options.assetsDir, "fonts"), join(dir, FONTS_DIR), { recursive: true });
+  for (const file of new Set(overlay.emojis.map((emoji) => emoji.file))) {
+    await copyFile(join(options.assetsDir, "emoji", file), join(dir, file));
+  }
+  log.info("Captions", {
+    style: input.captions.style,
+    lines: overlay.cues.length,
+    timing: input.captions.cues
+      ? "edited"
+      : input.segments.hook.words || input.segments.body.words
+        ? "transcript"
+        : "estimated",
+    emojis: overlay.emojis.length,
+  });
 
   // 3. the parts
   await run(
@@ -117,6 +138,7 @@ export async function renderAd(options: {
       music: files.music,
       logo: files.cornerLogo,
       ass: "ad.ass",
+      emojis: overlay.emojis,
       // Rule 5: every AI output says so in its metadata
       metadata: {
         title: "AI-generated video ad",
@@ -134,5 +156,6 @@ export async function renderAd(options: {
     video: out.video,
     poster: out.poster,
     seconds: await probeSeconds(tools, out.video, dir),
+    cues: overlay.cues,
   };
 }

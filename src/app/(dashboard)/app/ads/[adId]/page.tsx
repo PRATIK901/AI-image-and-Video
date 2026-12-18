@@ -83,6 +83,8 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
             status: variant.status,
             watermarked: variant.watermarked,
             error: variant.error,
+            captions: variant.captions,
+            caption_rerenders: variant.caption_rerenders,
           })),
           ...progress,
         }}

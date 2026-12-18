@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { avatarInput, brollInput, jobFile, jobSeconds } from "./generation-inputs";
+import {
+  avatarInput,
+  brollInput,
+  jobFile,
+  jobSeconds,
+  jobWords,
+  transcriptInput,
+} from "./generation-inputs";
 
 describe("avatarInput", () => {
   it("sends the portrait (and the audio once it exists) to presenter models", () => {
@@ -61,5 +68,41 @@ describe("jobFile / jobSeconds", () => {
     expect(jobSeconds({ result: { duration: 6.5 } })).toBe(6.5);
     expect(jobFile(null)).toBeNull();
     expect(jobSeconds({ files: [] })).toBeNull();
+  });
+});
+
+describe("transcriptInput / jobWords", () => {
+  const scribe = "fal-ai/elevenlabs/speech-to-text/scribe-v2";
+
+  it("asks Scribe for words only, in the ad's language (Hinglish: detected)", () => {
+    expect(transcriptInput(scribe, { language: "english" })).toEqual({
+      language_code: "eng",
+      diarize: false,
+      tag_audio_events: false,
+    });
+    expect(transcriptInput(scribe, { language: "hindi" })).toMatchObject({ language_code: "hin" });
+    expect(transcriptInput(scribe, { language: "hinglish" })).not.toHaveProperty("language_code");
+    expect(() => transcriptInput("fal-ai/whisper", { language: "english" })).toThrow();
+  });
+
+  it("reads the timed words of a finished transcript, skipping spaces and sounds", () => {
+    const output = {
+      files: [],
+      result: {
+        text: "Dry skin?",
+        words: [
+          { text: "Dry", start: 0.1, end: 0.4, type: "word" },
+          { text: " ", start: 0.4, end: 0.5, type: "spacing" },
+          { text: "(laughs)", start: 0.5, end: 0.9, type: "audio_event" },
+          { text: "skin?", start: 0.5, end: 1, type: "word" },
+        ],
+      },
+    };
+    expect(jobWords(output)).toEqual([
+      { text: "Dry", start: 0.1, end: 0.4 },
+      { text: "skin?", start: 0.5, end: 1 },
+    ]);
+    expect(jobWords({ files: [], result: { words: [] } })).toBeNull();
+    expect(jobWords(null)).toBeNull();
   });
 });
