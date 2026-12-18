@@ -989,6 +989,14 @@ npm run format:check
 
 ## 9. Change log (newest first)
 
+### Fix — 2026-12-18 — "Blocking Route: Date.now()" error on /onboarding
+
+- **Request:** `/onboarding` showed "Next.js encountered the unstable value `Date.now()` while prerendering".
+- **Cause:** with `partialPrefetching` on, Next 16.5 can prerender a page while `cookies()` / `searchParams` already have values. Supabase's `getClaims()` then checks the session's expiry with `Date.now()`, and that clock read happens during the prerender, which Next blocks.
+- **Done:** `createSupabaseServerClient()` now calls `await io()` (from `next/cache`) after reading cookies. This keeps everything after it out of the prerender. In server actions, route handlers and real requests it resolves at once. The fix covers every page that reads the session (onboarding, the dashboard, `requireOnboardedUser`).
+- **Files:** `src/lib/supabase/server.ts`, `DOCUMENTATION.md`.
+- **Verified:** format, lint, typecheck, 107 unit tests, build.
+
 ### Fix — 2026-12-18 — The sign-in email's link now signs you in too
 
 - **Request:** sign-in / sign-up emails only had a link, no code, so signing in was impossible.
