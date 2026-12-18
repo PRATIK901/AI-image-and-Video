@@ -20,4 +20,8 @@ Never import anything from here into a client component (`"use client"`).
   webhook URL; refund at once if the provider refuses), `handleFalWebhook`, `syncJob`,
   `syncStuckJobs` (cron). Jobs end only through the Postgres function `finish_job` (exactly once).
   Tests: `jobs.test.ts`.
+- `llm.ts` — text helpers on OpenRouter (model: `OPENROUTER_MODEL`): `enhancePrompt(text, kind)`
+  (idea → detailed image / B-roll prompt) and `moderateText(text)` → `{ allowed, reasons }`
+  (adult, hate, violence, real people, medical / income claims, fake testimonials). JSON checked
+  with zod, retried on temporary errors. Tests: `llm.test.ts`.
 - `moderation.ts` — content check before a job starts. A stub that allows everything for now.

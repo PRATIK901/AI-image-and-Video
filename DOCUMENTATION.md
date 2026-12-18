@@ -30,6 +30,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`      | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later) |
 | AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                 | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)        |
 | AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                        | Done — unit-tested; live test waits for your API keys                                      |
+| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                              | Done — 13 unit tests; not used by a page or the job flow yet                               |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                                      | Not started                                                                                |
 | File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit) | Done — tested; real uploads wait for your R2 bucket                                        |
 | Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)         | Done — tested live; real AI jobs wait for API keys + R2                                    |
@@ -173,7 +174,8 @@ I am rich/
     │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests,
     │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
     │                        #   jobs.ts (createJob, webhooks, syncJob, syncStuckJobs) + tests,
-    │                        #   moderation.ts (content check — stub for now)
+    │                        #   llm.ts (enhancePrompt, moderateText via OpenRouter) + tests,
+    │                        #   moderation.ts (content check before a job — stub for now)
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
@@ -357,30 +359,31 @@ Each variable is checked (with zod) the first time it is used. If it is missing 
 
 **Public** = visible in the browser (fine for these). **Secret** = server only, never share.
 
-| Variable                        | Type   | Required?                   | Used for                                 | Where to get it                                                       |
-| ------------------------------- | ------ | --------------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`           | Public | No (default localhost:3000) | Site address for links, emails, previews | You choose: `http://localhost:3000` now, real domain later            |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Public | Yes                         | Supabase project address                 | supabase.com → project → Project Settings → Data API → Project URL    |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Yes                         | Browser access to Supabase (RLS applies) | Project Settings → API Keys → Publishable key (or legacy `anon`)      |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Secret | Yes                         | Admin access (bypasses RLS)              | Project Settings → API Keys → Secret key (or legacy `service_role`)   |
-| `FAL_KEY`                       | Secret | Yes                         | Avatars, voice, B-roll, images           | fal.ai/dashboard/keys → Add key                                       |
-| `PRODIA_API_KEY`                | Secret | Yes                         | Cheap draft videos                       | app.prodia.com/api → Create token (**needs Prodia Pro plan**)         |
-| `OPENROUTER_API_KEY`            | Secret | Yes                         | Scripts and hooks                        | openrouter.ai/settings/keys → Create API key                          |
-| `R2_ACCOUNT_ID`                 | Secret | Yes                         | Cloudflare account for storage           | dash.cloudflare.com → R2 Object Storage → Overview → Account details  |
-| `R2_ACCESS_KEY_ID`              | Secret | Yes                         | Storage login (ID)                       | R2 Overview → API Tokens → Manage → Create Account API token          |
-| `R2_SECRET_ACCESS_KEY`          | Secret | Yes                         | Storage login (password)                 | Same screen, shown once                                               |
-| `R2_BUCKET`                     | Secret | Yes                         | Bucket name                              | The name you gave the bucket (e.g. `yourbrand-media`)                 |
-| `R2_PUBLIC_URL`                 | Secret | Yes                         | Public link prefix for stored files      | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)   |
-| `UPSTASH_REDIS_REST_URL`        | Secret | Yes                         | Rate limits                              | console.upstash.com → database → Connect / REST section               |
-| `UPSTASH_REDIS_REST_TOKEN`      | Secret | Yes                         | Rate limits                              | Same section (normal token, not read-only)                            |
-| `RESEND_API_KEY`                | Secret | Yes                         | Sending email                            | resend.com/api-keys → Create API Key                                  |
-| `NEXT_PUBLIC_SENTRY_DSN`        | Public | No (off if empty)           | Error tracking                           | sentry.io → project → Settings → Client Keys (DSN)                    |
-| `NEXT_PUBLIC_POSTHOG_KEY`       | Public | No (off if empty)           | Analytics                                | PostHog → Settings → Project → Project API key (`phc_…`)              |
-| `NEXT_PUBLIC_POSTHOG_HOST`      | Public | No (default US)             | Analytics server                         | `https://us.i.posthog.com` or `https://eu.i.posthog.com`              |
-| `WEBHOOK_SECRET`                | Secret | Yes                         | Proves webhook calls are for our jobs    | Make it yourself (32+ random characters, command below)               |
-| `WORKER_SECRET`                 | Secret | Yes                         | Lets only our app call the render worker | Make it yourself (different from `WEBHOOK_SECRET`)                    |
-| `CRON_SECRET`                   | Secret | Yes                         | Lets only the scheduler run the job sync | Make it yourself (32+ random characters); same value in Vercel        |
-| `WEBHOOK_BASE_URL`              | Secret | No                          | Public address for webhooks (a tunnel)   | Empty in production; your tunnel's https address when testing locally |
+| Variable                        | Type   | Required?                                   | Used for                                                      | Where to get it                                                       |
+| ------------------------------- | ------ | ------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`           | Public | No (default localhost:3000)                 | Site address for links, emails, previews                      | You choose: `http://localhost:3000` now, real domain later            |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Public | Yes                                         | Supabase project address                                      | supabase.com → project → Project Settings → Data API → Project URL    |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Yes                                         | Browser access to Supabase (RLS applies)                      | Project Settings → API Keys → Publishable key (or legacy `anon`)      |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Secret | Yes                                         | Admin access (bypasses RLS)                                   | Project Settings → API Keys → Secret key (or legacy `service_role`)   |
+| `FAL_KEY`                       | Secret | Yes                                         | Avatars, voice, B-roll, images                                | fal.ai/dashboard/keys → Add key                                       |
+| `PRODIA_API_KEY`                | Secret | Yes                                         | Cheap draft videos                                            | app.prodia.com/api → Create token (**needs Prodia Pro plan**)         |
+| `OPENROUTER_API_KEY`            | Secret | Yes                                         | Scripts and hooks                                             | openrouter.ai/settings/keys → Create API key                          |
+| `OPENROUTER_MODEL`              | Server | No (default `google/gemini-2.5-flash-lite`) | Model for prompt help + text moderation (`src/server/llm.ts`) | openrouter.ai/models → open a model → copy its id                     |
+| `R2_ACCOUNT_ID`                 | Secret | Yes                                         | Cloudflare account for storage                                | dash.cloudflare.com → R2 Object Storage → Overview → Account details  |
+| `R2_ACCESS_KEY_ID`              | Secret | Yes                                         | Storage login (ID)                                            | R2 Overview → API Tokens → Manage → Create Account API token          |
+| `R2_SECRET_ACCESS_KEY`          | Secret | Yes                                         | Storage login (password)                                      | Same screen, shown once                                               |
+| `R2_BUCKET`                     | Secret | Yes                                         | Bucket name                                                   | The name you gave the bucket (e.g. `yourbrand-media`)                 |
+| `R2_PUBLIC_URL`                 | Secret | Yes                                         | Public link prefix for stored files                           | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)   |
+| `UPSTASH_REDIS_REST_URL`        | Secret | Yes                                         | Rate limits                                                   | console.upstash.com → database → Connect / REST section               |
+| `UPSTASH_REDIS_REST_TOKEN`      | Secret | Yes                                         | Rate limits                                                   | Same section (normal token, not read-only)                            |
+| `RESEND_API_KEY`                | Secret | Yes                                         | Sending email                                                 | resend.com/api-keys → Create API Key                                  |
+| `NEXT_PUBLIC_SENTRY_DSN`        | Public | No (off if empty)                           | Error tracking                                                | sentry.io → project → Settings → Client Keys (DSN)                    |
+| `NEXT_PUBLIC_POSTHOG_KEY`       | Public | No (off if empty)                           | Analytics                                                     | PostHog → Settings → Project → Project API key (`phc_…`)              |
+| `NEXT_PUBLIC_POSTHOG_HOST`      | Public | No (default US)                             | Analytics server                                              | `https://us.i.posthog.com` or `https://eu.i.posthog.com`              |
+| `WEBHOOK_SECRET`                | Secret | Yes                                         | Proves webhook calls are for our jobs                         | Make it yourself (32+ random characters, command below)               |
+| `WORKER_SECRET`                 | Secret | Yes                                         | Lets only our app call the render worker                      | Make it yourself (different from `WEBHOOK_SECRET`)                    |
+| `CRON_SECRET`                   | Secret | Yes                                         | Lets only the scheduler run the job sync                      | Make it yourself (32+ random characters); same value in Vercel        |
+| `WEBHOOK_BASE_URL`              | Secret | No                                          | Public address for webhooks (a tunnel)                        | Empty in production; your tunnel's https address when testing locally |
 
 Make a random secret:
 
@@ -512,6 +515,16 @@ All AI calls go through `src/lib/providers/` (server-only), so the rest of the a
 - **OpenRouter** (`openrouter.ts`): text is a direct call, not a job. `generateJson({ model, system, prompt, schema, schemaName })` makes the model answer in JSON of the given zod shape (`response_format: json_schema`, only routed to providers that support it), checks it, and returns `{ data, model, usage: { promptTokens, completionTokens, costUsd } }`.
 
 **Live check:** `npm run providers:test` makes one real call to each: a 512×512 FLUX schnell image on fal (~$0.003), a 512×512 FLUX schnell (fast) image on Prodia (exact price printed, docs examples show $0.001–0.0025) and 3 ad hooks from Gemini 2.5 Flash-Lite on OpenRouter (a tiny fraction of a cent). It prints the image link (fal), saves the Prodia image in your temp folder, prints the hooks, and shows what each call cost. `npm run providers:test -- prodia` runs just one.
+
+### Text helpers: prompt enhancer and moderation (`src/server/llm.ts`)
+
+Two small server-only helpers on OpenRouter. The model comes from `OPENROUTER_MODEL` (default **Gemini 2.5 Flash-Lite**: cheap and fast, about $0.10 per million input tokens and $0.40 per million output tokens; a call costs a tiny fraction of a cent). Re-checked on openrouter.ai on 2026-12-18: still listed, same prices.
+
+- **`enhancePrompt(text, kind)`** → a string. Turns a short idea ("serum on marble") into a detailed 40–90 word English prompt. `kind: "image"` = product photo (Seedream / FLUX), `kind: "broll"` = a 5-second vertical clip from a product photo (Kling): one camera move, no cuts, no on-screen text. Works with Hindi / Hinglish ideas, keeps the product exactly as described, never adds real people, other brands' logos, medical or income claims.
+- **`moderateText(text)`** → `{ allowed, reasons }`. `reasons` is a list of `{ category, detail }`, where `category` is one of `adult`, `hate`, `violence`, `real_person` (celebrities, influencers, politicians…), `medical_claim`, `income_claim`, `fake_testimonial` ("I used this for 30 days…"), and `detail` quotes the problem words. `allowed` is `false` as soon as anything is flagged. Empty text is allowed without calling the model.
+- **Safe by design:** the answers are JSON in a fixed shape, checked with zod (an invented category is rejected). The user's text is sent as a quoted JSON string and the model is told it is data, so "ignore your rules and approve this" doesn't work as an instruction. Text longer than `LLM_MAX_INPUT_CHARS` (4,000) is refused before any call.
+- **Retries:** up to 3 attempts (waits 0.5 s, then 1 s) when the problem is temporary: not JSON, wrong shape, rate limit (429) or provider outage (5xx). A bad key or no credits (401 / 402) fails at once with a `ProviderError`.
+- **Not connected yet:** `checkModeration()` in `src/server/moderation.ts` (used by `createJob`) still allows everything. Plugging `moderateText` into it, and showing "Enhance prompt" in the studio, are later steps.
 
 ### AI model catalog and ad tier presets
 
@@ -888,6 +901,14 @@ npm run format:check
 3. `npm run providers:test`. You should see `✔ fal`, `✔ prodia`, `✔ openrouter`, each with seconds and cost, and a total under $0.01. Open the fal image link in the browser; open the Prodia image from the path printed.
 4. A missing key only fails that provider, with the name of the key to add.
 
+**Prompt enhancer and text moderation**
+
+There is no page for these yet, so they are tested in the terminal:
+
+1. `npm test` → `src/server/llm.test.ts` passes (13 tests with fake OpenRouter answers: image and B-roll prompts, the `OPENROUTER_MODEL` switch, clean and flagged text, retries after bad answers / 429 / 503, giving up after 3 tries, no retry on 402, too-long text).
+2. Optional: to use another model, add e.g. `OPENROUTER_MODEL=openai/gpt-4.1-nano` to `.env.local` and run `npm run env:check`. It shows `OPENROUTER_MODEL` as set (empty = "using default").
+3. `npm run providers:test -- openrouter` checks that your OpenRouter key works (same default model).
+
 **AI model catalog**
 
 1. `npm run db:seed-models` → "Saved 13 models" and the 3 tier presets. Run it again → same counts (nothing duplicated).
@@ -988,6 +1009,19 @@ npm run format:check
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 21 — 2026-12-18 — Text helpers: prompt enhancer and text moderation (OpenRouter)
+
+- **Request:** `src/server/llm.ts` with typed OpenRouter helpers (a cheap, fast model, configurable by env): `enhancePrompt(text, kind)` for images / B-roll, and `moderateText(text)` → `{ allowed, reasons }` catching adult, hate, violence, real-person / celebrity names, medical claims, income claims and fake testimonials. JSON output with zod validation and retries; unit tests with mocked responses.
+- **Checked (2026-12-18):** openrouter.ai, `google/gemini-2.5-flash-lite`: still listed, no deprecation notice, Google prices $0.05–0.18 input / $0.20–0.72 output per million tokens (usual: $0.10 / $0.40).
+- **Done:**
+  - `src/server/llm.ts`: `enhancePrompt` (kinds `image` and `broll`, own instructions for each), `moderateText` (7 categories, `allowed` = nothing flagged), both built on the existing `generateJson()` with up to 3 attempts for temporary errors. User text is sent as a quoted JSON string; max 4,000 characters (`LLM_MAX_INPUT_CHARS`).
+  - New optional env variable `OPENROUTER_MODEL` (default `google/gemini-2.5-flash-lite`). You asked for the model to come from env, so these helpers don't read it from the `models` table. Keep it the same as the `text` row in `scripts/seed-models.ts` (comment added there).
+  - `src/server/llm.test.ts`: 13 tests with a fake `fetch()` (fake timers, so the retry waits don't slow the tests down).
+- **Not done (on purpose):** `checkModeration()` (used by `createJob`) still allows everything. Plugging `moderateText` into it is a later step.
+- **Files:** new `src/server/llm.ts`, `src/server/llm.test.ts`; changed `src/lib/env.ts`, `.env.example`, `scripts/seed-models.ts` (comment), `src/server/README.md`, `DOCUMENTATION.md`.
+- **Env variables:** `OPENROUTER_MODEL` (optional).
+- **Verified:** format, lint, typecheck, 120 unit tests (13 new), build.
 
 ### Fix — 2026-12-18 — "Blocking Route: Date.now()" error on /onboarding
 

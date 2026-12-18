@@ -137,6 +137,11 @@ All via **fal.ai** unless noted.
 - Webhook URLs carry a signed token (`jobWebhookUrl`); webhook routes check it plus the provider's signature and must stay idempotent. Prodia has no webhooks: the cron route `/api/cron/sync-jobs` (Bearer `CRON_SECRET`) finishes its jobs and rescues stuck ones.
 - Show job progress in the browser with `useJobStatus(jobId)` (`src/lib/use-job-status.ts`).
 
+**Text helper rules (built in Prompt 21):**
+
+- Prompt help and text moderation go through `src/server/llm.ts` (`enhancePrompt(text, kind)`, `moderateText(text)` → `{ allowed, reasons }`); model from `OPENROUTER_MODEL`. New text tasks: add a helper there on top of its `askJson()` (zod schema, retries), and send user text as `JSON.stringify(text)`, never as instructions.
+- Limit user text to `LLM_MAX_INPUT_CHARS` in forms too.
+
 ---
 
 ## 8. Design

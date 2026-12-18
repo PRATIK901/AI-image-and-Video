@@ -250,7 +250,8 @@ const models: ModelInsert[] = [
   {
     // Model id confirmed. OpenRouter lists several provider prices ($0.05–0.18 input,
     // $0.20–0.72 output per million tokens). Stored: $0.40 per million OUTPUT tokens, the
-    // usual Google price (CHECK). Input tokens cost less.
+    // usual Google price (CHECK). Input tokens cost less. Re-checked 2026-12-18: still listed.
+    // src/server/llm.ts (prompt help, moderation) uses OPENROUTER_MODEL instead (same default).
     slug: "gemini-2.5-flash-lite",
     name: "Gemini 2.5 Flash-Lite",
     provider: "openrouter",

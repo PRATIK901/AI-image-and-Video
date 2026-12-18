@@ -34,6 +34,8 @@ const serverSchema = {
   FAL_KEY: z.string().min(1),
   PRODIA_API_KEY: z.string().min(1),
   OPENROUTER_API_KEY: z.string().startsWith("sk-or-", "should start with sk-or-"),
+  // Optional: OpenRouter model id for src/server/llm.ts (prompt help, text moderation).
+  OPENROUTER_MODEL: z.string().min(1).default("google/gemini-2.5-flash-lite"),
   R2_ACCOUNT_ID: z.string().min(1),
   R2_ACCESS_KEY_ID: z.string().min(1),
   R2_SECRET_ACCESS_KEY: z.string().min(1),
