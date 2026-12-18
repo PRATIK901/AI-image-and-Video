@@ -1,0 +1,311 @@
+"use client";
+
+import {
+  CheckIcon,
+  ClipboardCopyIcon,
+  LoaderCircleIcon,
+  RefreshCwIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { useId } from "react";
+import { toast } from "sonner";
+import { hookStyleById, type HookStyleId } from "@config/hooks";
+import { scriptLimits, type ScriptDuration, type ScriptLanguageId } from "@config/scripts";
+import { FormSection } from "@/components/dashboard/form-parts";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { scriptTiming, speakingSeconds } from "@/lib/script-timing";
+import { cn } from "@/lib/utils";
+import type { ModerationReason } from "@/server/llm";
+
+// The script editor: 5 hook cards (pick one, edit, get a new one), the shared body and the CTA,
+// with live character counts and spoken-time estimates against the ad length.
+
+export type EditableHook = {
+  /** Stable key for React (hooks can be replaced). */
+  key: string;
+  style: HookStyleId;
+  text: string;
+  /** Problems our content check found in this hook. */
+  flags: ModerationReason[];
+};
+
+export type EditableScript = {
+  hooks: EditableHook[];
+  /** Index of the hook used for this ad. */
+  selected: number;
+  body: string;
+  cta: string;
+  /** Problems found in the script as a whole (after the automatic second try). */
+  flags: ModerationReason[];
+};
+
+const categoryNames: Record<ModerationReason["category"], string> = {
+  adult: "Adult content",
+  hate: "Hate",
+  violence: "Violence",
+  real_person: "Real person",
+  medical_claim: "Medical claim",
+  income_claim: "Income claim",
+  fake_testimonial: "Fake testimonial",
+};
+
+export function FlagList({ flags, className }: { flags: ModerationReason[]; className?: string }) {
+  if (flags.length === 0) return null;
+  return (
+    <ul className={cn("space-y-1 text-sm text-warning", className)}>
+      {flags.map((flag, index) => (
+        <li key={index} className="flex gap-1.5">
+          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            <strong className="font-medium">{categoryNames[flag.category]}:</strong> {flag.detail}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "62 / 220 characters · about 3.1 s". */
+function Counter({
+  id,
+  text,
+  max,
+  language,
+  tooLong,
+}: {
+  id: string;
+  text: string;
+  max: number;
+  language: ScriptLanguageId;
+  tooLong?: boolean;
+}) {
+  return (
+    <p id={id} className={cn("text-xs", tooLong ? "text-warning" : "text-muted-foreground")}>
+      {text.length} / {max} characters · about {speakingSeconds(text, language)} s
+    </p>
+  );
+}
+
+export function ScriptEditor({
+  script,
+  onChange,
+  language,
+  duration,
+  busyHook,
+  onNewHook,
+}: {
+  script: EditableScript;
+  onChange: (script: EditableScript) => void;
+  language: ScriptLanguageId;
+  duration: ScriptDuration;
+  /** Index of the hook being rewritten, or null. */
+  busyHook: number | null;
+  onNewHook: (index: number) => void;
+}) {
+  const id = useId();
+  const hook = script.hooks[script.selected] ?? script.hooks[0];
+  const timing = scriptTiming(
+    { hook: hook?.text ?? "", body: script.body, cta: script.cta },
+    language,
+    duration,
+  );
+  const fill = Math.min(100, (timing.total / duration) * 100);
+
+  const setHook = (index: number, text: string) =>
+    onChange({
+      ...script,
+      hooks: script.hooks.map((item, at) => (at === index ? { ...item, text } : item)),
+    });
+
+  async function copy() {
+    const text = [hook?.text, script.body, script.cta].filter(Boolean).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Script copied.");
+    } catch {
+      toast.error("Couldn't copy. Select the text and copy it yourself.");
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {script.flags.length > 0 && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-2xl border border-warning/40 bg-warning/10 p-4"
+        >
+          <p className="font-medium">Some lines may break our content rules</p>
+          <p className="text-sm text-muted-foreground">
+            We rewrote the script once, but these problems are still there. Edit them, or write the
+            script again.
+          </p>
+          <FlagList flags={script.flags} />
+        </div>
+      )}
+
+      <FormSection
+        as="fieldset"
+        title="Hooks"
+        description="The first seconds of the ad. Pick one: all of them work with the same body, so the others can become hook variations to A/B test."
+      >
+        <ul className="space-y-3">
+          {script.hooks.map((item, index) => {
+            const seconds = speakingSeconds(item.text, language);
+            const selected = index === script.selected;
+            const busy = busyHook === index;
+            const textId = `${id}-hook-${index}`;
+            return (
+              <li
+                key={item.key}
+                className={cn(
+                  "space-y-2 rounded-xl border p-3 transition-colors motion-reduce:transition-none",
+                  selected ? "border-brand-violet bg-brand-violet/[0.07]" : "border-border",
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-md text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                    <input
+                      type="radio"
+                      name={`${id}-hook`}
+                      checked={selected}
+                      onChange={() => onChange({ ...script, selected: index })}
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-4 place-items-center rounded-full border",
+                        selected
+                          ? "border-brand-violet bg-brand-violet text-white"
+                          : "border-border-strong",
+                      )}
+                    >
+                      {selected && <CheckIcon className="size-3" />}
+                    </span>
+                    Hook {index + 1}
+                    <span className="sr-only">, use this hook</span>
+                    <Badge variant="outline">{hookStyleById(item.style).name}</Badge>
+                  </label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busyHook !== null}
+                    onClick={() => onNewHook(index)}
+                    aria-label={`Write a new hook ${index + 1}`}
+                  >
+                    {busy ? (
+                      <LoaderCircleIcon
+                        aria-hidden
+                        className="animate-spin motion-reduce:animate-none"
+                      />
+                    ) : (
+                      <RefreshCwIcon aria-hidden />
+                    )}
+                    New hook
+                  </Button>
+                </div>
+                <label htmlFor={textId} className="sr-only">
+                  Hook {index + 1} text
+                </label>
+                <Textarea
+                  id={textId}
+                  value={item.text}
+                  rows={2}
+                  maxLength={scriptLimits.hookChars}
+                  disabled={busy}
+                  onChange={(event) => setHook(index, event.target.value)}
+                  aria-describedby={`${textId}-count`}
+                />
+                <Counter
+                  id={`${textId}-count`}
+                  text={item.text}
+                  max={scriptLimits.hookChars}
+                  language={language}
+                  tooLong={seconds > scriptLimits.hookSeconds}
+                />
+                <FlagList flags={item.flags} />
+              </li>
+            );
+          })}
+        </ul>
+      </FormSection>
+
+      <FormSection title="Body" description="Said after whichever hook you pick.">
+        <label htmlFor={`${id}-body`} className="sr-only">
+          Body
+        </label>
+        <Textarea
+          id={`${id}-body`}
+          value={script.body}
+          rows={6}
+          maxLength={scriptLimits.bodyChars}
+          onChange={(event) => onChange({ ...script, body: event.target.value })}
+          aria-describedby={`${id}-body-count`}
+        />
+        <Counter
+          id={`${id}-body-count`}
+          text={script.body}
+          max={scriptLimits.bodyChars}
+          language={language}
+        />
+      </FormSection>
+
+      <FormSection title="Call to action" description="The last line, before the end card.">
+        <label htmlFor={`${id}-cta`} className="sr-only">
+          Call to action
+        </label>
+        <Input
+          id={`${id}-cta`}
+          value={script.cta}
+          maxLength={scriptLimits.ctaChars}
+          onChange={(event) => onChange({ ...script, cta: event.target.value })}
+          aria-describedby={`${id}-cta-count`}
+        />
+        <Counter
+          id={`${id}-cta-count`}
+          text={script.cta}
+          max={scriptLimits.ctaChars}
+          language={language}
+        />
+      </FormSection>
+
+      {/* Length check for the chosen hook, always in view. */}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl lg:bottom-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="status" aria-live="polite" className="text-sm">
+            <span className={cn("font-medium", !timing.fits && "text-warning")}>
+              About {timing.total} s of {duration} s
+            </span>{" "}
+            <span className="text-muted-foreground">
+              (hook {timing.hook} s + body {timing.body} s + CTA {timing.cta} s)
+            </span>
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={copy}>
+            <ClipboardCopyIcon aria-hidden />
+            Copy script
+          </Button>
+        </div>
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div
+            className={cn("h-full rounded-full", timing.fits ? "bg-brand-gradient" : "bg-warning")}
+            style={{ width: `${fill}%` }}
+          />
+        </div>
+        {timing.warnings.length > 0 && (
+          <ul className="space-y-1 text-sm text-warning">
+            {timing.warnings.map((warning) => (
+              <li key={warning} className="flex gap-1.5">
+                <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {warning}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

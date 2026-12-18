@@ -31,4 +31,8 @@ Never import anything from here into a client component (`"use client"`).
 - `product-import.ts` — `readProductPage(url)` (page + Shopify JSON, details extracted) and
   `copyImagesToR2(workspaceId, urls)` (photos downloaded safely, checked, saved in R2). Used by
   `importProduct` in `src/app/(dashboard)/app/products/actions.ts`. Tests: `product-import.test.ts`.
+- `scripts.ts` — the ad script writer: `generateScripts(request)` → 5 hooks (in the chosen hook
+  styles) + one shared body + CTA, in English, Hindi (Devanagari) or Hinglish (Roman), sized to the
+  ad length; `regenerateHook(request, slot)` → one new hook. Every result goes through
+  `moderateText()` and is rewritten once if flagged. Tests: `scripts.test.ts`.
 - `moderation.ts` — content check before a job starts. A stub that allows everything for now.

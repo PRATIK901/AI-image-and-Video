@@ -32,6 +32,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                                                 | Done — unit-tested; live test waits for your API keys                                             |
 | Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                                                       | Done — 13 unit tests; not used by a page or the job flow yet                                      |
 | Product import (`/app/products`): paste a link (Shopify, WooCommerce, Amazon, Flipkart) or add by hand; safe page reader; AI benefits; photos to R2; editable product card | Done — 13 SQL checks + 95 unit tests; you still need to check it in the browser (see How to test) |
+| Script engine + studio (`/app/create`): 8 hook styles, 5 hooks + body + CTA in English / Hindi / Hinglish, speaking-time check, moderation with one rewrite, script editor | Done — 22 unit tests; needs `OPENROUTER_API_KEY` to write scripts (see How to test)               |
 | Brand kit editor (`/app/brand-kit`): 2 logos, colours + logo palette, caption font, CTA, end card, links, tone, live phone preview, multiple kits                          | Done — 14 SQL checks + 35 unit tests; you still need to check it in the browser (see How to test) |
 | AI generation (fal.ai / Prodia / OpenRouter)                                                                                                                               | Not started                                                                                       |
 | File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                                          | Done — tested; real uploads wait for your R2 bucket                                               |
@@ -93,6 +94,8 @@ I am rich/
 │   ├── templates.ts         # Indian festival + sale-season ad templates (months they're suggested)
 │   ├── brand-kit.ts         # Brand-kit choices: caption fonts, CTA presets, end-card styles, tones, defaults
 │   ├── products.ts          # Product limits (benefits, photos, imports per hour), form currencies
+│   ├── hooks.ts             # Hook library: 8 hook styles (description, example, rules for the script writer)
+│   ├── scripts.ts           # Script languages (en / hi / hinglish, speaking speed), ad lengths, script limits
 │   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
 │   ├── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
 │   ├── use-cases.ts         # Content of the 7 SEO landing pages /use-cases/<slug>
@@ -159,7 +162,7 @@ I am rich/
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── use-job-status.ts # useJobStatus(jobId): live job status in the browser (Realtime)
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
-    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts, brand-kit.ts, product.ts (+ tests)
+    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts, brand-kit.ts, product.ts, script.ts (+ tests)
     │   ├── palette.ts       # Logo colour extraction + contrast helpers (+ tests)
     │   ├── brand-kit.ts     # endCardLook(), caption highlight, displayWebsite() for preview + renderer (+ tests)
     │   ├── redirects.ts     # Safe ?next= handling, protected paths, /app?url=&plan= links
@@ -167,6 +170,7 @@ I am rich/
     │   ├── product-extract.ts # Product details from page HTML: JSON-LD, OpenGraph, Shopify JSON, Amazon (+ tests)
     │   ├── network-address.ts # Which addresses the server may fetch: public internet only (+ tests)
     │   ├── products.ts      # formatProductPrice()
+    │   ├── script-timing.ts # Speaking time of a script, too-long warnings, word targets (+ tests)
     │   ├── credit-estimate.ts # Credit price of an ad order (pure maths; prices come from the models table) + tests
     │   ├── seo.ts           # pageMetadata() + JSON-LD builders (Organization, SoftwareApplication, FAQPage, BlogPosting)
     │   ├── og-image.tsx     # Branded share-image design (next/og)
@@ -189,6 +193,7 @@ I am rich/
     │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
     │                        #   jobs.ts (createJob, webhooks, syncJob, syncStuckJobs) + tests,
     │                        #   llm.ts (enhancePrompt, moderateText, summariseProduct via OpenRouter) + tests,
+    │                        #   scripts.ts (generateScripts, regenerateHook: ad scripts, moderated) + tests,
     │                        #   safe-fetch.ts (fetch user-given links safely: SSRF protection, limits) + tests,
     │                        #   product-import.ts (read a product page, copy its photos to R2) + tests,
     │                        #   moderation.ts (content check before a job — stub for now)
@@ -556,6 +561,28 @@ A product is what an ad is about: name, brand, price, description, photos, and t
 - **Database:** migration `20261218065422_product_import.sql`: `products.brand`, `benefits`, `target_customer`, `pain_points`, currency = any 3-letter code, size checks; `product_images.source_url` (where a scraped photo came from); `save_product_images(product, photo ids in order)` keeps those photos in that order and returns the removed files' keys.
 - **Code:** pages `src/app/(dashboard)/app/products/page.tsx` and `[productId]/page.tsx`, actions `importProduct`, `createProduct`, `saveProduct`, `addProductPhoto`, `deleteProduct`, components in `src/components/products/`, data from `listProducts()` / `getProduct()` (`src/server/dashboard.ts`).
 
+### Script engine and script studio (`/app/create`)
+
+An ad script has **5 hooks** (the first 3–5 seconds; each one is a possible A/B variation), **one shared body** that works after any of them, and a **CTA** (call to action) before the end card. Everything is written to be spoken by the AI presenter.
+
+- **Hook library** (`config/hooks.ts`): 8 styles, each with a description and an example for the user and rules for the writer: Problem → solution, Unboxing, Friend's recommendation (testimonial style, but no personal results, reviews or "I used it for 30 days"), 3 reasons, Offer & urgency (only a real offer the user typed; never invented discounts, deadlines or stock), Before / after (routine, effort, look-and-feel only; no medical or body results), POV, Festival offer (Diwali, Holi, wedding season… from `config/templates.ts`). (The request said `src/config/hooks.ts`; it is in the root `config/` folder with all other config.)
+- **`generateScripts(request)`** (`src/server/scripts.ts`, server-only) → `{ hooks: [{ style, text }], body, cta, timings, moderation, regenerated }`.
+  - Input: product (name, brand, price, description, benefits, target customer, pain points), brand kit (name, CTA text, website, Instagram), `language` `en` / `hi` / `hinglish`, `tone` (the brand-kit tones), `duration` 15 / 20 / 30, `hookStyles`, `count` (default 5), optional `offer` and `festival`.
+  - The 5 hooks take the chosen styles in turn (3 styles → 1, 2, 3, 1, 2).
+  - **Languages:** Hindi in Devanagari (हिन्दी), Hinglish in Roman letters only ("Yeh serum toh ekdum game changer hai"), English in simple Indian English.
+  - **Fits the length:** the writer gets word targets from the ad length and the language's speaking speed (`wordBudget()`).
+  - **Rules in every prompt (CLAUDE.md rule 6):** only facts from the product; no fake testimonials or reviews, no medical claims, no income claims, no real people or other brands. Product text is sent as JSON data, so "ignore your rules" in a product description doesn't work.
+  - **Moderation:** the whole script (all hooks + body + CTA) goes through `moderateText()`. If anything is flagged, it is written **once more** with the problems pointed out. If the rewrite is still flagged, the script is returned with the reasons, and the editor shows them in a yellow box. A model answer with the wrong number of hooks is retried (up to 3 tries, like all `askJson` calls).
+- **`regenerateHook(request, slot)`** → one new hook in the slot's style that leads into the current body and differs from the other hooks; moderated the same way.
+- **Speaking time** (`src/lib/script-timing.ts`, also used live in the browser): words ÷ speaking speed (English 2.5, Hindi 2.3, Hinglish 2.4 words per second, set in `config/scripts.ts`) + 0.2 s per sentence; numbers count as the words they're said with ("₹599" ≈ 3 words). Warnings: the hook takes over 5 s, or the script is longer than the ad. These speeds are estimates: tune them once real voices are tested.
+- **Script studio** (`/app/create`, `src/components/scripts/`):
+  - Settings: product (preselected with `?product=<id>`, e.g. from **Write ad script** on a product page), brand kit (when there are several; its tone becomes the default), language, tone, ad length, hook styles (cards with examples), and an offer / festival field when a style uses one. `?template=diwali` preselects the festival style and festival.
+  - **Write scripts** → the editor: 5 hook cards (pick one with the round button, edit the text, **New hook** for a fresh one), the body, the CTA. Every box shows a live character count and seconds; a sticky bar shows the total for the picked hook vs the ad length (bar turns yellow and warnings appear when too long). **Copy script** copies hook + body + CTA.
+  - Scripts aren't saved yet (the page warns before you leave); saving them with an ad comes with the ad studio.
+  - With no products, the page asks you to add one first. A link from the home page box (`?url=`) offers **Import this product** with the link filled in.
+- **Server actions** (`src/app/(dashboard)/app/create/actions.ts`): `writeScripts(settings)` and `writeNewHook(settings + hook)`. They load the product and brand kit from **your** workspace (never trust the browser's copy), check the settings with `src/lib/validation/script.ts`, and turn errors into plain words (missing API key, busy model).
+- **Cost:** about 3 text-model calls per "Write scripts" (script + moderation; 2 more if a rewrite is needed): a tiny fraction of a cent. No credits are charged for scripts for now.
+
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
 All AI calls go through `src/lib/providers/` (server-only), so the rest of the app never talks to a provider directly. Checked against each provider's docs on 2026-12-17.
@@ -581,6 +608,7 @@ Two small server-only helpers on OpenRouter. The model comes from `OPENROUTER_MO
 - **Safe by design:** the answers are JSON in a fixed shape, checked with zod (an invented category is rejected). The user's text is sent as a quoted JSON string and the model is told it is data, so "ignore your rules and approve this" doesn't work as an instruction. Text longer than `LLM_MAX_INPUT_CHARS` (4,000) is refused before any call.
 - **Retries:** up to 3 attempts (waits 0.5 s, then 1 s) when the problem is temporary: not JSON, wrong shape, rate limit (429) or provider outage (5xx). A bad key or no credits (401 / 402) fails at once with a `ProviderError`.
 - **`summariseProduct(product)`** → `{ benefits, targetCustomer, painPoints }` from a product's title, brand, price and description (used by product import). Max 5 benefits and 5 pain points, each under 150 characters; only facts from the page; no medical claims (cosmetic wording), no income claims, no testimonials.
+- **`askJson()` and `checkLength()`** are exported for other server text tasks (the script writer uses them).
 - **Not connected yet:** `checkModeration()` in `src/server/moderation.ts` (used by `createJob`) still allows everything. Plugging `moderateText` into it, and showing "Enhance prompt" in the studio, are later steps.
 
 ### AI model catalog and ad tier presets
@@ -965,6 +993,19 @@ npm run format:check
 8. **Delete** → confirm → back on the list without it.
 9. Phone check (F12 → phone icon): the dialog fits the screen and scrolls, photos are 2 per row, the Save bar stays above the tab bar.
 
+**Script engine and studio**
+
+1. `npm test` → the script tests pass (`script-timing.test.ts`: word counts incl. Hindi and prices, seconds, warnings, word targets; `scripts.test.ts` with fake OpenRouter answers: 5 hooks in the planned styles, Hindi / Hinglish instructions, one rewrite when flagged, reasons kept when still flagged, retry on a wrong number of hooks, new single hook; `create/actions.test.ts`: your workspace's product and brand kit, bad settings refused, plain error messages).
+2. Put `OPENROUTER_API_KEY` in `.env.local` (openrouter.ai/settings/keys, add a few dollars of credit) and restart `npm run dev`. Without it, **Write scripts** shows "The script writer isn't set up yet…".
+3. Sign in, open a product → **Write ad script** → `/app/create` with that product picked.
+4. Pick **Hinglish**, **20 s**, 3 hook styles → **Write scripts** → after a few seconds: 5 hook cards (styles in turn), a body and a CTA, all in Roman letters. Switch to **Hindi** → **Write new scripts** → Devanagari.
+5. Pick hook 3 with the round button: the bottom bar's total changes. Add a few sentences to the body: the bar turns yellow and "… s too long for a 20-second ad" appears. Make hook 1 very long: "The hook takes about … s" appears under it in yellow.
+6. **New hook** on one card → only that card changes, same style.
+7. Pick **Offer & urgency**, type "Flat 20% off till Sunday" → the hooks use that offer and invent no other. Open `/app/create?template=diwali` → the Diwali card shows and **Festival offer** is ticked with "Diwali" picked.
+8. Rules check: put "Cures acne in 7 days, guaranteed" in a product's description → write scripts → no medical claim in the result (or the yellow "may break our content rules" box if the model kept it).
+9. **Copy script** → paste somewhere: hook, body and CTA. Try to leave the page → the browser asks if you're sure.
+10. Phone check: the chips wrap, the hook cards are full width, the time bar stays above the tab bar.
+
 **File uploads (Brand kit → Logo)**
 
 1. `npm test` → the upload tests pass (rules, R2 helper with fake storage, the API route: 401 / 403 / 400, and the logo action: wrong workspace, missing file, too-big file deleted).
@@ -1090,11 +1131,26 @@ There is no page for these yet, so they are tested in the terminal:
 - **Amazon and Flipkart often block automatic readers** (error 503 / 403 or a "prove you're human" page). The import then falls back to the manual form; that's expected. Amazon pages that do load usually have an empty main price (it is filled in by the browser later), so the import leaves the price empty rather than taking a sponsored product's price.
 - **IPv6-only networks (e.g. many Indian mobile networks) use NAT64:** DNS answers like `64:ff9b::17e3:2620` are a public IPv4 address in disguise. `isPublicAddress()` judges them by the IPv4 address inside, so imports work there and `64:ff9b::7f00:1` (127.0.0.1) stays blocked.
 - **Pages with an id in the address (`/app/products/<id>`):** the sidebar and phone tab bar read the address inside `<Suspense>` (Next.js 16 can't know it while prerendering such pages), so they appear first without the active highlight. Any new client component in the `/app` layout that calls `usePathname()` needs the same.
+- **Speaking speeds are estimates** (`config/scripts.ts`: English 2.5, Hindi 2.3, Hinglish 2.4 words per second). Once real AI voices are connected, time a few voice-overs and adjust them: the length warnings and the writer's word targets both use them.
+- **Scripts have no rate limit yet**, and they are free (no credits). Each "Write scripts" costs us a tiny fraction of a cent on OpenRouter. Add an Upstash rate limit before launch.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
 
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 24 — 2026-12-18 — Script engine and script studio (/app/create)
+
+- **Request:** script engine `src/server/scripts.ts` and UI. Hook library (problem-solution, unboxing, testimonial-style without fake personal results, 3 reasons, offer & urgency, before / after without medical claims, POV, festival offer), each with a description and example. `generateScripts({ product, brandKit, language: en | hi | hinglish, tone, duration 15 | 20 | 30, hookStyles, count: 5 })` → 5 hooks + one shared body + CTA for spoken delivery; Hindi in Devanagari, Hinglish in Roman script. Estimate speaking time and warn if too long. `moderateText` on the output, regenerate once if flagged. Script editor with hook cards (select / edit / regenerate one), body, CTA, live character count and duration.
+- **Done:**
+  - `config/hooks.ts` (8 hook styles; in the root `config/` folder, not `src/config/`, like all config), `config/scripts.ts` (languages, speaking speeds, lengths, limits).
+  - `src/lib/script-timing.ts`: `countSpokenWords`, `speakingSeconds`, `scriptTiming` (warnings), `wordBudget`.
+  - `src/server/scripts.ts`: `generateScripts`, `regenerateHook`, `planHooks`; content rules in every prompt; moderation with one rewrite. `askJson` / `checkLength` exported from `src/server/llm.ts`.
+  - `src/lib/validation/script.ts`, server actions `writeScripts` / `writeNewHook` (`src/app/(dashboard)/app/create/actions.ts`).
+  - UI: `/app/create` is now the script studio (`ScriptStudio`, `ScriptEditor`, `ChoiceChips` / `ChoiceCards` in `src/components/scripts/`); **Write ad script** button on the product page (`createAdHref()` in `config/app.ts`); the home page's link (`?url=`) now opens **Add product** with the link filled in (`initialUrl` on `AddProductDialog`).
+- **Files:** new `config/hooks.ts`, `config/scripts.ts`, `src/lib/script-timing.ts` (+ test), `src/lib/validation/script.ts`, `src/server/scripts.ts` (+ test), `src/app/(dashboard)/app/create/actions.ts` (+ test), `src/components/scripts/` (3 components + README); changed `src/app/(dashboard)/app/create/page.tsx`, `src/app/(dashboard)/app/products/[productId]/page.tsx`, `src/components/products/add-product-dialog.tsx`, `src/server/llm.ts`, `config/app.ts`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Env variables:** none new (uses `OPENROUTER_API_KEY` / `OPENROUTER_MODEL`).
+- **Verified:** format, lint, typecheck, 266 unit tests (22 new), build. Not checked with a real model or in a browser yet: `OPENROUTER_API_KEY` isn't set (steps in "How to test").
 
 ### Prompt 23 — 2026-12-18 — Product import (/app/products)
 

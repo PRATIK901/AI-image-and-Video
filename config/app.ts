@@ -48,6 +48,14 @@ export const brandKitHref = (kitId: string) =>
 export const productHref = (productId: string) =>
   `${appHref("products")}/${encodeURIComponent(productId)}`;
 
+/** Create ad, opened for a product and / or a festival template: /app/create?product=…&template=… */
+export function createAdHref(options: { product?: string; template?: string } = {}) {
+  const query = new URLSearchParams(
+    Object.entries(options).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  ).toString();
+  return query ? `${appHref("create")}?${query}` : appHref("create");
+}
+
 /** Steps on the /app home checklist (each is "done" from real data, see src/server/dashboard.ts). */
 export const onboardingChecklist = [
   {

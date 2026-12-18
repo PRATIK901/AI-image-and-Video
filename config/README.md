@@ -19,6 +19,8 @@ Plain settings files that are not secrets.
 - `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, `productHref()`, home checklist steps.
 - `templates.ts` — Indian festival and sale-season ad templates and the months they're suggested (`upcomingTemplates()`).
 - `brand-kit.ts` — brand-kit editor choices: curated caption fonts (with Hindi support flag), CTA presets, end-card styles, tones of voice (with preview captions), defaults for a new kit, `MAX_BRAND_KITS`. Tones and end-card styles are also checked by the database.
+- `hooks.ts` — the hook library: 8 hook styles with a description and example (shown in the script studio) and `guidance` (rules for the script writer, incl. no fake testimonials / medical / income claims).
+- `scripts.ts` — script languages (English, Hindi, Hinglish: writing rules and speaking speed in words per second), ad lengths (15 / 20 / 30 s) and script limits (hooks per script, hook seconds, character limits).
 - `products.ts` — product limits (name, benefits, pain points, photos per product, photos copied per import, imports per hour), currencies in the product form, the shops named in the "Add product" dialog. The database checks the same limits.
 
 Coming later: supported languages, hook styles, aspect ratios.

@@ -139,7 +139,7 @@ All via **fal.ai** unless noted.
 
 **Text helper rules (built in Prompt 21):**
 
-- Prompt help and text moderation go through `src/server/llm.ts` (`enhancePrompt(text, kind)`, `moderateText(text)` → `{ allowed, reasons }`); model from `OPENROUTER_MODEL`. New text tasks: add a helper there on top of its `askJson()` (zod schema, retries), and send user text as `JSON.stringify(text)`, never as instructions.
+- Prompt help and text moderation go through `src/server/llm.ts` (`enhancePrompt(text, kind)`, `moderateText(text)` → `{ allowed, reasons }`); model from `OPENROUTER_MODEL`. New text tasks: add a helper there, or in a feature file like `scripts.ts`, on top of its exported `askJson()` (zod schema, retries), and send user text as `JSON.stringify(text)`, never as instructions.
 - Limit user text to `LLM_MAX_INPUT_CHARS` in forms too.
 
 **Brand kit rules (built in Prompt 22):**
@@ -154,6 +154,12 @@ All via **fal.ai** unless noted.
 - Product limits live in `config/products.ts` and are checked by the database too: change both (new migration). Change products only through the actions in `src/app/(dashboard)/app/products/actions.ts`; keep / reorder / drop photos only with `save_product_images()`. Link to a product with `productHref(id)`.
 - New shop formats go in `src/lib/product-extract.ts` (no network there), each with a sample-page test. Store photos from a page only after `sniffImageType()` says JPG / PNG / WebP.
 - Pages with an id in the address (`/app/.../[id]`) need every `usePathname()` in the `/app` layout inside `<Suspense>` (see `AppSidebar`).
+
+**Script rules (built in Prompt 24):**
+
+- Hook styles live in `config/hooks.ts`, languages / speaking speeds / ad lengths / script limits in `config/scripts.ts`. A new hook style needs a `guidance` line that keeps rule 6 (no fake testimonials, medical or income claims).
+- Write ad scripts only through `src/server/scripts.ts` (`generateScripts`, `regenerateHook`): every result goes through `moderateText()` and is rewritten once if flagged. Never invent offers, discounts or deadlines; only pass the user's own `offer`.
+- Speaking time comes only from `src/lib/script-timing.ts` (server word targets and the live editor use the same numbers). Link to the studio with `createAdHref({ product, template })`.
 
 ---
 

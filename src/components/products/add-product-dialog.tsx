@@ -52,11 +52,14 @@ export function AddProductDialog({
   defaultCurrency,
   label = "Add product",
   variant = "default",
+  initialUrl = "",
 }: {
   workspaceId: string;
   defaultCurrency: string;
   label?: string;
   variant?: "default" | "outline";
+  /** Pre-fills "Paste link" (e.g. a link pasted on the home page). */
+  initialUrl?: string;
 }) {
   const router = useRouter();
   const formId = useId();
@@ -71,7 +74,7 @@ export function AddProductDialog({
 
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("link");
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialUrl);
   const [linkError, setLinkError] = useState<string | null>(null);
   // Why we switched to the manual tab after a failed import.
   const [notice, setNotice] = useState<string | null>(null);
@@ -84,7 +87,7 @@ export function AddProductDialog({
 
   function reset() {
     setTab("link");
-    setUrl("");
+    setUrl(initialUrl);
     setLinkError(null);
     setNotice(null);
     setDetails(empty);

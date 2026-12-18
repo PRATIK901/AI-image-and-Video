@@ -26,8 +26,11 @@ const RETRY_DELAY_MS = 500; // waits 0.5 s, then 1 s
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** generateJson() with the configured model and retries; returns only the checked data. */
-async function askJson<T>(request: Omit<JsonRequest<T>, "model">): Promise<T> {
+/**
+ * generateJson() with the configured model and retries; returns only the checked data.
+ * Shared by the helpers here and by src/server/scripts.ts (the ad script writer).
+ */
+export async function askJson<T>(request: Omit<JsonRequest<T>, "model">): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       const { data } = await generateJson({ ...request, model: serverEnv.OPENROUTER_MODEL });
@@ -40,7 +43,7 @@ async function askJson<T>(request: Omit<JsonRequest<T>, "model">): Promise<T> {
   }
 }
 
-function checkLength(text: string) {
+export function checkLength(text: string) {
   if (text.length > LLM_MAX_INPUT_CHARS) {
     throw new RangeError(`Text is too long (max ${LLM_MAX_INPUT_CHARS} characters).`);
   }

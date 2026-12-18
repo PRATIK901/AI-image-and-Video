@@ -1,13 +1,14 @@
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { appHref, appTitle } from "@config/app";
+import { appHref, appTitle, createAdHref } from "@config/app";
 import { PageContainer } from "@/components/dashboard/page-header";
 import { ProductSkeleton } from "@/components/dashboard/skeletons";
 import { DeleteProductButton } from "@/components/products/delete-product-button";
 import { ProductEditor } from "@/components/products/product-editor";
+import { Button } from "@/components/ui/button";
 import { publicUrlOrNull } from "@/lib/r2";
 import type { ProductForm } from "@/lib/validation/product";
 import { getAppContext, getProduct, type ProductRow } from "@/server/dashboard";
@@ -59,7 +60,17 @@ async function ProductContent({
             </a>
           )}
         </div>
-        <DeleteProductButton productId={product.id} productName={product.name} />
+        <div className="flex flex-wrap gap-2">
+          <DeleteProductButton productId={product.id} productName={product.name} />
+          <Button
+            nativeButton={false}
+            render={<Link href={createAdHref({ product: product.id })} />}
+            size="sm"
+          >
+            <SparklesIcon aria-hidden />
+            Write ad script
+          </Button>
+        </div>
       </div>
 
       <ProductEditor
