@@ -1,15 +1,24 @@
-import { ExternalLinkIcon, PackageIcon } from "lucide-react";
+import { PackageIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { appTitle } from "@config/app";
-import { formatPrice } from "@config/site";
+import { appTitle, productHref } from "@config/app";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { PasteLinkBox } from "@/components/dashboard/home/paste-link-box";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { ListSkeleton } from "@/components/dashboard/skeletons";
+import { ProductListSkeleton } from "@/components/dashboard/skeletons";
+import { AddProductDialog } from "@/components/products/add-product-dialog";
+import { Button } from "@/components/ui/button";
+import { formatProductPrice } from "@/lib/products";
+import { publicUrlOrNull } from "@/lib/r2";
 import { getAppContext, listProducts } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("products") };
+
+/** "Add product" for the header (needs the workspace, so it loads inside <Suspense>). */
+async function AddProductButton() {
+  const { workspace } = await getAppContext();
+  return <AddProductDialog workspaceId={workspace.id} defaultCurrency={workspace.currency} />;
+}
 
 async function ProductList() {
   const { workspace } = await getAppContext();
@@ -19,43 +28,58 @@ async function ProductList() {
       <EmptyState
         icon={PackageIcon}
         title="No products yet"
-        description="Paste a product link above and we'll pull in its name, price and photos. Uploading photos yourself is coming soon."
-      />
+        description="Paste a product link and we'll bring in its name, price, photos and key benefits. Or add the details and photos yourself."
+      >
+        <AddProductDialog
+          workspaceId={workspace.id}
+          defaultCurrency={workspace.currency}
+          label="Add your first product"
+        />
+      </EmptyState>
     );
   }
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-      {products.map((product) => (
-        <li key={product.id} className="flex items-center gap-4 p-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/5">
-            <PackageIcon aria-hidden className="size-5 text-muted-foreground" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{product.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {[
-                product.category,
-                product.price != null && product.currency
-                  ? formatPrice(product.price, product.currency === "USD" ? "USD" : "INR", 2)
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" · ") || "No details yet"}
-            </p>
-          </div>
-          {product.source_url && (
-            <a
-              href={product.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-foreground"
-              aria-label={`Open ${product.name} product page (new tab)`}
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {products.map((product) => {
+        const photo = publicUrlOrNull(product.product_images[0]?.storage_key);
+        const price = formatProductPrice(product.price, product.currency);
+        return (
+          <li key={product.id}>
+            <Link
+              href={productHref(product.id)}
+              className="group flex h-full gap-4 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
             >
-              <ExternalLinkIcon aria-hidden className="size-4" />
-            </a>
-          )}
-        </li>
-      ))}
+              {photo ? (
+                // Product photo from our storage: plain <img>.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={photo}
+                  alt=""
+                  loading="lazy"
+                  className="size-20 shrink-0 rounded-xl bg-white/5 object-contain"
+                />
+              ) : (
+                <span className="grid size-20 shrink-0 place-items-center rounded-xl bg-white/5">
+                  <PackageIcon aria-hidden className="size-6 text-muted-foreground" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1 py-1">
+                <p className="line-clamp-2 font-medium group-hover:text-foreground">
+                  {product.name}
+                </p>
+                <p className="mt-1 truncate text-sm text-muted-foreground">
+                  {[product.brand, price].filter(Boolean).join(" · ") || "No price yet"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {product.benefits.length > 0
+                    ? `${product.benefits.length} key benefit${product.benefits.length === 1 ? "" : "s"}`
+                    : "No benefits yet"}
+                </p>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -63,13 +87,21 @@ async function ProductList() {
 export default function ProductsPage() {
   return (
     <PageContainer>
-      <PageHeader title={appTitle("products")} description="The products your ads are about." />
-      <div className="space-y-8">
-        <PasteLinkBox />
-        <Suspense fallback={<ListSkeleton rows={4} />}>
-          <ProductList />
+      <PageHeader title={appTitle("products")} description="The products your ads are about.">
+        <Suspense
+          fallback={
+            <Button disabled>
+              <PlusIcon aria-hidden />
+              Add product
+            </Button>
+          }
+        >
+          <AddProductButton />
         </Suspense>
-      </div>
+      </PageHeader>
+      <Suspense fallback={<ProductListSkeleton />}>
+        <ProductList />
+      </Suspense>
     </PageContainer>
   );
 }

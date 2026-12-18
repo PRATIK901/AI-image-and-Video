@@ -855,6 +855,7 @@ export type Database = {
           product_id: string
           sort_order: number
           source: string
+          source_url: string | null
           storage_key: string
           width: number | null
           workspace_id: string
@@ -868,6 +869,7 @@ export type Database = {
           product_id: string
           sort_order?: number
           source: string
+          source_url?: string | null
           storage_key: string
           width?: number | null
           workspace_id: string
@@ -880,6 +882,7 @@ export type Database = {
           product_id?: string
           sort_order?: number
           source?: string
+          source_url?: string | null
           storage_key?: string
           width?: number | null
           workspace_id?: string
@@ -896,6 +899,8 @@ export type Database = {
       }
       products: {
         Row: {
+          benefits: string[]
+          brand: string | null
           category: string | null
           created_at: string
           created_by: string | null
@@ -904,13 +909,17 @@ export type Database = {
           details: NonNullable<Json>
           id: string
           name: string
+          pain_points: string[]
           price: number | null
           source_url: string | null
+          target_customer: string | null
           updated_at: string
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
+          benefits?: string[]
+          brand?: string | null
           category?: string | null
           created_at?: string
           created_by?: string | null
@@ -919,12 +928,16 @@ export type Database = {
           details?: NonNullable<Json>
           id?: string
           name: string
+          pain_points?: string[]
           price?: number | null
           source_url?: string | null
+          target_customer?: string | null
           updated_at?: string
           workspace_id: string
         }
         Update: {
+          benefits?: string[]
+          brand?: string | null
           category?: string | null
           created_at?: string
           created_by?: string | null
@@ -933,8 +946,10 @@ export type Database = {
           details?: NonNullable<Json>
           id?: string
           name?: string
+          pain_points?: string[]
           price?: number | null
           source_url?: string | null
+          target_customer?: string | null
           updated_at?: string
           workspace_id?: string
         }
@@ -1469,6 +1484,10 @@ export type Database = {
           ledger_id: string
           watermark: boolean
         }[]
+      }
+      save_product_images: {
+        Args: { p_image_ids: string[]; p_product_id: string }
+        Returns: string[]
       }
       set_default_brand_kit: { Args: { p_kit_id: string }; Returns: undefined }
       start_job: {

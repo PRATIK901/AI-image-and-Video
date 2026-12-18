@@ -36,6 +36,8 @@ type Item = {
   progress: number;
   status: Status;
   error: string | null;
+  /** Set once the file is stored and accepted. */
+  uploaded?: UploadedFile;
 };
 
 export type UploaderProps = {
@@ -45,6 +47,8 @@ export type UploaderProps = {
   multiple?: boolean;
   /** After the file is stored. Return { error } to show a problem (e.g. from a server action). */
   onUploaded?: (file: UploadedFile) => Promise<{ error?: string } | void> | void;
+  /** When the user takes an uploaded file off the list (e.g. to drop it from a form). */
+  onRemoved?: (file: UploadedFile) => void;
   /** Image shown before anything new is uploaded, e.g. the current logo. */
   currentUrl?: string | null;
   title?: string;
@@ -94,6 +98,7 @@ export function Uploader({
   kind,
   multiple = false,
   onUploaded,
+  onRemoved,
   currentUrl,
   title,
   className,
@@ -124,9 +129,10 @@ export function Uploader({
       const ticket = await requestTicket(workspaceId, kind, item.file);
       await putFile(ticket, item.file, (progress) => update(item.id, { progress }));
       update(item.id, { status: "saving", progress: 100 });
-      const result = await onUploaded?.({ kind, key: ticket.key, publicUrl: ticket.publicUrl });
+      const uploaded = { kind, key: ticket.key, publicUrl: ticket.publicUrl };
+      const result = await onUploaded?.(uploaded);
       if (result && result.error) throw new Error(result.error);
-      update(item.id, { status: "done" });
+      update(item.id, { status: "done", uploaded });
       setAnnouncement(`${item.file.name} uploaded.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Upload failed.";
@@ -162,11 +168,11 @@ export function Uploader({
   }
 
   function remove(id: string) {
-    setItems((current) => {
-      const gone = current.find((item) => item.id === id);
-      if (gone) URL.revokeObjectURL(gone.previewUrl);
-      return current.filter((item) => item.id !== id);
-    });
+    const gone = items.find((item) => item.id === id);
+    if (!gone) return;
+    URL.revokeObjectURL(gone.previewUrl);
+    setItems((current) => current.filter((item) => item.id !== id));
+    if (gone.uploaded) onRemoved?.(gone.uploaded);
   }
 
   const busy = items.some((item) => item.status === "uploading" || item.status === "saving");

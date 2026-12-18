@@ -3,7 +3,7 @@
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { Suspense, useSyncExternalStore } from "react";
 import { appNav } from "@config/app";
 import { siteConfig } from "@config/site";
 import { isActivePath, navIcons } from "@/components/dashboard/nav-icons";
@@ -28,9 +28,25 @@ const store = {
   },
 };
 
-/** Desktop sidebar (large screens). Phones use MobileTabBar instead. */
+/**
+ * Desktop sidebar (large screens). Phones use MobileTabBar instead.
+ * The active link comes from the address. On pages with an id in it (e.g. /app/products/<id>)
+ * the address is only known per request, so the sidebar first shows without an active link
+ * (the Suspense fallback): the rest of the page can still load instantly.
+ */
 export function AppSidebar() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<SidebarView pathname="" />}>
+      <SidebarAtPath />
+    </Suspense>
+  );
+}
+
+function SidebarAtPath() {
+  return <SidebarView pathname={usePathname()} />;
+}
+
+function SidebarView({ pathname }: { pathname: string }) {
   const collapsed = useSyncExternalStore(store.subscribe, store.get, () => false);
 
   return (

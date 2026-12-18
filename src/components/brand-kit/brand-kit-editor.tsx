@@ -19,6 +19,7 @@ import {
 } from "@/app/(dashboard)/app/brand-kit/actions";
 import { BrandKitPreview } from "@/components/brand-kit/brand-kit-preview";
 import { captionFontClass } from "@/components/brand-kit/caption-fonts";
+import { FieldError, FormSection as Section } from "@/components/dashboard/form-parts";
 import { Uploader } from "@/components/dashboard/uploader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,31 +69,6 @@ const isHex = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 const sameColors = (a: BrandKitInput, b: Pick<BrandKitInput, ColorField>) =>
   colorFields.every(({ field }) => a[field].toUpperCase() === b[field].toUpperCase());
 
-/** Section with a heading; `as="fieldset"` for a group of radio choices. */
-function Section({
-  title,
-  description,
-  as: Tag = "section",
-  children,
-}: {
-  title: string;
-  description?: string;
-  as?: "section" | "fieldset";
-  children: React.ReactNode;
-}) {
-  // A <legend> must be the fieldset's first child, so the heading isn't wrapped.
-  const Heading = Tag === "fieldset" ? "legend" : "h2";
-  return (
-    <Tag className="min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <Heading className="float-left w-full font-heading text-base font-semibold">{title}</Heading>
-      {description && (
-        <p className="clear-left pt-1 text-sm text-muted-foreground">{description}</p>
-      )}
-      <div className="clear-left space-y-4 pt-4">{children}</div>
-    </Tag>
-  );
-}
-
 /** A radio button that looks like a card (the real input stays for keyboards and screen readers). */
 function ChoiceCard({
   name,
@@ -130,15 +106,6 @@ function ChoiceCard({
       )}
       {children}
     </label>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} className="text-sm text-destructive">
-      {message}
-    </p>
   );
 }
 

@@ -3,7 +3,7 @@
 import { EllipsisIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { appNav } from "@config/app";
 import { isActivePath, navIcons } from "@/components/dashboard/nav-icons";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -15,9 +15,23 @@ const more = appNav.filter((item) => !item.mobile);
 const tabClass =
   "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
 
-/** Bottom tab bar for phones and tablets: 4 main sections + "More" (opens a sheet). */
+/**
+ * Bottom tab bar for phones and tablets: 4 main sections + "More" (opens a sheet).
+ * Like the sidebar, it shows without an active tab until the address is known (see AppSidebar).
+ */
 export function MobileTabBar() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<TabBarView pathname="" />}>
+      <TabBarAtPath />
+    </Suspense>
+  );
+}
+
+function TabBarAtPath() {
+  return <TabBarView pathname={usePathname()} />;
+}
+
+function TabBarView({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const moreActive = more.some((item) => isActivePath(pathname, item.href));
 

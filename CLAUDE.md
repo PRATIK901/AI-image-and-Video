@@ -148,6 +148,13 @@ All via **fal.ai** unless noted.
 - Change brand kits only through the actions in `src/app/(dashboard)/app/brand-kit/actions.ts`; switch the default only with `set_default_brand_kit()`. Link to a kit with `brandKitHref(id)`.
 - Anything that draws an end card or caption (preview, render worker) uses `endCardLook()` / `captionHighlight()` from `src/lib/brand-kit.ts`, so they look the same everywhere.
 
+**Product rules (built in Prompt 23):**
+
+- Fetch any address a user gave us (or found on a page they gave us) only with `safeFetch()` from `src/server/safe-fetch.ts` (SSRF protection, time / size / redirect limits) — never plain `fetch()` or `uploadFromUrl()`.
+- Product limits live in `config/products.ts` and are checked by the database too: change both (new migration). Change products only through the actions in `src/app/(dashboard)/app/products/actions.ts`; keep / reorder / drop photos only with `save_product_images()`. Link to a product with `productHref(id)`.
+- New shop formats go in `src/lib/product-extract.ts` (no network there), each with a sample-page test. Store photos from a page only after `sniffImageType()` says JPG / PNG / WebP.
+- Pages with an id in the address (`/app/.../[id]`) need every `usePathname()` in the `/app` layout inside `<Suspense>` (see `AppSidebar`).
+
 ---
 
 ## 8. Design

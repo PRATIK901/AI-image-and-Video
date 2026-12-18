@@ -17,7 +17,7 @@
     "db:types": "supabase gen types --linked --lang=typescript --schema public > src/lib/supabase/types.ts",
     "db:seed-models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/seed-models.ts",
     "providers:test": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/test-providers.ts",
-    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql && supabase db query --linked -f supabase/tests/catalog.test.sql && supabase db query --linked -f supabase/tests/jobs.test.sql && supabase db query --linked -f supabase/tests/brand_kits.test.sql"
+    "db:test": "supabase db query --linked -f supabase/tests/credits.test.sql && supabase db query --linked -f supabase/tests/catalog.test.sql && supabase db query --linked -f supabase/tests/jobs.test.sql && supabase db query --linked -f supabase/tests/brand_kits.test.sql && supabase db query --linked -f supabase/tests/products.test.sql"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",

@@ -23,5 +23,12 @@ Never import anything from here into a client component (`"use client"`).
 - `llm.ts` — text helpers on OpenRouter (model: `OPENROUTER_MODEL`): `enhancePrompt(text, kind)`
   (idea → detailed image / B-roll prompt) and `moderateText(text)` → `{ allowed, reasons }`
   (adult, hate, violence, real people, medical / income claims, fake testimonials). JSON checked
-  with zod, retried on temporary errors. Tests: `llm.test.ts`.
+  with zod, retried on temporary errors. Also `summariseProduct(product)` → benefits (max 5),
+  target customer, pain points (used by product import). Tests: `llm.test.ts`.
+- `safe-fetch.ts` — `safeFetch(url)`: the ONLY way to fetch an address a user gave us (or found on
+  a page they gave us). http(s) only, never this machine or a private network (checked on the
+  address actually connected to), 5 s / 3 MB / 3 redirects by default. Tests: `safe-fetch.test.ts`.
+- `product-import.ts` — `readProductPage(url)` (page + Shopify JSON, details extracted) and
+  `copyImagesToR2(workspaceId, urls)` (photos downloaded safely, checked, saved in R2). Used by
+  `importProduct` in `src/app/(dashboard)/app/products/actions.ts`. Tests: `product-import.test.ts`.
 - `moderation.ts` — content check before a job starts. A stub that allows everything for now.

@@ -133,15 +133,38 @@ export async function getCreditUsage(workspaceId: string, days = 14): Promise<Us
   });
 }
 
+/** Products of the workspace, newest first, each with its main photo (if any). */
 export async function listProducts(workspaceId: string) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("products")
-    .select("id, name, category, price, currency, source_url, created_at")
+    .select(
+      "id, name, brand, price, currency, source_url, benefits, created_at, product_images(storage_key, sort_order)",
+    )
     .eq("workspace_id", workspaceId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(1, { referencedTable: "product_images" });
   return data ?? [];
 }
+
+/** One product with all its photos (in order), or null if it isn't in this workspace. */
+export async function getProduct(workspaceId: string, productId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(productId)) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("products")
+    .select(
+      "id, name, brand, description, price, currency, source_url, benefits, target_customer, pain_points, created_at, product_images(id, storage_key, source, sort_order)",
+    )
+    .eq("id", productId)
+    .eq("workspace_id", workspaceId)
+    .order("sort_order", { referencedTable: "product_images" })
+    .maybeSingle();
+  return data;
+}
+
+export type ProductRow = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 
 export async function listBrandKits(workspaceId: string) {
   const supabase = await createSupabaseServerClient();

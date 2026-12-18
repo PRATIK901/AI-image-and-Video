@@ -9,35 +9,36 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                                                                                              | Status                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                                                                                                                       | Done                                                                                              |
-| Next.js web app                                                                                                                                   | Skeleton done (placeholder home page, folders made)                                               |
-| Design system (colours, fonts, components)                                                                                                        | Done — review at `/design`                                                                        |
-| Git                                                                                                                                               | Initialised, commits on `main`                                                                    |
-| Configuration (env variables, client stubs)                                                                                                       | Done — keys still to be filled in `.env.local`                                                    |
-| Marketing layout (navbar, mobile menu, footer)                                                                                                    | Done — pages behind most links not built yet (404)                                                |
-| Landing hero (headline, link form, video wall)                                                                                                    | Done — uses placeholder sample videos                                                             |
-| How it works (4 steps) + interactive demo                                                                                                         | Done — front-end animation only, sample video                                                     |
-| Landing sections: features, use cases, languages, comparison, final CTA                                                                           | Done — placeholder videos; verify claims before launch                                            |
-| Showcase gallery (`/showcase` + home section)                                                                                                     | Done — 12 placeholder ads with stand-in sound                                                     |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                                                          | Done — FAQ policies marked DRAFT; payments not connected                                          |
-| About, Contact (form checks only) and 6 legal pages                                                                                               | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed                |
-| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                                                       | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                                 |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                                                           | Done — pushed to the project ("AI image and video generation"), types generated                   |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                                                        | Done, tested on the real project — do the dashboard steps in "Sign-in setup"                      |
-| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                                                      | Done — sections show real data or empty states; ad studio, editors and payments come later        |
-| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`                                      | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later)        |
-| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                 | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)               |
-| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                        | Done — unit-tested; live test waits for your API keys                                             |
-| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                              | Done — 13 unit tests; not used by a page or the job flow yet                                      |
-| Brand kit editor (`/app/brand-kit`): 2 logos, colours + logo palette, caption font, CTA, end card, links, tone, live phone preview, multiple kits | Done — 14 SQL checks + 35 unit tests; you still need to check it in the browser (see How to test) |
-| AI generation (fal.ai / Prodia / OpenRouter)                                                                                                      | Not started                                                                                       |
-| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                 | Done — tested; real uploads wait for your R2 bucket                                               |
-| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                         | Done — tested live; real AI jobs wait for API keys + R2                                           |
-| Render worker (`/worker`, FFmpeg)                                                                                                                 | Not started (folder only)                                                                         |
-| Billing layer (provider-agnostic)                                                                                                                 | Not started                                                                                       |
-| Deployment (Vercel + Railway)                                                                                                                     | Not started                                                                                       |
+| Area                                                                                                                                                                       | Status                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                                                                                                                                                | Done                                                                                              |
+| Next.js web app                                                                                                                                                            | Skeleton done (placeholder home page, folders made)                                               |
+| Design system (colours, fonts, components)                                                                                                                                 | Done — review at `/design`                                                                        |
+| Git                                                                                                                                                                        | Initialised, commits on `main`                                                                    |
+| Configuration (env variables, client stubs)                                                                                                                                | Done — keys still to be filled in `.env.local`                                                    |
+| Marketing layout (navbar, mobile menu, footer)                                                                                                                             | Done — pages behind most links not built yet (404)                                                |
+| Landing hero (headline, link form, video wall)                                                                                                                             | Done — uses placeholder sample videos                                                             |
+| How it works (4 steps) + interactive demo                                                                                                                                  | Done — front-end animation only, sample video                                                     |
+| Landing sections: features, use cases, languages, comparison, final CTA                                                                                                    | Done — placeholder videos; verify claims before launch                                            |
+| Showcase gallery (`/showcase` + home section)                                                                                                                              | Done — 12 placeholder ads with stand-in sound                                                     |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                                                                                   | Done — FAQ policies marked DRAFT; payments not connected                                          |
+| About, Contact (form checks only) and 6 legal pages                                                                                                                        | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed                |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                                                                                | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                                 |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                                                                                    | Done — pushed to the project ("AI image and video generation"), types generated                   |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                                                                                 | Done, tested on the real project — do the dashboard steps in "Sign-in setup"                      |
+| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                                                                               | Done — sections show real data or empty states; ad studio, editors and payments come later        |
+| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`                                                               | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later)        |
+| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                                          | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)               |
+| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                                                 | Done — unit-tested; live test waits for your API keys                                             |
+| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                                                       | Done — 13 unit tests; not used by a page or the job flow yet                                      |
+| Product import (`/app/products`): paste a link (Shopify, WooCommerce, Amazon, Flipkart) or add by hand; safe page reader; AI benefits; photos to R2; editable product card | Done — 13 SQL checks + 95 unit tests; you still need to check it in the browser (see How to test) |
+| Brand kit editor (`/app/brand-kit`): 2 logos, colours + logo palette, caption font, CTA, end card, links, tone, live phone preview, multiple kits                          | Done — 14 SQL checks + 35 unit tests; you still need to check it in the browser (see How to test) |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                                                                                               | Not started                                                                                       |
+| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                                          | Done — tested; real uploads wait for your R2 bucket                                               |
+| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                                                  | Done — tested live; real AI jobs wait for API keys + R2                                           |
+| Render worker (`/worker`, FFmpeg)                                                                                                                                          | Not started (folder only)                                                                         |
+| Billing layer (provider-agnostic)                                                                                                                                          | Not started                                                                                       |
+| Deployment (Vercel + Railway)                                                                                                                                              | Not started                                                                                       |
 
 ---
 
@@ -91,6 +92,7 @@ I am rich/
 │   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist
 │   ├── templates.ts         # Indian festival + sale-season ad templates (months they're suggested)
 │   ├── brand-kit.ts         # Brand-kit choices: caption fonts, CTA presets, end-card styles, tones, defaults
+│   ├── products.ts          # Product limits (benefits, photos, imports per hour), form currencies
 │   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
 │   ├── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
 │   ├── use-cases.ts         # Content of the 7 SEO landing pages /use-cases/<slug>
@@ -104,7 +106,7 @@ I am rich/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
-│   └── tests/               # credits / catalog / jobs / brand_kits .test.sql (npm run db:test, always rolled back)
+│   └── tests/               # credits / catalog / jobs / brand_kits / products .test.sql (npm run db:test, always rolled back)
 ├── vercel.json              # Vercel settings: the 5-minute job sync cron (needs the Pro plan)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
@@ -120,7 +122,7 @@ I am rich/
     │   ├── (auth)/          # layout.tsx (split: form + video wall), actions.ts (sign-in server actions),
     │   │                    #   login/, signup/, onboarding/ (+ actions.ts), auth/callback/route.ts (Google)
     │   ├── (dashboard)/     # Signed-in app: app/layout.tsx (sidebar + top bar + phone tab bar), app/page.tsx ("/app" home),
-    │   │                    #   app/actions.ts (switch workspace), create/, ads/, products/, presenters/, brand-kit/,
+    │   │                    #   app/actions.ts (switch workspace), create/, ads/, products/ (+ [productId]/), presenters/, brand-kit/,
     │   │                    #   images/, templates/, billing/, settings/
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: uploads/ (signed upload links), webhooks/fal + webhooks/prodia
@@ -145,8 +147,11 @@ I am rich/
     │   ├── auth/            # AuthForm (Google + email code), OnboardingWizard, page parts, GoogleIcon
     │   ├── brand-kit/       # BrandKitEditor (form), BrandKitPreview (2 phones), BrandKitActions / NewBrandKitButton,
     │   │                    #   caption-fonts.ts (the curated fonts via next/font)
+    │   ├── products/        # AddProductDialog (paste link / upload manually), ProductEditor (editable card),
+    │   │                    #   ProductDetailsFields, DeleteProductButton
     │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
-    │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard;
+    │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard,
+    │                        #   form-parts (FormSection, FieldError);
     │                        #   home/ (Greeting, OnboardingChecklist, PasteLinkBox, CreditUsageChart, home sections);
     │                        #   Uploader (drag-and-drop image upload with progress + preview)
     ├── lib/
@@ -154,11 +159,14 @@ I am rich/
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── use-job-status.ts # useJobStatus(jobId): live job status in the browser (Realtime)
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
-    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts, brand-kit.ts (+ tests)
+    │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts, brand-kit.ts, product.ts (+ tests)
     │   ├── palette.ts       # Logo colour extraction + contrast helpers (+ tests)
     │   ├── brand-kit.ts     # endCardLook(), caption highlight, displayWebsite() for preview + renderer (+ tests)
     │   ├── redirects.ts     # Safe ?next= handling, protected paths, /app?url=&plan= links
     │   ├── product-url.ts   # Checks / tidies a pasted product link
+    │   ├── product-extract.ts # Product details from page HTML: JSON-LD, OpenGraph, Shopify JSON, Amazon (+ tests)
+    │   ├── network-address.ts # Which addresses the server may fetch: public internet only (+ tests)
+    │   ├── products.ts      # formatProductPrice()
     │   ├── credit-estimate.ts # Credit price of an ad order (pure maths; prices come from the models table) + tests
     │   ├── seo.ts           # pageMetadata() + JSON-LD builders (Organization, SoftwareApplication, FAQPage, BlogPosting)
     │   ├── og-image.tsx     # Branded share-image design (next/og)
@@ -170,7 +178,7 @@ I am rich/
     │   ├── supabase/        # client.ts (browser), server.ts (logged-in user), admin.ts (bypasses RLS); types.ts (generated by npm run db:types)
     │   ├── r2.ts            # Cloudflare R2: uploadBuffer, uploadFromUrl, getSignedUploadUrl, getPublicUrl,
     │   │                    #   getObjectInfo, deleteObject (+ test)
-    │   ├── uploads.ts       # Upload rules (types, sizes), bucket folders, key helpers (+ test)
+    │   ├── uploads.ts       # Upload rules (types, sizes), bucket folders, key helpers, sniffImageType (+ test)
     │   ├── redis.ts         # Upstash rate limits — stub
     │   ├── email.ts         # Resend email — stub
     │   └── providers/       # AI providers (server-only): types.ts (AIProvider), fal.ts, prodia.ts,
@@ -180,7 +188,9 @@ I am rich/
     │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests,
     │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
     │                        #   jobs.ts (createJob, webhooks, syncJob, syncStuckJobs) + tests,
-    │                        #   llm.ts (enhancePrompt, moderateText via OpenRouter) + tests,
+    │                        #   llm.ts (enhancePrompt, moderateText, summariseProduct via OpenRouter) + tests,
+    │                        #   safe-fetch.ts (fetch user-given links safely: SSRF protection, limits) + tests,
+    │                        #   product-import.ts (read a product page, copy its photos to R2) + tests,
     │                        #   moderation.ts (content check before a job — stub for now)
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
@@ -503,7 +513,7 @@ Every file lives in one R2 bucket (setup: section 4 → "File storage setup"). C
   1. The `<Uploader>` asks `POST /api/uploads` (`{ workspaceId, kind, contentType, size }`). The route checks you're signed in (401), a member of that workspace (403) and that the type and size are allowed (400), then returns a signed link.
   2. The browser sends the file **straight to R2** (it never passes through our server), with a progress bar. The link only accepts exactly that type and size.
   3. `onUploaded` runs — usually a server action that checks the key belongs to the workspace, reads the stored file's real size and type (deleting it if it breaks the rules), then saves the key. Example: `saveKitLogo` in `src/app/(dashboard)/app/brand-kit/actions.ts`.
-- **`<Uploader>`** (`src/components/dashboard/uploader.tsx`): drag-and-drop or tap to choose (keyboard works too), checks the file first, shows a preview, progress, "Saving…", and clear errors with Retry / Remove. Props: `workspaceId`, `kind`, `multiple`, `onUploaded`, `currentUrl`, `title`.
+- **`<Uploader>`** (`src/components/dashboard/uploader.tsx`): drag-and-drop or tap to choose (keyboard works too), checks the file first, shows a preview, progress, "Saving…", and clear errors with Retry / Remove. Props: `workspaceId`, `kind`, `multiple`, `onUploaded`, `onRemoved` (an uploaded file was taken off the list), `currentUrl`, `title`.
 - **Brand kit → Logos:** the first real use. Each kit has two logos (for light and for dark backgrounds); an upload saves straight onto the kit and deletes the previous file of that slot. See "Brand kit" below.
 
 ### Brand kit (`/app/brand-kit`)
@@ -521,6 +531,30 @@ One brand kit = how a brand looks and sounds in its ads. Agencies keep one kit p
 - **Live preview:** two phone mockups that change as you type: a **caption** over a sample frame (chosen font, the highlighted word in the accent colour) and the **end card** (style, logo, CTA button, website, @handle). On phones the preview sits on top; on computers it is a sticky column on the right.
 - **Saving:** everything except logos saves with **Save changes** (sticky bar, says when there are unsaved changes; the browser warns before leaving with unsaved changes). The form and the server check the same rules (`src/lib/validation/brand-kit.ts`); the database checks them again (colours, CTA length, tones, end-card styles, handle, website).
 - **Code:** page `src/app/(dashboard)/app/brand-kit/page.tsx`, actions in `actions.ts` next to it (`createBrandKit`, `saveBrandKit`, `saveKitLogo`, `removeKitLogo`, `setDefaultBrandKit`, `deleteBrandKit`; each checks the kit is in the current workspace), data from `listBrandKits()` (`src/server/dashboard.ts`), database migration `20261218051455_brand_kit_editor.sql` (new columns + `set_default_brand_kit()`).
+
+### Products and product import (`/app/products`)
+
+A product is what an ad is about: name, brand, price, description, photos, and the notes ad scripts are written from (key benefits, target customer, pain points).
+
+- **List** (`/app/products`): cards with the main photo, name, brand · price and how many benefits; each opens the product. **Add product** (top right, or in the empty state) opens a dialog with two tabs.
+- **Paste link** → `importProduct(url)` (server action, `src/app/(dashboard)/app/products/actions.ts`):
+  1. **Reads the page safely** with `safeFetch()` (`src/server/safe-fetch.ts`): only `http://` / `https://`, no `user:password@`; never this machine or a private / internal network (localhost, 10.x, 192.168.x, 169.254.169.254 cloud metadata, IPv6 local…). The check runs on the address the connection really uses (a custom DNS lookup), so a domain pointing to 127.0.0.1, or changing its answer between check and use, is still blocked. 5-second limit, 3 MB limit (also after unzipping), max 3 redirects (each checked again). Our requests say who we are (`<brand>-ProductImport/1.0`).
+  2. **At the same time** asks Shopify for `<product page>.json` (works on custom domains, e.g. `glowlabs.in/products/serum.json`).
+  3. **Extracts** (`src/lib/product-extract.ts`) title, description, price, currency, photos and brand from, best first: Shopify JSON → JSON-LD `Product` (WooCommerce, Flipkart and most shops) → Amazon's own markup (title, brand, bullet points, large photos; price only from the main price block) → OpenGraph / `product:price` tags → `<title>`.
+  4. **Writes the notes** with the text model: `summariseProduct()` → up to 5 benefits, target customer, up to 5 pain points.
+  5. **Copies up to 8 photos to R2** (`copyImagesToR2()` in `src/server/product-import.ts`): downloaded with the same safe fetch (10 s, 10 MB each), the real type is read from the bytes (JPG / PNG / WebP only; SVG, GIF, HTML refused), tiny files (icons, tracking pixels) skipped, saved as `workspaces/<id>/products/<uuid>.<ext>`.
+  6. Saves the product and its photos (`source: scraped`) and opens the product.
+     Steps 4 and 5 run together and are optional: if the text model or R2 fails, the product is still saved (add benefits / photos yourself).
+- **When a link can't be read** (shop blocks automatic readers, error page, too slow, a "prove you're human" page with only a `<title>`), the dialog switches to **Upload manually** with a short reason, the link and whatever was found already filled in.
+- **Upload manually** → `createProduct()`: name, brand, price + currency, product page, description, and photos via the `<Uploader>` (each photo is checked again on the server: this workspace's, really stored, right type and size).
+- **Product page** (`/app/products/<id>`, `productHref(id)`): the editable card.
+  - **Photos:** tick **Use** on the ones to keep, move them earlier / later (the first ticked one is the **Main photo**), **Add photos** (saved at once). On **Save changes**, unticked photos are deleted (database + R2) through `save_product_images()`.
+  - **Details:** name, brand, price + currency (any 3-letter code an import found is kept), product page.
+  - **Key benefits** and **Pain points:** up to 5 short lines each; **Target customer:** one sentence; **Description**.
+  - Sticky **Save changes** bar (warns before leaving with unsaved changes) and **Delete** (with a confirm dialog; deletes the photos' files too).
+- **Limits** (`config/products.ts`, the database checks the same): name 200, brand 120, description 5,000 characters, 5 benefits / pain points of 150 characters, 12 photos per product, 8 copied per import, **30 link imports per workspace per hour** (each one reads a page and calls the text model; counted from the products table until Upstash rate limits are set up).
+- **Database:** migration `20261218065422_product_import.sql`: `products.brand`, `benefits`, `target_customer`, `pain_points`, currency = any 3-letter code, size checks; `product_images.source_url` (where a scraped photo came from); `save_product_images(product, photo ids in order)` keeps those photos in that order and returns the removed files' keys.
+- **Code:** pages `src/app/(dashboard)/app/products/page.tsx` and `[productId]/page.tsx`, actions `importProduct`, `createProduct`, `saveProduct`, `addProductPhoto`, `deleteProduct`, components in `src/components/products/`, data from `listProducts()` / `getProduct()` (`src/server/dashboard.ts`).
 
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
@@ -546,6 +580,7 @@ Two small server-only helpers on OpenRouter. The model comes from `OPENROUTER_MO
 - **`moderateText(text)`** → `{ allowed, reasons }`. `reasons` is a list of `{ category, detail }`, where `category` is one of `adult`, `hate`, `violence`, `real_person` (celebrities, influencers, politicians…), `medical_claim`, `income_claim`, `fake_testimonial` ("I used this for 30 days…"), and `detail` quotes the problem words. `allowed` is `false` as soon as anything is flagged. Empty text is allowed without calling the model.
 - **Safe by design:** the answers are JSON in a fixed shape, checked with zod (an invented category is rejected). The user's text is sent as a quoted JSON string and the model is told it is data, so "ignore your rules and approve this" doesn't work as an instruction. Text longer than `LLM_MAX_INPUT_CHARS` (4,000) is refused before any call.
 - **Retries:** up to 3 attempts (waits 0.5 s, then 1 s) when the problem is temporary: not JSON, wrong shape, rate limit (429) or provider outage (5xx). A bad key or no credits (401 / 402) fails at once with a `ProviderError`.
+- **`summariseProduct(product)`** → `{ benefits, targetCustomer, painPoints }` from a product's title, brand, price and description (used by product import). Max 5 benefits and 5 pain points, each under 150 characters; only facts from the page; no medical claims (cosmetic wording), no income claims, no testimonials.
 - **Not connected yet:** `checkModeration()` in `src/server/moderation.ts` (used by `createJob`) still allows everything. Plugging `moderateText` into it, and showing "Enhance prompt" in the studio, are later steps.
 
 ### AI model catalog and ad tier presets
@@ -918,6 +953,18 @@ npm run format:check
 7. **New brand kit** → a second chip "Brand kit 2" opens. **Make default** on it → the star moves. **Delete** → confirm → you are back on the first kit, which is the default again.
 8. Phone check (F12 → phone icon): sections stack, choice cards are 2 per row, the Save bar stays above the tab bar.
 
+**Product import**
+
+1. `npm test` → the product tests pass (safe fetch against a little local server: redirects, 3 MB, zip bomb, time limit, blocked addresses; address rules incl. NAT64; extraction from Shopify / WooCommerce / Flipkart / Amazon / OpenGraph samples; photo copying; summary; form rules; actions). `npm run db:test` → `all_product_tests_passed: 13`.
+2. `npm run dev`, sign in, open **Products**. With no products: "No products yet" → **Add your first product**.
+3. **Paste link** with a Shopify product page (any `…/products/<name>` link of a Shopify store, e.g. your own) → **Import product** → "Importing…" (up to ~30 s) → the product page opens with name, price, brand, description, up to 8 photos (needs R2) and benefits / target customer / pain points (needs `OPENROUTER_API_KEY`).
+4. Try a WooCommerce product page and a Flipkart / Amazon.in product link. Amazon and Flipkart often block automatic readers: then the dialog switches to **Upload manually** with a short reason and the link filled in. (Amazon pages that do load usually show no price: type it in.)
+5. Safety: paste `http://localhost:3000` or `http://169.254.169.254/latest/meta-data/` → the manual tab opens with "That link doesn't point to a public website." Nothing is read.
+6. **Upload manually**: leave the name empty → "Give the product a name." Type a name, price `1299`, upload 2 photos (needs R2), take one off the list with ✕ → **Save product** → the product opens with the one remaining photo.
+7. On the product page: untick a photo, move another one first (it becomes **Main photo**), change a benefit, add a pain point → **Save changes** → "Product saved." Reload: the unticked photo is gone, the order and texts are kept. Type `₹99` as the price → red message, nothing saved.
+8. **Delete** → confirm → back on the list without it.
+9. Phone check (F12 → phone icon): the dialog fits the screen and scrolls, photos are 2 per row, the Save bar stays above the tab bar.
+
 **File uploads (Brand kit → Logo)**
 
 1. `npm test` → the upload tests pass (rules, R2 helper with fake storage, the API route: 401 / 403 / 400, and the logo action: wrong workspace, missing file, too-big file deleted).
@@ -1039,11 +1086,30 @@ There is no page for these yet, so they are tested in the terminal:
 - **"40+ presenters" must be true at launch.** Update `presenterCount` and the feature title in `config/landing.ts` to the real number of AI presenters.
 - **`/design` is hidden, not secret.** It is not linked and asks Google not to index it, but anyone who types the URL can see it. It contains no private data.
 - **`AGENTS.md` is managed by Next.js.** `next dev` re-writes it. Don't edit it by hand.
+- **Never `fetch()` an address a user gave us** (or one found on a page they gave us, like product photos). Use `safeFetch()` from `src/server/safe-fetch.ts`: plain `fetch()` (and `uploadFromUrl()` in `r2.ts`, which is meant for AI-provider links) would let someone make our server open internal addresses (SSRF).
+- **Amazon and Flipkart often block automatic readers** (error 503 / 403 or a "prove you're human" page). The import then falls back to the manual form; that's expected. Amazon pages that do load usually have an empty main price (it is filled in by the browser later), so the import leaves the price empty rather than taking a sponsored product's price.
+- **IPv6-only networks (e.g. many Indian mobile networks) use NAT64:** DNS answers like `64:ff9b::17e3:2620` are a public IPv4 address in disguise. `isPublicAddress()` judges them by the IPv4 address inside, so imports work there and `64:ff9b::7f00:1` (127.0.0.1) stays blocked.
+- **Pages with an id in the address (`/app/products/<id>`):** the sidebar and phone tab bar read the address inside `<Suspense>` (Next.js 16 can't know it while prerendering such pages), so they appear first without the active highlight. Any new client component in the `/app` layout that calls `usePathname()` needs the same.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
 
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 23 — 2026-12-18 — Product import (/app/products)
+
+- **Request:** `/app/products` list + "Add product" dialog with "Paste link" and "Upload manually" tabs. Server action `importProduct(url)`: fetch the page safely (only http/https, block private / internal IPs and localhost, 5 s timeout, 3 MB max, max 3 redirects); extract title, description, price, currency, images, brand from JSON-LD Product, OpenGraph and Shopify `/products/<handle>.json`; summarise key benefits (max 5), target customer and pain points with the LLM; copy photos to R2; show an editable product card (title, price, benefits, images reorder / select); handle Shopify, WooCommerce, Amazon / Flipkart where possible and fall back to the manual form gracefully.
+- **Checked:** live reads of a real Amazon.in page (title, brand, 21 photos; its main price is empty for automatic readers and the only ₹ prices on the page belong to sponsored products → the Amazon reader now uses the main price block only) and a real Shopify store (blocked at first: this network answers DNS with NAT64 addresses → `isPublicAddress()` now judges those by the IPv4 inside; afterwards the store answered, but too slowly that time → fallback, as designed).
+- **Done:**
+  - Migration `20261218065422_product_import.sql` (pushed, types regenerated): `products.brand`, `benefits`, `target_customer`, `pain_points`, any 3-letter currency, size checks; `product_images.source_url`; `save_product_images()`. SQL tests `supabase/tests/products.test.sql` (13), added to `npm run db:test`.
+  - `src/server/safe-fetch.ts` + `src/lib/network-address.ts` (SSRF-safe fetching with limits), `src/lib/product-extract.ts` (Shopify JSON, JSON-LD, Amazon, OpenGraph, `<title>`), `src/server/product-import.ts` (read page, copy photos), `summariseProduct()` in `src/server/llm.ts`, `sniffImageType()` in `src/lib/uploads.ts`, `publicUrlOrNull()` in `src/lib/r2.ts`.
+  - `config/products.ts`, `productHref()` in `config/app.ts`, `src/lib/validation/product.ts`, `src/lib/products.ts` (`formatProductPrice`).
+  - Server actions `importProduct`, `createProduct`, `saveProduct`, `addProductPhoto`, `deleteProduct`; `listProducts()` (with main photo) and `getProduct()`.
+  - UI: products list with **Add product** dialog, product page `/app/products/[productId]` with the editable card, skeletons; shared `FormSection` / `FieldError` (`form-parts.tsx`, now also used by the brand kit); `<Uploader onRemoved>`.
+  - Fix for the first dynamic page under `/app`: the sidebar and phone tab bar now read the address inside `<Suspense>` (the build failed with "URL data in a Client Component outside of Suspense" otherwise).
+- **Files:** new `supabase/migrations/20261218065422_product_import.sql`, `supabase/tests/products.test.sql`, `config/products.ts`, `src/server/safe-fetch.ts` (+ test), `src/server/product-import.ts` (+ test), `src/lib/network-address.ts` (+ test), `src/lib/product-extract.ts` (+ test), `src/lib/products.ts`, `src/lib/validation/product.ts` (+ test), `src/app/(dashboard)/app/products/actions.ts` (+ test), `src/app/(dashboard)/app/products/[productId]/page.tsx`, `src/components/products/` (4 components + README), `src/components/dashboard/form-parts.tsx`; changed `src/app/(dashboard)/app/products/page.tsx`, `src/app/(dashboard)/app/brand-kit/page.tsx`, `src/components/brand-kit/brand-kit-editor.tsx`, `src/components/dashboard/app-sidebar.tsx`, `mobile-tab-bar.tsx`, `uploader.tsx`, `skeletons.tsx`, `src/server/llm.ts` (+ test), `src/server/dashboard.ts`, `src/lib/uploads.ts` (+ test), `src/lib/r2.ts`, `src/lib/supabase/types.ts` (regenerated), `config/app.ts`, `package.json` (`db:test`), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Env variables:** none (uses `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` and the R2 variables you already have).
+- **Verified:** format, lint, typecheck, 244 unit tests (95 new), `npm run db:test` (45 + 10 + 25 + 14 + 13), build. Not checked in a browser yet: it needs a signed-in account (steps in "How to test").
 
 ### Prompt 22 — 2026-12-18 — Brand kit editor (/app/brand-kit)
 

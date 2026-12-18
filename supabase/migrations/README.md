@@ -16,6 +16,7 @@ SQL files that build the database, applied in order (oldest first) with `npm run
 | `20261217160000_ad_tier_presets.sql`     | ad_tier_presets: presenter / voice / B-roll model per tier (rows: `npm run db:seed-models`)                  |
 | `20261217170000_job_system.sql`          | `start_job()`, `finish_job()` (status + credits exactly once), jobs in Realtime                              |
 | `20261218051455_brand_kit_editor.sql`    | brand_kits: dark logo, accent colour, CTA, end-card style, Instagram, tone checks; `set_default_brand_kit()` |
+| `20261218065422_product_import.sql`      | products: brand, benefits, target customer, pain points, any 3-letter currency; `save_product_images()`      |
 
 Rules:
 
@@ -27,5 +28,8 @@ Rules:
   (called from `src/server/credits.ts`). Balance = sum of the credit ledger.
 - Jobs change status only through `start_job` / `finish_job` in `20261217170000_job_system.sql`
   (called from `src/server/jobs.ts`); `finish_job` commits or refunds the credits in the same step.
-- Tests for them: `supabase/tests/credits.test.sql`, `catalog.test.sql` and `jobs.test.sql` (`npm run db:test`).
+- Product photos are kept / reordered / dropped only through `save_product_images()` in
+  `20261218065422_product_import.sql` (it returns the dropped files' keys so they can be deleted in R2).
+- Tests for them: `supabase/tests/credits.test.sql`, `catalog.test.sql`, `jobs.test.sql`,
+  `brand_kits.test.sql` and `products.test.sql` (`npm run db:test`).
 - The `models` and `ad_tier_presets` rows come from `scripts/seed-models.ts` (`npm run db:seed-models`).

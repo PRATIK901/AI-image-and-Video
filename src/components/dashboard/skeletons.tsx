@@ -52,3 +52,30 @@ export function BrandKitSkeleton() {
     </div>
   );
 }
+
+/** Products page: cards with a photo and two lines of text. */
+export function ProductListSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton key={index} className="h-[6.5rem] rounded-2xl" />
+      ))}
+    </div>
+  );
+}
+
+/** One product: title, photo grid and form sections. */
+export function ProductSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="space-y-6">
+      <Skeleton className="h-9 w-2/3 max-w-md rounded-lg" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="aspect-square rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-56 rounded-2xl" />
+      <Skeleton className="h-44 rounded-2xl" />
+    </div>
+  );
+}

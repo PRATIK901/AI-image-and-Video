@@ -63,6 +63,16 @@ export function getPublicUrl(key: string) {
   return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
 
+/** getPublicUrl(key), or null when there is no key or R2 isn't set up yet (pages still work). */
+export function publicUrlOrNull(key: string | null | undefined) {
+  if (!key) return null;
+  try {
+    return getPublicUrl(key);
+  } catch {
+    return null;
+  }
+}
+
 /** Saves bytes we already have (e.g. a Prodia image, a rendered thumbnail) in R2. */
 export async function uploadBuffer(
   key: string,

@@ -16,9 +16,10 @@ Plain settings files that are not secrets.
 - `samples.ts` — sample ads (video wall, use-case tabs, demo) and `languageSamples` (the same ad in 3 languages). Files in `public/samples/`.
 
 - `onboarding.ts` — sign-in texts, code length, onboarding choices (roles, categories, countries) and declarations.
-- `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, home checklist steps.
+- `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, `productHref()`, home checklist steps.
 - `templates.ts` — Indian festival and sale-season ad templates and the months they're suggested (`upcomingTemplates()`).
 - `brand-kit.ts` — brand-kit editor choices: curated caption fonts (with Hindi support flag), CTA presets, end-card styles, tones of voice (with preview captions), defaults for a new kit, `MAX_BRAND_KITS`. Tones and end-card styles are also checked by the database.
+- `products.ts` — product limits (name, benefits, pain points, photos per product, photos copied per import, imports per hour), currencies in the product form, the shops named in the "Add product" dialog. The database checks the same limits.
 
 Coming later: supported languages, hook styles, aspect ratios.
 

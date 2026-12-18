@@ -59,6 +59,19 @@ export function checkUploadFile(kind: UploadKind, file: { type: string; size: nu
   return null;
 }
 
+/**
+ * The real type of image bytes (from their first bytes, not from what a server claims):
+ * "image/jpeg", "image/png", "image/webp", or null for anything else (SVG, GIF, AVIF, HTML…).
+ */
+export function sniffImageType(bytes: Uint8Array): (typeof IMAGE_TYPES)[number] | null {
+  const starts = (offset: number, ...values: number[]) =>
+    values.every((value, index) => bytes[offset + index] === value);
+  if (starts(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (starts(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  return null;
+}
+
 /** Body of POST /api/uploads. */
 export const uploadRequestSchema = z
   .object({

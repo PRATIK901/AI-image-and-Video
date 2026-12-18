@@ -15,22 +15,12 @@ import { BrandKitEditor } from "@/components/brand-kit/brand-kit-editor";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { BrandKitSkeleton } from "@/components/dashboard/skeletons";
-import { getPublicUrl } from "@/lib/r2";
+import { publicUrlOrNull } from "@/lib/r2";
 import { cn } from "@/lib/utils";
 import type { BrandKitInput } from "@/lib/validation/brand-kit";
 import { getAppContext, listBrandKits, type BrandKitRow } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("brandKit") };
-
-/** Public address of a stored logo; null while R2 isn't set up (the page still works). */
-function logoUrl(key: string | null) {
-  if (!key) return null;
-  try {
-    return getPublicUrl(key);
-  } catch {
-    return null;
-  }
-}
 
 /** `value` if it is one of `allowed`, otherwise `fallback`. */
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
@@ -135,7 +125,10 @@ async function BrandKitContent({
         workspaceId={workspace.id}
         kitId={kit.id}
         initial={toFormValues(kit)}
-        initialLogos={{ light: logoUrl(kit.logo_key), dark: logoUrl(kit.logo_dark_key) }}
+        initialLogos={{
+          light: publicUrlOrNull(kit.logo_key),
+          dark: publicUrlOrNull(kit.logo_dark_key),
+        }}
       />
     </div>
   );
