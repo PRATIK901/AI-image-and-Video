@@ -14,10 +14,13 @@ Shared helpers and service clients.
 | `validation/product.ts`    | both                                              | zod rules for the product forms ("Upload manually" and the product editor)                                   |
 | `product-extract.ts`       | anywhere                                          | Reads product details from page HTML: JSON-LD, OpenGraph, Shopify JSON, Amazon markup (no network)           |
 | `network-address.ts`       | server                                            | `isPublicAddress()` / `isInternalHostname()`: which addresses the server may fetch (SSRF protection)         |
-| `validation/script.ts`     | both                                              | zod rules for the script studio's settings and "New hook"                                                    |
+| `validation/script.ts`     | both                                              | zod rules for the wizard's script settings and "New hook"                                                    |
 | `presenter-generation.ts`  | scripts (plain Node) + tests                      | Presenter image / idle-clip prompts and fal inputs, run plan and cost estimate (no network)                  |
 | `voice-seeding.ts`         | scripts (plain Node) + tests                      | Voice sample lines, which voices a seeding run makes and its cost (no network)                               |
 | `presenter-filters.ts`     | anywhere                                          | Filters of the presenter library (gender, age, region, setting, language, favourites)                        |
+| `presenter-recommend.ts`   | anywhere                                          | `productCategory()` (from a product's words) and `recommendPresenters()` (3 fitting presenters)              |
+| `ad-draft.ts`              | anywhere                                          | The create-ad draft (`adDraftSchema`, `readAdDraft`), what each step still needs, `adOrder()` for pricing    |
+| `use-ad-variants.ts`       | browser (client components)                       | `useAdVariants(projectId, initial)`: live status of an ad's variants (Supabase Realtime)                     |
 | `script-timing.ts`         | anywhere                                          | Speaking time of a script, too-long warnings, word targets for the writer                                    |
 | `products.ts`              | anywhere                                          | `formatProductPrice()`: "₹1,299", "AED 49"                                                                   |
 | `palette.ts`               | both (`paletteFromImage` browser only)            | Main colours of a logo (`extractPalette`), contrast helpers (`readableOn`, `contrastRatio`)                  |

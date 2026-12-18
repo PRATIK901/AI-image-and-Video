@@ -16,16 +16,16 @@ Plain settings files that are not secrets.
 - `samples.ts` — sample ads (video wall, use-case tabs, demo) and `languageSamples` (the same ad in 3 languages). Files in `public/samples/`.
 
 - `onboarding.ts` — sign-in texts, code length, onboarding choices (roles, categories, countries) and declarations.
-- `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, `productHref()`, home checklist steps.
+- `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, `productHref()`, `adHref()` (an ad's status page), `createAdHref({ product, template, draft })`, home checklist steps.
 - `templates.ts` — Indian festival and sale-season ad templates and the months they're suggested (`upcomingTemplates()`).
 - `brand-kit.ts` — brand-kit editor choices: curated caption fonts (with Hindi support flag), CTA presets, end-card styles, tones of voice (with preview captions), defaults for a new kit, `MAX_BRAND_KITS`. Tones and end-card styles are also checked by the database.
 - `voices.ts` — voice languages, genders, styles, MiniMax language boosts, the speed range of the voice picker (0.9–1.15×) and the most characters per voice-over. Styles and boosts are checked by the database too.
 - `labels.ts` — `labelOf()`: the label of a tag value (used by presenters and voices).
 - `presenters.ts` — presenter tags: genders, age ranges, regions, settings (with the scene the image model is given), vibes, ad languages. The database checks the same values.
-- `hooks.ts` — the hook library: 8 hook styles with a description and example (shown in the script studio) and `guidance` (rules for the script writer, incl. no fake testimonials / medical / income claims).
+- `hooks.ts` — the hook library: 8 hook styles with a description and example (shown in the create-ad wizard, step 2) and `guidance` (rules for the script writer, incl. no fake testimonials / medical / income claims).
 - `scripts.ts` — script languages (English, Hindi, Hinglish: writing rules and speaking speed in words per second), ad lengths (15 / 20 / 30 s) and script limits (hooks per script, hook seconds, character limits).
 - `products.ts` — product limits (name, benefits, pain points, photos per product, photos copied per import, imports per hour), currencies in the product form, the shops named in the "Add product" dialog. The database checks the same limits.
 
-Coming later: supported languages, hook styles, aspect ratios.
+- `ad-style.ts` — the create-ad wizard: its 7 steps, the 5 caption styles, music moods, video formats (9:16 first), hook variations (1–5) and which sample ad shows each tier.
 
 Model IDs, costs and credit prices live in the database `models` table, not here.

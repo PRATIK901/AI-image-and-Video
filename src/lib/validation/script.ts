@@ -3,7 +3,7 @@ import { toneIds } from "@config/brand-kit";
 import { hookStyleIds } from "@config/hooks";
 import { scriptLanguageIds, scriptLimits } from "@config/scripts";
 
-// The script studio's settings ("Write scripts") and "New hook" requests. Checked in the browser
+// The create-ad wizard's script settings ("Write scripts") and "New hook" requests. Checked in the browser
 // and again in the server actions (src/app/(dashboard)/app/create/actions.ts).
 
 const optional = (max: number, label: string) =>

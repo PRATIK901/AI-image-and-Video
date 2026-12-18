@@ -9,38 +9,35 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 import { toast } from "sonner";
-import { hookStyleById, type HookStyleId } from "@config/hooks";
+import { hookVariations } from "@config/ad-style";
+import { hookStyleById } from "@config/hooks";
 import { scriptLimits, type ScriptDuration, type ScriptLanguageId } from "@config/scripts";
+import { ChoiceChips } from "@/components/dashboard/choice-chips";
 import { FormSection } from "@/components/dashboard/form-parts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import type { DraftScript } from "@/lib/ad-draft";
 import { scriptTiming, speakingSeconds } from "@/lib/script-timing";
 import { cn } from "@/lib/utils";
 import type { ModerationReason } from "@/server/llm";
 
-// The script editor: 5 hook cards (pick one, edit, get a new one), the shared body and the CTA,
-// with live character counts and spoken-time estimates against the ad length.
+// The script editor: the hook cards (tick 1–5 of them, edit, get a new one), the shared body and
+// the CTA, with live character counts and spoken-time estimates against the ad length.
+// The first ticked hook makes the main ad; the others become hook variations to A/B test.
 
-export type EditableHook = {
-  /** Stable key for React (hooks can be replaced). */
-  key: string;
-  style: HookStyleId;
-  text: string;
-  /** Problems our content check found in this hook. */
-  flags: ModerationReason[];
-};
+/** Problems our content check found: in the script as a whole and per hook (by index). */
+export type ScriptFlags = { script: ModerationReason[]; hooks: ModerationReason[][] };
 
-export type EditableScript = {
-  hooks: EditableHook[];
-  /** Index of the hook used for this ad. */
-  selected: number;
-  body: string;
-  cta: string;
-  /** Problems found in the script as a whole (after the automatic second try). */
-  flags: ModerationReason[];
-};
+/** `count` hooks to use: keeps the ticked ones (in order), then adds unticked ones from the top. */
+function resize(selected: number[], total: number, count: number) {
+  if (count <= selected.length) return selected.slice(0, count);
+  const extra = Array.from({ length: total }, (_, index) => index).filter(
+    (index) => !selected.includes(index),
+  );
+  return [...selected, ...extra].slice(0, count);
+}
 
 const categoryNames: Record<ModerationReason["category"], string> = {
   adult: "Adult content",
@@ -93,6 +90,7 @@ function Counter({
 
 export function ScriptEditor({
   script,
+  flags,
   onChange,
   language,
   duration,
@@ -100,8 +98,9 @@ export function ScriptEditor({
   busyHook,
   onNewHook,
 }: {
-  script: EditableScript;
-  onChange: (script: EditableScript) => void;
+  script: DraftScript;
+  flags: ScriptFlags;
+  onChange: (script: DraftScript) => void;
   language: ScriptLanguageId;
   duration: ScriptDuration;
   /** Speed of the chosen voice (1 = normal): changes the time estimates. */
@@ -111,7 +110,8 @@ export function ScriptEditor({
   onNewHook: (index: number) => void;
 }) {
   const id = useId();
-  const hook = script.hooks[script.selected] ?? script.hooks[0];
+  const hook = script.hooks[script.selected[0] ?? 0];
+  const maxHooks = Math.min(hookVariations.max, script.hooks.length);
   const timing = scriptTiming(
     { hook: hook?.text ?? "", body: script.body, cta: script.cta },
     language,
@@ -138,7 +138,7 @@ export function ScriptEditor({
 
   return (
     <div className="space-y-4">
-      {script.flags.length > 0 && (
+      {flags.script.length > 0 && (
         <div
           role="alert"
           className="space-y-2 rounded-2xl border border-warning/40 bg-warning/10 p-4"
@@ -148,42 +148,64 @@ export function ScriptEditor({
             We rewrote the script once, but these problems are still there. Edit them, or write the
             script again.
           </p>
-          <FlagList flags={script.flags} />
+          <FlagList flags={flags.script} />
         </div>
       )}
 
       <FormSection
         as="fieldset"
         title="Hooks"
-        description="The first seconds of the ad. Pick one: all of them work with the same body, so the others can become hook variations to A/B test."
+        description="The first seconds of the ad. Every hook works with the same body: tick more than one to get hook variations to A/B test (each extra one costs a little)."
       >
+        <ChoiceChips
+          legend="How many hook variations?"
+          name={`${id}-count`}
+          options={Array.from({ length: maxHooks }, (_, index) => ({
+            value: index + 1,
+            label: String(index + 1),
+          }))}
+          value={Math.max(1, script.selected.length)}
+          onChange={(count) =>
+            onChange({ ...script, selected: resize(script.selected, script.hooks.length, count) })
+          }
+        />
         <ul className="space-y-3">
           {script.hooks.map((item, index) => {
             const seconds = speakingSeconds(item.text, language, speed);
-            const selected = index === script.selected;
+            const position = script.selected.indexOf(index);
+            const selected = position !== -1;
+            const full = script.selected.length >= maxHooks;
             const busy = busyHook === index;
             const textId = `${id}-hook-${index}`;
+            const toggle = () =>
+              onChange({
+                ...script,
+                selected: selected
+                  ? script.selected.filter((at) => at !== index)
+                  : [...script.selected, index],
+              });
             return (
               <li
-                key={item.key}
+                key={index}
                 className={cn(
                   "space-y-2 rounded-xl border p-3 transition-colors motion-reduce:transition-none",
                   selected ? "border-brand-violet bg-brand-violet/[0.07]" : "border-border",
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-md text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-md text-sm font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                     <input
-                      type="radio"
-                      name={`${id}-hook`}
+                      type="checkbox"
                       checked={selected}
-                      onChange={() => onChange({ ...script, selected: index })}
+                      // keep at least one hook, and at most the limit
+                      disabled={selected ? script.selected.length === 1 : full}
+                      onChange={toggle}
                       className="sr-only"
                     />
                     <span
                       aria-hidden
                       className={cn(
-                        "grid size-4 place-items-center rounded-full border",
+                        "grid size-4 place-items-center rounded border",
                         selected
                           ? "border-brand-violet bg-brand-violet text-white"
                           : "border-border-strong",
@@ -194,25 +216,44 @@ export function ScriptEditor({
                     Hook {index + 1}
                     <span className="sr-only">, use this hook</span>
                     <Badge variant="outline">{hookStyleById(item.style).name}</Badge>
+                    {position === 0 && <Badge variant="new">Main ad</Badge>}
+                    {position > 0 && <Badge variant="secondary">Variation {position + 1}</Badge>}
                   </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busyHook !== null}
-                    onClick={() => onNewHook(index)}
-                    aria-label={`Write a new hook ${index + 1}`}
-                  >
-                    {busy ? (
-                      <LoaderCircleIcon
-                        aria-hidden
-                        className="animate-spin motion-reduce:animate-none"
-                      />
-                    ) : (
-                      <RefreshCwIcon aria-hidden />
+                  <div className="flex items-center gap-1">
+                    {position > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          onChange({
+                            ...script,
+                            selected: [index, ...script.selected.filter((at) => at !== index)],
+                          })
+                        }
+                      >
+                        Make main
+                      </Button>
                     )}
-                    New hook
-                  </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyHook !== null}
+                      onClick={() => onNewHook(index)}
+                      aria-label={`Write a new hook ${index + 1}`}
+                    >
+                      {busy ? (
+                        <LoaderCircleIcon
+                          aria-hidden
+                          className="animate-spin motion-reduce:animate-none"
+                        />
+                      ) : (
+                        <RefreshCwIcon aria-hidden />
+                      )}
+                      New hook
+                    </Button>
+                  </div>
                 </div>
                 <label htmlFor={textId} className="sr-only">
                   Hook {index + 1} text
@@ -234,14 +275,14 @@ export function ScriptEditor({
                   speed={speed}
                   tooLong={seconds > scriptLimits.hookSeconds}
                 />
-                <FlagList flags={item.flags} />
+                <FlagList flags={flags.hooks[index] ?? []} />
               </li>
             );
           })}
         </ul>
       </FormSection>
 
-      <FormSection title="Body" description="Said after whichever hook you pick.">
+      <FormSection title="Body" description="Said after every hook you pick.">
         <label htmlFor={`${id}-body`} className="sr-only">
           Body
         </label>
@@ -282,8 +323,8 @@ export function ScriptEditor({
         />
       </FormSection>
 
-      {/* Length check for the chosen hook, always in view. */}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl lg:bottom-4">
+      {/* Length check for the main hook, always in view (above the wizard's Back / Next bar). */}
+      <div className="sticky bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-20 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl lg:bottom-24">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status" aria-live="polite" className="text-sm">
             <span className={cn("font-medium", !timing.fits && "text-warning")}>

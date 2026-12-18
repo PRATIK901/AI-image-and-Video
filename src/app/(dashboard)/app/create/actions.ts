@@ -16,8 +16,9 @@ import {
   type ScriptRequest,
 } from "@/server/scripts";
 
-// Script studio actions. The product and brand kit are loaded here (from the current workspace),
-// never taken from the browser, so a script can only be written for your own product.
+// Script actions of the create-ad wizard (step 2). The product and brand kit are loaded here
+// (from the current workspace), never taken from the browser, so a script can only be written
+// for your own product. Draft, price and Generate actions: draft-actions.ts.
 
 export type WriteScriptsResult = { script: GeneratedScript } | { error: string };
 export type NewHookResult = { text: string; moderation: ScriptCheck } | { error: string };

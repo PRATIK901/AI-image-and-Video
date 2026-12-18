@@ -48,8 +48,16 @@ export const brandKitHref = (kitId: string) =>
 export const productHref = (productId: string) =>
   `${appHref("products")}/${encodeURIComponent(productId)}`;
 
-/** Create ad, opened for a product and / or a festival template: /app/create?product=…&template=… */
-export function createAdHref(options: { product?: string; template?: string } = {}) {
+/** One ad (a project with its hook variations) and its live status: /app/ads/<id>. */
+export const adHref = (projectId: string) => `${appHref("ads")}/${encodeURIComponent(projectId)}`;
+
+/**
+ * Create ad, opened for a product and / or a festival template, or to continue a saved draft:
+ * /app/create?product=…&template=…  or  /app/create?draft=…
+ */
+export function createAdHref(
+  options: { product?: string; template?: string; draft?: string } = {},
+) {
   const query = new URLSearchParams(
     Object.entries(options).filter((entry): entry is [string, string] => Boolean(entry[1])),
   ).toString();

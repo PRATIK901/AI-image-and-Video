@@ -9,39 +9,40 @@ A living guide to this project, written for a beginner. It is updated after ever
 
 ## 1. Current status
 
-| Area                                                                                                                                                                                                                  | Status                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Project brief (`CLAUDE.md`)                                                                                                                                                                                           | Done                                                                                                                  |
-| Next.js web app                                                                                                                                                                                                       | Skeleton done (placeholder home page, folders made)                                                                   |
-| Design system (colours, fonts, components)                                                                                                                                                                            | Done — review at `/design`                                                                                            |
-| Git                                                                                                                                                                                                                   | Initialised, commits on `main`                                                                                        |
-| Configuration (env variables, client stubs)                                                                                                                                                                           | Done — keys still to be filled in `.env.local`                                                                        |
-| Marketing layout (navbar, mobile menu, footer)                                                                                                                                                                        | Done — pages behind most links not built yet (404)                                                                    |
-| Landing hero (headline, link form, video wall)                                                                                                                                                                        | Done — uses placeholder sample videos                                                                                 |
-| How it works (4 steps) + interactive demo                                                                                                                                                                             | Done — front-end animation only, sample video                                                                         |
-| Landing sections: features, use cases, languages, comparison, final CTA                                                                                                                                               | Done — placeholder videos; verify claims before launch                                                                |
-| Showcase gallery (`/showcase` + home section)                                                                                                                                                                         | Done — 12 placeholder ads with stand-in sound                                                                         |
-| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                                                                                                                              | Done — FAQ policies marked DRAFT; payments not connected                                                              |
-| About, Contact (form checks only) and 6 legal pages                                                                                                                                                                   | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed                                    |
-| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                                                                                                                           | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                                                     |
-| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                                                                                                                               | Done — pushed to the project ("AI image and video generation"), types generated                                       |
-| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                                                                                                                            | Done, tested on the real project — do the dashboard steps in "Sign-in setup"                                          |
-| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                                                                                                                          | Done — sections show real data or empty states; ad studio, editors and payments come later                            |
-| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`                                                                                                          | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later)                            |
-| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                                                                                     | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)                                   |
-| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                                                                                            | Done — unit-tested; live test waits for your API keys                                                                 |
-| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                                                                                                  | Done — 13 unit tests; not used by a page or the job flow yet                                                          |
-| Product import (`/app/products`): paste a link (Shopify, WooCommerce, Amazon, Flipkart) or add by hand; safe page reader; AI benefits; photos to R2; editable product card                                            | Done — 13 SQL checks + 95 unit tests; you still need to check it in the browser (see How to test)                     |
-| Voices: 15 MiniMax voices (English US + Indian, Hindi, Hinglish; women + men) with samples (`npm run voices:seed`), `synthesize()` text-to-speech (`src/server/tts.ts`), voice picker with speed in the script studio | Done — 10 SQL checks + 13 unit tests; samples not made yet (needs `FAL_KEY` + R2, ~$0.15)                             |
-| AI presenter library: 40 invented presenters (`npm run presenters:generate`, Seedream 4.5 portraits + optional LTX idle clips on fal), `/app/presenters` filters, hover previews, favourites                          | Done — 18 SQL checks + 19 unit tests; presenters not generated yet (needs `FAL_KEY` + R2, ~$1.60 / ~$4.83 with clips) |
-| Script engine + studio (`/app/create`): 8 hook styles, 5 hooks + body + CTA in English / Hindi / Hinglish, speaking-time check, moderation with one rewrite, script editor                                            | Done — 22 unit tests; needs `OPENROUTER_API_KEY` to write scripts (see How to test)                                   |
-| Brand kit editor (`/app/brand-kit`): 2 logos, colours + logo palette, caption font, CTA, end card, links, tone, live phone preview, multiple kits                                                                     | Done — 14 SQL checks + 35 unit tests; you still need to check it in the browser (see How to test)                     |
-| AI generation (fal.ai / Prodia / OpenRouter)                                                                                                                                                                          | Not started                                                                                                           |
-| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                                                                                     | Done — tested; real uploads wait for your R2 bucket                                                                   |
-| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                                                                                             | Done — tested live; real AI jobs wait for API keys + R2                                                               |
-| Render worker (`/worker`, FFmpeg)                                                                                                                                                                                     | Not started (folder only)                                                                                             |
-| Billing layer (provider-agnostic)                                                                                                                                                                                     | Not started                                                                                                           |
-| Deployment (Vercel + Railway)                                                                                                                                                                                         | Not started                                                                                                           |
+| Area                                                                                                                                                                                                             | Status                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Project brief (`CLAUDE.md`)                                                                                                                                                                                      | Done                                                                                                                  |
+| Next.js web app                                                                                                                                                                                                  | Skeleton done (placeholder home page, folders made)                                                                   |
+| Design system (colours, fonts, components)                                                                                                                                                                       | Done — review at `/design`                                                                                            |
+| Git                                                                                                                                                                                                              | Initialised, commits on `main`                                                                                        |
+| Configuration (env variables, client stubs)                                                                                                                                                                      | Done — keys still to be filled in `.env.local`                                                                        |
+| Marketing layout (navbar, mobile menu, footer)                                                                                                                                                                   | Done — pages behind most links not built yet (404)                                                                    |
+| Landing hero (headline, link form, video wall)                                                                                                                                                                   | Done — uses placeholder sample videos                                                                                 |
+| How it works (4 steps) + interactive demo                                                                                                                                                                        | Done — front-end animation only, sample video                                                                         |
+| Landing sections: features, use cases, languages, comparison, final CTA                                                                                                                                          | Done — placeholder videos; verify claims before launch                                                                |
+| Showcase gallery (`/showcase` + home section)                                                                                                                                                                    | Done — 12 placeholder ads with stand-in sound                                                                         |
+| Pricing (`/pricing` + home section, INR/USD by country, calculator, FAQ)                                                                                                                                         | Done — FAQ policies marked DRAFT; payments not connected                                                              |
+| About, Contact (form checks only) and 6 legal pages                                                                                                                                                              | Done — legal text is a TEMPLATE: fill in `config/company.ts`, lawyer review needed                                    |
+| SEO: metadata, share images, sitemap, robots, JSON-LD; 7 use-case pages; MDX blog (2 posts)                                                                                                                      | Done — set `NEXT_PUBLIC_APP_URL` to the real domain before launch                                                     |
+| Supabase database: 20 tables, RLS, credit ledger + balance view (`supabase/migrations`)                                                                                                                          | Done — pushed to the project ("AI image and video generation"), types generated                                       |
+| Sign-in (Google + email code), protected pages (`src/proxy.ts`), 3-step onboarding, `/app`                                                                                                                       | Done, tested on the real project — do the dashboard steps in "Sign-in setup"                                          |
+| App shell (`/app`): sidebar, phone tab bar, top bar with live credits, home, 9 section pages                                                                                                                     | Done — sections show real data or empty states; ad studio, editors and payments come later                            |
+| Credit system: Postgres functions (balance, reserve, commit, refund, grant, trial) + `src/server/credits.ts`                                                                                                     | Done — 45 SQL checks + 26 unit tests; not called by the app yet (Generate API comes later)                            |
+| AI model catalog (13 models) + ad tier presets (`scripts/seed-models.ts`, `src/server/models.ts`)                                                                                                                | Done — seeded; Standard/HD B-roll = Kling 3.0 Standard (Seedance was too expensive)                                   |
+| AI provider layer: fal, Prodia, OpenRouter (`src/lib/providers`, `npm run providers:test`)                                                                                                                       | Done — unit-tested; live test waits for your API keys                                                                 |
+| Text helpers: prompt enhancer + text moderation via OpenRouter (`src/server/llm.ts`)                                                                                                                             | Done — 13 unit tests; not used by a page or the job flow yet                                                          |
+| Product import (`/app/products`): paste a link (Shopify, WooCommerce, Amazon, Flipkart) or add by hand; safe page reader; AI benefits; photos to R2; editable product card                                       | Done — 13 SQL checks + 95 unit tests; you still need to check it in the browser (see How to test)                     |
+| Voices: 15 MiniMax voices (English US + Indian, Hindi, Hinglish; women + men) with samples (`npm run voices:seed`), `synthesize()` text-to-speech (`src/server/tts.ts`), voice picker with speed (wizard step 4) | Done — 10 SQL checks + 13 unit tests; samples not made yet (needs `FAL_KEY` + R2, ~$0.15)                             |
+| AI presenter library: 40 invented presenters (`npm run presenters:generate`, Seedream 4.5 portraits + optional LTX idle clips on fal), `/app/presenters` filters, hover previews, favourites                     | Done — 18 SQL checks + 19 unit tests; presenters not generated yet (needs `FAL_KEY` + R2, ~$1.60 / ~$4.83 with clips) |
+| Script engine (`src/server/scripts.ts`): 8 hook styles, 5 hooks + body + CTA in English / Hindi / Hinglish, speaking-time check, moderation with one rewrite, script editor (tick 1–5 hooks)                     | Done — 22 unit tests; needs `OPENROUTER_API_KEY` to write scripts (see How to test)                                   |
+| Create-ad wizard (`/app/create`): 7 steps (product, script, presenter, voice & language, style, formats, review), drafts saved automatically, live price, Generate → `/app/ads/<id>` live status page            | Done — 9 SQL checks + 23 unit tests; Generate saves the ads as "queued" (no credits spent, no AI work yet: Prompt 28) |
+| Brand kit editor (`/app/brand-kit`): 2 logos, colours + logo palette, caption font, CTA, end card, links, tone, live phone preview, multiple kits                                                                | Done — 14 SQL checks + 35 unit tests; you still need to check it in the browser (see How to test)                     |
+| AI generation (fal.ai / Prodia / OpenRouter)                                                                                                                                                                     | Not started                                                                                                           |
+| File storage (Cloudflare R2) + browser uploads (`src/lib/r2.ts`, `/api/uploads`, `<Uploader>`, logo on Brand kit)                                                                                                | Done — tested; real uploads wait for your R2 bucket                                                                   |
+| Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                                                                                        | Done — tested live; real AI jobs wait for API keys + R2                                                               |
+| Render worker (`/worker`, FFmpeg)                                                                                                                                                                                | Not started (folder only)                                                                                             |
+| Billing layer (provider-agnostic)                                                                                                                                                                                | Not started                                                                                                           |
+| Deployment (Vercel + Railway)                                                                                                                                                                                    | Not started                                                                                                           |
 
 ---
 
@@ -92,7 +93,8 @@ I am rich/
 │   ├── samples.ts           # Sample ads for the hero video wall, use-case tabs, language switcher
 │   ├── showcase.ts          # Showcase gallery items + filter options (typed)
 │   ├── pricing.ts           # Plans, prices, credits, credit costs, free trial — single source of truth
-│   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist
+│   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist, app links (adHref, createAdHref)
+│   ├── ad-style.ts          # Create-ad wizard: steps, 5 caption styles, music moods, formats, hook variations, tier examples
 │   ├── templates.ts         # Indian festival + sale-season ad templates (months they're suggested)
 │   ├── brand-kit.ts         # Brand-kit choices: caption fonts, CTA presets, end-card styles, tones, defaults
 │   ├── products.ts          # Product limits (benefits, photos, imports per hour), form currencies
@@ -118,7 +120,7 @@ I am rich/
 │   ├── config.toml          # Supabase CLI settings (local database ports, project id)
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
-│   └── tests/               # credits / catalog / jobs / brand_kits / products / presenters / voices .test.sql (npm run db:test, always rolled back)
+│   └── tests/               # credits / catalog / jobs / brand_kits / products / presenters / voices / ad_drafts .test.sql (npm run db:test, always rolled back)
 ├── vercel.json              # Vercel settings: the 5-minute job sync cron (needs the Pro plan)
 ├── worker/                  # Separate Node.js + FFmpeg render service (Railway)
 ├── public/                  # Static files served as-is (images, videos)
@@ -134,7 +136,8 @@ I am rich/
     │   ├── (auth)/          # layout.tsx (split: form + video wall), actions.ts (sign-in server actions),
     │   │                    #   login/, signup/, onboarding/ (+ actions.ts), auth/callback/route.ts (Google)
     │   ├── (dashboard)/     # Signed-in app: app/layout.tsx (sidebar + top bar + phone tab bar), app/page.tsx ("/app" home),
-    │   │                    #   app/actions.ts (switch workspace), create/, ads/, products/ (+ [productId]/), presenters/, brand-kit/,
+    │   │                    #   app/actions.ts (switch workspace), create/ (wizard + actions.ts, draft-actions.ts), ads/ (+ [adId]/ live status),
+    │   │                    #   products/ (+ [productId]/), presenters/, brand-kit/,
     │   │                    #   images/, templates/, billing/, settings/
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: uploads/ (signed upload links), webhooks/fal + webhooks/prodia
@@ -161,6 +164,11 @@ I am rich/
     │   │                    #   caption-fonts.ts (the curated fonts via next/font)
     │   ├── products/        # AddProductDialog (paste link / upload manually), ProductEditor (editable card),
     │   │                    #   ProductDetailsFields, DeleteProductButton
+    │   ├── create/          # The create-ad wizard: AdWizard, WizardProgress, 7 step components, DraftList
+    │   ├── ads/             # AdStatus (live status of an ad + its hook variations)
+    │   ├── scripts/         # ScriptEditor (hook cards, body, CTA, timing bar)
+    │   ├── presenters/      # PresenterBrowser (filters), PresenterCard (preview clip, ♥, selectable)
+    │   ├── voices/          # VoicePicker (filters, samples, speed)
     │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
     │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard,
     │                        #   form-parts (FormSection, FieldError);
@@ -170,6 +178,9 @@ I am rich/
     │   ├── utils.ts         # cn() helper for class names
     │   ├── use-can-hover.ts # Tells mouse devices (hover) from touch devices
     │   ├── use-job-status.ts # useJobStatus(jobId): live job status in the browser (Realtime)
+    │   ├── use-ad-variants.ts # useAdVariants(projectId): live status of an ad's variants (Realtime)
+    │   ├── ad-draft.ts      # The create-ad draft: shape + defaults, what each step needs, adOrder() for pricing (+ tests)
+    │   ├── presenter-recommend.ts # Product category from its words + 3 recommended presenters (+ tests)
     │   ├── visitor-currency.ts # Server only: INR/USD from Vercel's x-vercel-ip-country header
     │   ├── validation/      # zod rules for forms: contact.ts, auth.ts (email, code), onboarding.ts, brand-kit.ts, product.ts, script.ts (+ tests)
     │   ├── palette.ts       # Logo colour extraction + contrast helpers (+ tests)
@@ -201,7 +212,9 @@ I am rich/
     │                        #   openrouter.ts (generateJson), index.ts (getProvider) + tests
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
     │                        #   dashboard.ts (app data: workspace + credits, checklist, ads, usage, lists),
-    │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits) + tests,
+    │                        #   credits.ts (reserve / commit / refund / grant credits, estimateCredits, getCreditPrices) + tests,
+    │                        #   drafts.ts (save / delete create-ad drafts, lookups for Generate),
+    │                        #   orchestrator.ts (startAdGeneration: finished draft → queued ads),
     │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
     │                        #   jobs.ts (createJob, webhooks, syncJob, syncStuckJobs) + tests,
     │                        #   llm.ts (enhancePrompt, moderateText, summariseProduct via OpenRouter) + tests,
@@ -612,7 +625,7 @@ Presenters are **invented AI people** (CLAUDE.md rule 5): never a real person, n
 - **Database:** migration `20261218091327_presenter_library.sql`: presenter tag columns + checks, `generation_prompt` (hidden from users by column grants), table `presenter_favorites` (user + presenter; each user reads / adds / removes only their own, only for visible presenters). Tests: `supabase/tests/presenters.test.sql` (18).
 - **Code:** `src/components/presenters/` (`PresenterBrowser`, `PresenterCard`), `src/lib/presenter-filters.ts`, `src/lib/presenter-generation.ts`, `listPresenters()` / `listFavoritePresenterIds()` in `src/server/dashboard.ts`.
 
-### Script engine and script studio (`/app/create`)
+### Script engine (`src/server/scripts.ts`)
 
 An ad script has **5 hooks** (the first 3–5 seconds; each one is a possible A/B variation), **one shared body** that works after any of them, and a **CTA** (call to action) before the end card. Everything is written to be spoken by the AI presenter.
 
@@ -626,13 +639,25 @@ An ad script has **5 hooks** (the first 3–5 seconds; each one is a possible A/
   - **Moderation:** the whole script (all hooks + body + CTA) goes through `moderateText()`. If anything is flagged, it is written **once more** with the problems pointed out. If the rewrite is still flagged, the script is returned with the reasons, and the editor shows them in a yellow box. A model answer with the wrong number of hooks is retried (up to 3 tries, like all `askJson` calls).
 - **`regenerateHook(request, slot)`** → one new hook in the slot's style that leads into the current body and differs from the other hooks; moderated the same way.
 - **Speaking time** (`src/lib/script-timing.ts`, also used live in the browser): words ÷ speaking speed (English 2.5, Hindi 2.3, Hinglish 2.4 words per second, set in `config/scripts.ts`) + 0.2 s per sentence; numbers count as the words they're said with ("₹599" ≈ 3 words). Warnings: the hook takes over 5 s, or the script is longer than the ad. These speeds are estimates: tune them once real voices are tested.
-- **Script studio** (`/app/create`, `src/components/scripts/`):
-  - Settings: product (preselected with `?product=<id>`, e.g. from **Write ad script** on a product page), brand kit (when there are several; its tone becomes the default), language, tone, ad length, hook styles (cards with examples), and an offer / festival field when a style uses one. `?template=diwali` preselects the festival style and festival.
-  - **Write scripts** → the editor: 5 hook cards (pick one with the round button, edit the text, **New hook** for a fresh one), the body, the CTA. Every box shows a live character count and seconds; a sticky bar shows the total for the picked hook vs the ad length (bar turns yellow and warnings appear when too long). **Copy script** copies hook + body + CTA.
-  - Scripts aren't saved yet (the page warns before you leave); saving them with an ad comes with the ad studio.
-  - With no products, the page asks you to add one first. A link from the home page box (`?url=`) offers **Import this product** with the link filled in.
+- **In the app:** step 2 of the create-ad wizard (below): settings (language, tone, ad length, hook styles with examples, offer / festival field when a style uses one) → **Write scripts** → the editor (`src/components/scripts/script-editor.tsx`): 5 hook cards (tick 1–5: the first is the main ad, the others hook variations; **Make main**, **New hook**, edit the text), the body, the CTA, live character counts and seconds, a sticky bar with the main hook's total vs the ad length (yellow + warnings when too long), **Copy script**. The script is saved with the draft.
 - **Server actions** (`src/app/(dashboard)/app/create/actions.ts`): `writeScripts(settings)` and `writeNewHook(settings + hook)`. They load the product and brand kit from **your** workspace (never trust the browser's copy), check the settings with `src/lib/validation/script.ts`, and turn errors into plain words (missing API key, busy model).
 - **Cost:** about 3 text-model calls per "Write scripts" (script + moderation; 2 more if a rewrite is needed): a tiny fraction of a cent. No credits are charged for scripts for now.
+
+### Create-ad wizard (`/app/create`) and ad status (`/app/ads/<id>`)
+
+A 7-step wizard (`src/components/create/`) with a gradient progress bar (step buttons open once the steps before them are done), steps that slide in (only a fade for "reduce motion"), a sticky **Back / Next** bar above the phone tab bar, and focus moved to each step's heading for keyboards and screen readers.
+
+1. **Product:** pick one of your products (photo cards), or **Paste link or add** (the same import as `/app/products`; the new product is picked at once). A link from the home page box (`?url=`) is offered for import; `?product=<id>` (the product page's **Create an ad** button) preselects it.
+2. **Script:** the script engine above; choose how many hook variations (1–5).
+3. **Presenter:** 3 **Recommended for you** (`recommendPresenters()`: the product's category is guessed from its name, brand and benefits, e.g. "serum" → beauty → selfie / studio presenters with a premium or friendly vibe; only presenters who suit the ad's language; women and men mixed), then the whole library with its filters (language preset). Click a card to choose it.
+4. **Voice & language:** English / Hindi / Hinglish, the voice picker showing only that language's voices, speed 0.9–1.15×. Changing the language here asks you to rewrite the script, and warns when the chosen presenter doesn't speak it.
+5. **Style:** tier cards (Standard / HD / Premium with the presenter model's badge and description, credits per ad and per extra hook from the models table, a muted example video with a pause button; trial workspaces see HD / Premium locked), B-roll on / off, end card on / off, music mood (upbeat, calm, festive, none), 5 caption styles with little previews (bold pop, minimal, karaoke highlight, boxed, emoji), brand kit. Choices live in `config/ad-style.ts`.
+6. **Formats:** 9:16 (default), 4:5, 1:1 — at least one; extra shapes cost no credits.
+7. **Review:** every choice with an **Edit** button, the live price from `estimateCredits()` (one line per kind of work), your balance and the balance after, and **Generate · N credits**. With only free-trial credits the ad is forced to Standard and a "Watermarked trial" note shows. Too few credits → a warning with a link to Billing, and Generate is off.
+
+**Drafts:** every change is saved about a second later (`saveDraft`, one save at a time; "Saving… / Draft saved" next to the step count), as an `ad_projects` row with status `draft` and the choices in its `settings` column (shape: `src/lib/ad-draft.ts`; a damaged or old draft still opens with defaults). The address becomes `/app/create?draft=<id>`, so a reload or a bookmark continues it. `/app/create` lists the 6 newest drafts under **Continue a draft** (with the step they stopped at, and a delete button). Opening a draft that was already generated goes to its status page.
+
+**Generate** (`generateAd` in `src/app/(dashboard)/app/create/draft-actions.ts`) checks everything again on the server: each step is complete, the product and brand kit are yours, the presenter and voice are enabled and speak the ad's language, the final script passes `moderateText()` (you may have edited it; flagged lines are shown and you're sent back to step 2), the trial rule, and the price against your balance. Then `startAdGeneration()` (`src/server/orchestrator.ts`) marks the project active exactly once and saves one `ad_variants` row per chosen hook (status `queued`, the first is the main ad, watermarked on trial), and the browser opens **`/app/ads/<id>`**: each ad's progress (queued → making voice & video → editing → ready, or failed with the refund note), updated live through Supabase Realtime. **For now nothing is generated and no credits are taken:** reserving credits and starting the AI jobs is the next prompt. Cards in **My ads** open this page.
 
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
@@ -716,6 +741,7 @@ Built from `supabase/migrations/` (Prompt 13). Not yet used by the app — sign-
 | `…120100_brand_and_catalog.sql`   | `brand_kits`, `products`, `product_images` (per workspace); `presenters`, `voices` (shared libraries)                                                                                                                                                                                   |
 | `…120200_models_ads_jobs.sql`     | `models` (every AI model: provider, endpoint id, type, tier, our cost per unit, credits, badge, on/off, order), `ad_projects`, `ad_variants` (hook, script, language, presenter, voice, tier, formats, status), `jobs` (one provider call), `render_tasks` (FFmpeg work for the worker) |
 | `…120300_credits_and_billing.sql` | `credit_ledger` (append-only), view `workspace_credit_balance`, `plans`, `subscriptions`, `payments` (provider-agnostic)                                                                                                                                                                |
+| `…152108_ad_drafts.sql`           | `ad_projects.settings` (the create-ad wizard's choices: drafts and started ads; JSON object, max ~60 KB) + index for the newest drafts                                                                                                                                                  |
 | `…091327_presenter_library.sql`   | presenter tags (region, ethnicity, setting, vibe, age range), `generation_prompt` (hidden from users), `presenter_favorites` (each user's ♥ presenters, private)                                                                                                                        |
 | `…120400_compliance.sql`          | `declarations` (AI-content acceptance), `reports` (abuse reports), `audit_log` (append-only)                                                                                                                                                                                            |
 
@@ -1052,8 +1078,8 @@ npm run format:check
 3. With `FAL_KEY` and R2 set up: `npm run voices:seed` → type `yes` → "✔ English_Upbeat_Woman/english: 8.9 s sample saved" … (under a minute).
 4. Listen to each sample: Supabase → Table Editor → `voices` → copy `preview_audio_key` and open `<R2 public address>/<key>`. Check especially the Indian English and Hinglish ones. Remake one with `--only=hindi_male_1_v2 --force`; hide one with `--only=<id> --unpublish`.
 5. `npm run voices:seed -- --publish` → "Published: 15 voice(s)".
-6. `npm run dev` → **Create ad** → write a script → **Voice** under it: the voices of the script's language. Filter **Male**; press ▶ → the sample plays; press another ▶ → the first stops. Pick one.
-7. Move **Speed** to 1.15× while a sample plays → it speeds up. The "About … s of 20 s" bar drops; at 0.9× it rises.
+6. `npm run dev` → **Create ad** → step 4 **Voice & language**: only the chosen language's voices. Filter **Male**; press ▶ → the sample plays; press another ▶ → the first stops. Pick one.
+7. Move **Speed** to 1.15× while a sample plays → it speeds up. Back on step 2 the "About … s of 20 s" bar has dropped; at 0.9× it rises.
 8. Before seeding, the Voice section says "Voices are on their way".
 
 **AI presenter library**
@@ -1068,18 +1094,27 @@ npm run format:check
 8. Tap ♥ on two presenters → **Favourites** → only those two. Reload: still favourites. Sign in as another user: their favourites are empty.
 9. Before generating, the page shows "The presenter library is on its way".
 
-**Script engine and studio**
+**Script engine (wizard step 2)**
 
 1. `npm test` → the script tests pass (`script-timing.test.ts`: word counts incl. Hindi and prices, seconds, warnings, word targets; `scripts.test.ts` with fake OpenRouter answers: 5 hooks in the planned styles, Hindi / Hinglish instructions, one rewrite when flagged, reasons kept when still flagged, retry on a wrong number of hooks, new single hook; `create/actions.test.ts`: your workspace's product and brand kit, bad settings refused, plain error messages).
 2. Put `OPENROUTER_API_KEY` in `.env.local` (openrouter.ai/settings/keys, add a few dollars of credit) and restart `npm run dev`. Without it, **Write scripts** shows "The script writer isn't set up yet…".
-3. Sign in, open a product → **Write ad script** → `/app/create` with that product picked.
-4. Pick **Hinglish**, **20 s**, 3 hook styles → **Write scripts** → after a few seconds: 5 hook cards (styles in turn), a body and a CTA, all in Roman letters. Switch to **Hindi** → **Write new scripts** → Devanagari.
-5. Pick hook 3 with the round button: the bottom bar's total changes. Add a few sentences to the body: the bar turns yellow and "… s too long for a 20-second ad" appears. Make hook 1 very long: "The hook takes about … s" appears under it in yellow.
+3. Sign in, open a product → **Create an ad** → `/app/create` with that product picked → **Next** to the Script step.
+4. Pick **Hinglish**, **20 s**, 3 hook styles → **Write scripts** → after a few seconds: 5 hook cards (styles in turn), a body and a CTA, all in Roman letters. Switch to **Hindi** → a yellow note says the script is in Hinglish → **Write new scripts** → Devanagari.
+5. Choose **3** under "How many hook variations?" → hooks 1–3 are ticked ("Main ad", "Variation 2", "Variation 3"). **Make main** on hook 3 → it becomes the main ad and the bottom bar's total changes. Add sentences to the body: the bar turns yellow with "… s too long for a 20-second ad".
 6. **New hook** on one card → only that card changes, same style.
-7. Pick **Offer & urgency**, type "Flat 20% off till Sunday" → the hooks use that offer and invent no other. Open `/app/create?template=diwali` → the Diwali card shows and **Festival offer** is ticked with "Diwali" picked.
-8. Rules check: put "Cures acne in 7 days, guaranteed" in a product's description → write scripts → no medical claim in the result (or the yellow "may break our content rules" box if the model kept it).
-9. **Copy script** → paste somewhere: hook, body and CTA. Try to leave the page → the browser asks if you're sure.
-10. Phone check: the chips wrap, the hook cards are full width, the time bar stays above the tab bar.
+7. Pick **Offer & urgency**, type "Flat 20% off till Sunday" → the hooks use that offer and invent no other. Open `/app/create?template=diwali` → **Festival offer** is ticked with "Diwali" picked.
+8. Rules check: put "Cures acne in 7 days, guaranteed" in a product's description → write scripts → no medical claim in the result (or the yellow "may break our content rules" box).
+
+**Create-ad wizard**
+
+1. `npm test` → `ad-draft.test.ts` (defaults, repairs, what each step needs, the price order), `presenter-recommend.test.ts` (categories, 3 picks, language, women + men), `draft-actions.test.ts` (save, price, trial forced to Standard + watermark, back to the right step, content rules, balance, double click). `npm run db:test` → `all_ad_draft_tests_passed: 9`.
+2. `npm run dev`, sign in, **Create ad**. The progress bar shows 7 steps; step buttons further on are greyed out until the earlier steps are done. Press **Script** without a product → "Pick a product, or add one."
+3. Pick a product → "Draft saved" appears and the address becomes `/app/create?draft=…`. Reload: you are on the same step with the same choices.
+4. Go through the steps (needs `OPENROUTER_API_KEY` for the script; presenters and voices only appear once generated / seeded and published — until then step 3 and 4 say "on its way"). On step 3 the 3 recommended presenters fit the product (e.g. a food product → kitchen presenters). On step 5 pick HD: its price appears on the card; on a free-trial workspace HD and Premium are locked with "Paid plans only".
+5. Step 7: the summary and the price (e.g. Standard with 3 hooks: 200 + 2 × 50 = 300 credits), your balance and the balance after. **Edit** on a row jumps to that step. Change the tier → the price updates.
+6. Open `/app/create` again (no `?draft`) → **Continue a draft** shows the draft with its step; the bin icon deletes it.
+7. **Generate** → `/app/ads/<id>` with one card per hook, "Queued", "Live updates on". In Supabase → Table Editor → `ad_variants`, change one row's `status` to `rendering` → the card moves on by itself. **My ads** shows the cards; clicking one opens the same page. Opening the old `?draft=` link now also opens the status page.
+8. Phone check (F12 → phone icon): step numbers only, Back / Next stays above the tab bar, the timing bar of the script sits above it, cards stack.
 
 **File uploads (Brand kit → Logo)**
 
@@ -1212,11 +1247,28 @@ There is no page for these yet, so they are tested in the terminal:
 - **The two fal models for presenters were chosen on 2026-12-18:** Wan 2.2 (cheaper per clip in the past) is being removed from fal on 2027-01-04, and Kling's shortest clip is 5 s ($0.21). If fal changes prices or removes LTX 0.9.8, update `src/lib/presenter-generation.ts`.
 - **Speaking speeds are estimates** (`config/scripts.ts`: English 2.5, Hindi 2.3, Hinglish 2.4 words per second). Once real AI voices are connected, time a few voice-overs and adjust them: the length warnings and the writer's word targets both use them.
 - **Scripts have no rate limit yet**, and they are free (no credits). Each "Write scripts" costs us a tiny fraction of a cent on OpenRouter. Add an Upstash rate limit before launch.
+- **Generate doesn't spend credits yet.** Prompt 27 saves the ads as "queued"; reserving credits (`reserveCredits`) and starting the AI jobs (`createJob`) in the orchestrator is Prompt 28. Until then the status page stays at "Queued".
+- **Drafts are `ad_projects` rows** with status `draft` (choices in `settings`). The database rows of a started ad (`ad_variants`) are written only by the server (admin client) so users can't set their own status or watermark. Old drafts stay until deleted: add a clean-up (e.g. drafts untouched for 60 days) when the table grows.
+- **The draft id goes into the address with `window.history.replaceState`** (Next.js 16 keeps its router in sync), so saving a draft never reloads the page.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
 
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 27 — 2026-12-18 — Create-ad wizard (/app/create) + ad status page
+
+- **Request:** build `/app/create` as a step wizard with a progress bar and smooth transitions: 1 product (existing or paste link), 2 script (hooks + body, 1–5 hook variations), 3 presenter (3 recommended by product category), 4 voice & language (English / Hindi / Hinglish, voice, speed), 5 style (tier with badges + example videos, B-roll, 5 caption presets, music mood, brand kit, end card), 6 formats (9:16 default, 4:5, 1:1), 7 review (summary, live price from `estimateCredits`, balance after, Generate; trial → Standard + "watermarked trial" note). Save drafts automatically; on Generate call the orchestrator and open the ad's status page. Update the documentation.
+- **Done:**
+  - Migration `20261218152108_ad_drafts.sql` (pushed, types regenerated): `ad_projects.settings` + drafts index. SQL tests `supabase/tests/ad_drafts.test.sql` (9), added to `npm run db:test`.
+  - `config/ad-style.ts`; `src/lib/ad-draft.ts` (draft shape with defaults, step checks, price order); `src/lib/presenter-recommend.ts` (category + 3 presenters).
+  - `src/server/drafts.ts` (draft rows, lookups), `src/server/orchestrator.ts` (`startAdGeneration`: draft → active once, one queued `ad_variants` row per hook), `getCreditPrices()` in `credits.ts`, `listDrafts` / `getAdProject` / `listProjectVariants` in `dashboard.ts`.
+  - Actions `saveDraft`, `deleteDraft`, `priceDraft`, `generateAd` (`create/draft-actions.ts`; re-checks ownership, languages, moderation, trial and balance).
+  - The wizard (`src/components/create/`), the script editor with 1–5 ticked hooks, selectable presenter cards (+ start filters), a language-locked voice picker, `AddProductDialog` `onAdded`; the old script studio was removed.
+  - `/app/ads/[adId]` live status page (`AdStatus`, `useAdVariants` on Realtime); My ads cards link to it (`adHref`); the product page button is now **Create an ad**.
+- **Files:** new `supabase/migrations/20261218152108_ad_drafts.sql`, `supabase/tests/ad_drafts.test.sql`, `config/ad-style.ts`, `src/lib/ad-draft.ts` (+ test), `src/lib/presenter-recommend.ts` (+ test), `src/lib/use-ad-variants.ts`, `src/server/drafts.ts`, `src/server/orchestrator.ts`, `src/app/(dashboard)/app/create/draft-actions.ts` (+ test), `src/app/(dashboard)/app/ads/[adId]/page.tsx`, `src/components/create/` (wizard, progress, 7 steps, draft list, types, README), `src/components/ads/` (status + README); changed `src/app/(dashboard)/app/create/page.tsx`, `actions.ts`, `src/app/(dashboard)/app/products/[productId]/page.tsx`, `src/components/scripts/script-editor.tsx` (`script-studio.tsx` deleted), `src/components/presenters/presenter-card.tsx`, `presenter-browser.tsx`, `src/components/voices/voice-picker.tsx`, `src/components/products/add-product-dialog.tsx`, `src/components/dashboard/ad-card.tsx`, `form-parts.tsx`, `config/app.ts`, `config/hooks.ts`, `src/server/credits.ts`, `src/server/dashboard.ts`, `src/lib/validation/script.ts`, `src/lib/supabase/types.ts` (regenerated), `package.json`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs.
+- **Env variables:** none new.
+- **Verified:** format, lint, typecheck, 321 unit tests (23 new), `npm run db:test` (all 8 files, ad drafts 9), build (`/app/create` and `/app/ads/[adId]` partial prerender). **Not done yet:** credits and AI jobs on Generate (Prompt 28); a full click-through needs presenters and voices in the database (they need `FAL_KEY` + R2).
 
 ### Prompt 26 — 2026-12-18 — Voices: seeder, text-to-speech, voice picker
 

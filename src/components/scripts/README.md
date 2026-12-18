@@ -1,13 +1,10 @@
 # src/components/scripts
 
-The script studio at `/app/create` (page: `src/app/(dashboard)/app/create/page.tsx`; server
-actions `writeScripts` / `writeNewHook` in `actions.ts` next to it).
+- `script-editor.tsx` — the script editor used in step 2 of the create-ad wizard
+  (`src/components/create`): hook cards (tick 1–5 of them: the first is the main ad, the others
+  hook variations; **Make main**, **New hook**), how-many chips, body, CTA, live character counts
+  and seconds, a sticky bar with the total vs the ad length and warnings, content-rule warnings
+  (`FlagList`), **Copy script**. Client.
 
-- `script-studio.tsx` — settings (product, brand kit, language, tone, ad length, hook styles,
-  offer / festival) → **Write scripts** → the editor. Scripts stay in the page (not saved yet).
-  Client.
-- `script-editor.tsx` — 5 hook cards (pick one, edit, **New hook**), body, CTA, live character
-  counts and seconds, a sticky bar with the total vs the ad length and warnings, content-rule
-  warnings, **Copy script**. Client.
-- `choice-chips.tsx` — `ChoiceChips` (radio chips) and `ChoiceCards` (checkbox cards with an
-  example), real inputs kept for keyboards and screen readers.
+The script settings and **Write scripts** live in `src/components/create/step-script.tsx`; the
+server actions `writeScripts` / `writeNewHook` in `src/app/(dashboard)/app/create/actions.ts`.

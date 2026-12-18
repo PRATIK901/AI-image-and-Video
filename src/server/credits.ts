@@ -7,6 +7,7 @@ import {
   pricesFromCatalog,
   type AdConfig,
   type CreditEstimate,
+  type CreditPrices,
 } from "@/lib/credit-estimate";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getEnabledModels, getTierPresets } from "@/server/models";
@@ -148,6 +149,11 @@ export async function grantCredits(input: {
  */
 export async function estimateCredits(adConfig: AdConfig): Promise<CreditEstimate> {
   const config = adConfigSchema.parse(adConfig);
+  return calculateCredits(await getCreditPrices(), config);
+}
+
+/** Credit prices per tier, hook and language, from the models table (e.g. for tier cards). */
+export async function getCreditPrices(): Promise<CreditPrices> {
   const [presets, lipsync] = await Promise.all([getTierPresets(), getEnabledModels("lipsync")]);
-  return calculateCredits(pricesFromCatalog(presets, lipsync), config);
+  return pricesFromCatalog(presets, lipsync);
 }

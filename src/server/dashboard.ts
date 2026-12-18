@@ -68,6 +68,8 @@ export async function getChecklist(workspaceId: string): Promise<Record<Checklis
 
 export type AdCard = {
   id: string;
+  /** The ad project (its status page: adHref(projectId)). */
+  projectId: string;
   title: string;
   hook: string | null;
   language: string;
@@ -81,12 +83,13 @@ export async function getRecentAds(workspaceId: string, limit = 8): Promise<AdCa
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("ad_variants")
-    .select("id, hook_text, language, tier, status, created_at, ad_projects(name)")
+    .select("id, project_id, hook_text, language, tier, status, created_at, ad_projects(name)")
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: false })
     .limit(limit);
   return (data ?? []).map((ad) => ({
     id: ad.id,
+    projectId: ad.project_id,
     title: ad.ad_projects?.name ?? "Untitled ad",
     hook: ad.hook_text,
     language: ad.language,
@@ -204,6 +207,44 @@ export async function listVoices() {
     .select("id, name, language, gender, accent, style, preview_audio_key, sample_text")
     .order("sort_order");
   return data ?? [];
+}
+
+/** Unfinished create-ad drafts of the workspace, last edited first. */
+export async function listDrafts(workspaceId: string, limit = 6) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("ad_projects")
+    .select("id, name, settings, updated_at")
+    .eq("workspace_id", workspaceId)
+    .eq("status", "draft")
+    .order("updated_at", { ascending: false })
+    .limit(limit);
+  return data ?? [];
+}
+
+/** One ad project of the workspace (draft or started), or null. */
+export async function getAdProject(workspaceId: string, projectId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(projectId)) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("ad_projects")
+    .select("id, name, status, settings, product_id, created_at, updated_at")
+    .eq("id", projectId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  return data;
+}
+
+/** The ads (main ad + hook variations) of one project, main ad first. */
+export async function listProjectVariants(workspaceId: string, projectId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("ad_variants")
+    .select("id, kind, hook_text, language, tier, formats, status, watermarked, error, created_at")
+    .eq("workspace_id", workspaceId)
+    .eq("project_id", projectId)
+    .order("created_at");
+  return (data ?? []).sort((a, b) => Number(b.kind === "original") - Number(a.kind === "original"));
 }
 
 /** Ids of the presenters this user marked as favourite. */

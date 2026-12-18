@@ -1,4 +1,6 @@
 import { ClapperboardIcon } from "lucide-react";
+import Link from "next/link";
+import { adHref } from "@config/app";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { AdCard as AdCardData } from "@/server/dashboard";
@@ -12,11 +14,14 @@ const statusLabels: Record<string, string> = {
   failed: "Failed",
 };
 
-/** One ad in a grid: 9:16 preview (placeholder until files are stored), status, title, hook. */
+/**
+ * One ad in a grid: 9:16 preview (placeholder until files are stored), status, title, hook.
+ * Opens the ad's status page.
+ */
 export function AdCard({ ad }: { ad: AdCardData }) {
   const working = ["queued", "generating", "rendering"].includes(ad.status);
   return (
-    <article className="group overflow-hidden rounded-2xl border border-border bg-surface">
+    <article className="group relative overflow-hidden rounded-2xl border border-border bg-surface transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-border-strong motion-reduce:transition-none">
       <div className="relative aspect-[9/16] overflow-hidden bg-surface-elevated">
         <div aria-hidden className="absolute inset-0 bg-brand-gradient opacity-25" />
         <ClapperboardIcon
@@ -40,7 +45,15 @@ export function AdCard({ ad }: { ad: AdCardData }) {
         </div>
       </div>
       <div className="p-3">
-        <h3 className="truncate text-sm font-medium">{ad.title}</h3>
+        <h3 className="truncate text-sm font-medium">
+          {/* the whole card is the link (stretched over it) */}
+          <Link
+            href={adHref(ad.projectId)}
+            className="outline-none after:absolute after:inset-0 after:content-['']"
+          >
+            {ad.title}
+          </Link>
+        </h3>
         {ad.hook && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{ad.hook}</p>}
         <p className="mt-2 text-[11px] text-muted-foreground capitalize">
           {ad.language} · {ad.tier}

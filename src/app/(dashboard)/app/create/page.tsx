@@ -1,18 +1,34 @@
-import { PackageIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { appTitle } from "@config/app";
+import { tierExamples } from "@config/ad-style";
+import { adHref, appTitle, createAdHref } from "@config/app";
 import { toneIds, type ToneId } from "@config/brand-kit";
+import { defaultHookStyles } from "@config/hooks";
+import { adTiers } from "@config/pricing";
+import { sampleAds } from "@config/samples";
 import { festivalTemplates } from "@config/templates";
-import { EmptyState } from "@/components/dashboard/empty-state";
-import { FestivalCard } from "@/components/dashboard/festival-card";
+import { AdWizard } from "@/components/create/ad-wizard";
+import { DraftList } from "@/components/create/draft-list";
+import type { WizardData } from "@/components/create/wizard-types";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { PanelSkeleton } from "@/components/dashboard/skeletons";
-import { AddProductDialog } from "@/components/products/add-product-dialog";
-import { ScriptStudio } from "@/components/scripts/script-studio";
+import { defaultScriptSettings, readAdDraft, type AdDraft } from "@/lib/ad-draft";
+import { productCategory } from "@/lib/presenter-recommend";
 import { normalizeProductUrl } from "@/lib/product-url";
 import { publicUrlOrNull } from "@/lib/r2";
-import { getAppContext, listBrandKits, listProducts, listVoices } from "@/server/dashboard";
+import { getCreditPrices, hasTrialOnly } from "@/server/credits";
+import {
+  getAdProject,
+  getAppContext,
+  listBrandKits,
+  listDrafts,
+  listFavoritePresenterIds,
+  listPresenters,
+  listProducts,
+  listVoices,
+} from "@/server/dashboard";
+import { getTierPresets } from "@/server/models";
 
 export const metadata: Metadata = { title: appTitle("create") };
 
@@ -20,86 +36,125 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 const toneOf = (value: string | null): ToneId =>
   toneIds.includes(value as ToneId) ? (value as ToneId) : "fun";
 
-// Reads ?url=, ?template= and ?product= (from the home page, templates, sign-up or a product
-// page). Inside <Suspense>.
+// Reads ?draft= (continue a draft), or ?product=, ?template= and ?url= (from the home page,
+// templates, sign-up or a product page) for a new ad. Inside <Suspense>.
 async function CreateContent({
   searchParams,
 }: {
   searchParams: PageProps<"/app/create">["searchParams"];
 }) {
   const params = await searchParams;
-  const url = normalizeProductUrl(first(params.url) ?? "") ?? "";
-  const template = festivalTemplates.find((item) => item.id === first(params.template));
-  const { workspace } = await getAppContext();
-  const [products, kits, voices] = await Promise.all([
-    listProducts(workspace.id),
-    listBrandKits(workspace.id),
-    listVoices(),
-  ]);
-  const wanted = first(params.product);
+  const draftId = first(params.draft);
+  const { user, workspace } = await getAppContext();
+
+  const [saved, products, kits, presenters, favorites, voices, drafts, presets, prices, trialOnly] =
+    await Promise.all([
+      draftId ? getAdProject(workspace.id, draftId) : null,
+      listProducts(workspace.id),
+      listBrandKits(workspace.id),
+      listPresenters(),
+      listFavoritePresenterIds(user.id),
+      listVoices(),
+      draftId ? [] : listDrafts(workspace.id),
+      getTierPresets(),
+      getCreditPrices(),
+      hasTrialOnly(workspace.id),
+    ]);
+
+  // A draft that was sent off shows its status; a missing one starts a new ad.
+  if (draftId && saved?.status !== "draft") redirect(saved ? adHref(saved.id) : createAdHref());
+
+  const defaultKit = kits.find((kit) => kit.is_default) ?? kits[0];
+  let draft: AdDraft;
+  if (saved) {
+    draft = readAdDraft(saved.settings);
+  } else {
+    const template = festivalTemplates.find((item) => item.id === first(params.template));
+    const wanted = first(params.product);
+    draft = readAdDraft({
+      productId: products.some((product) => product.id === wanted) ? wanted : null,
+      template: template?.id ?? null,
+      brandKitId: defaultKit?.id ?? null,
+      scriptSettings: {
+        ...defaultScriptSettings,
+        tone: toneOf(defaultKit?.tone_of_voice ?? null),
+        hookStyles: template ? ["festival-offer", ...defaultHookStyles] : defaultHookStyles,
+        festival: template?.name ?? "",
+      },
+    });
+  }
+  // Free-trial credits only make Standard ads.
+  if (trialOnly) draft.tier = "standard";
+
+  const data: WizardData = {
+    workspaceId: workspace.id,
+    currency: workspace.currency,
+    products: products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      imageUrl: publicUrlOrNull(product.product_images[0]?.storage_key ?? null),
+      hasNotes: product.benefits.length > 0,
+      category: productCategory(
+        [product.name, product.brand, ...product.benefits].filter(Boolean).join(" "),
+      ),
+    })),
+    brandKits: kits.map((kit) => ({
+      id: kit.id,
+      name: kit.name,
+      isDefault: kit.is_default,
+      tone: toneOf(kit.tone_of_voice),
+    })),
+    presenters: presenters.map((presenter) => ({
+      id: presenter.id,
+      name: presenter.name,
+      gender: presenter.gender,
+      ageRange: presenter.age_range,
+      region: presenter.region,
+      ethnicity: presenter.ethnicity,
+      setting: presenter.setting,
+      vibe: presenter.vibe,
+      languages: presenter.languages,
+      imageUrl: publicUrlOrNull(presenter.preview_image_key),
+      videoUrl: publicUrlOrNull(presenter.preview_video_key),
+    })),
+    favoritePresenters: favorites,
+    voices: voices.map((voice) => ({
+      id: voice.id,
+      name: voice.name,
+      language: voice.language,
+      gender: voice.gender,
+      accent: voice.accent,
+      style: voice.style,
+      sampleUrl: publicUrlOrNull(voice.preview_audio_key),
+      sampleText: voice.sample_text,
+    })),
+    tiers: adTiers.map((tier) => {
+      const avatar = presets.find((preset) => preset.tier === tier.id)?.avatar;
+      return {
+        id: tier.id,
+        label: tier.label,
+        badge: avatar?.badge ?? null,
+        description: avatar?.description ?? null,
+        example: sampleAds.find((sample) => sample.id === tierExamples[tier.id]) ?? null,
+      };
+    }),
+    prices,
+    trialOnly,
+    importUrl: normalizeProductUrl(first(params.url) ?? "") ?? "",
+  };
 
   return (
     <div className="space-y-8">
-      {template && (
-        <div className="max-w-sm">
-          <p className="mb-2 text-sm font-medium">Template</p>
-          <FestivalCard template={template} />
-        </div>
-      )}
-      {url && products.length > 0 && (
-        // Came with a product link (home page box, sign-up): offer to import it first.
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
-          <p className="min-w-0 text-sm">
-            Make an ad for <span className="font-medium break-all">{url}</span>? Import it first.
-          </p>
-          <AddProductDialog
-            workspaceId={workspace.id}
-            defaultCurrency={workspace.currency}
-            label="Import this product"
-            initialUrl={url}
-          />
-        </div>
-      )}
-      {products.length === 0 ? (
-        <EmptyState
-          icon={PackageIcon}
-          title="Add a product first"
-          description="Scripts are written from your product's name, price, benefits and pain points. Paste its link or add it by hand."
-        >
-          <AddProductDialog
-            workspaceId={workspace.id}
-            defaultCurrency={workspace.currency}
-            label={url ? "Import this product" : "Add product"}
-            initialUrl={url}
-          />
-        </EmptyState>
-      ) : (
-        <ScriptStudio
-          products={products.map((product) => ({
-            id: product.id,
-            name: product.name,
-            hasNotes: product.benefits.length > 0,
-          }))}
-          brandKits={kits.map((kit) => ({
-            id: kit.id,
-            name: kit.name,
-            isDefault: kit.is_default,
-            tone: toneOf(kit.tone_of_voice),
-          }))}
-          voices={voices.map((voice) => ({
-            id: voice.id,
-            name: voice.name,
-            language: voice.language,
-            gender: voice.gender,
-            accent: voice.accent,
-            style: voice.style,
-            sampleUrl: publicUrlOrNull(voice.preview_audio_key),
-            sampleText: voice.sample_text,
-          }))}
-          initialProductId={products.some((product) => product.id === wanted) ? wanted! : null}
-          initialFestival={template?.name ?? null}
-        />
-      )}
+      <DraftList
+        drafts={drafts.map((item) => ({
+          id: item.id,
+          name: item.name,
+          step: readAdDraft(item.settings).step,
+          updatedAt: item.updated_at,
+        }))}
+      />
+      <AdWizard data={data} initialDraft={draft} initialProjectId={saved?.id ?? null} />
     </div>
   );
 }
@@ -109,7 +164,7 @@ export default function CreateAdPage({ searchParams }: PageProps<"/app/create">)
     <PageContainer>
       <PageHeader
         title="Create an ad"
-        description="Start with the script: 5 hooks, one body and a call to action, written for your product."
+        description="Seven quick steps from product to a ready-to-run video ad. Your choices save as you go."
       />
       <Suspense fallback={<PanelSkeleton className="h-96" />}>
         <CreateContent searchParams={searchParams} />

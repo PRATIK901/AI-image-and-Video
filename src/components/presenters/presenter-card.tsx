@@ -1,6 +1,6 @@
 "use client";
 
-import { HeartIcon, PauseIcon, PlayIcon, UserRoundIcon } from "lucide-react";
+import { CheckIcon, HeartIcon, PauseIcon, PlayIcon, UserRoundIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { labelOf } from "@config/labels";
 import { presenterAgeRanges, presenterLanguages, presenterSettings } from "@config/presenters";
@@ -10,17 +10,23 @@ import type { LibraryPresenter } from "@/lib/presenter-filters";
 // One presenter in the library: portrait, "AI" label, ♥ favourite, and the idle preview clip
 // (plays on mouse hover, or with the play button on phones / keyboards). The clip is muted,
 // only loaded when asked for, and never starts by itself for reduced-motion users.
+// With `onSelect` (create-ad wizard) the whole card is also a "choose this presenter" button.
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function PresenterCard({
   presenter,
-  favorite,
+  favorite = false,
   onFavorite,
+  selected = false,
+  onSelect,
 }: {
   presenter: LibraryPresenter;
-  favorite: boolean;
-  onFavorite: (favorite: boolean) => void;
+  favorite?: boolean;
+  /** Shows the ♥ button. */
+  onFavorite?: (favorite: boolean) => void;
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -50,7 +56,10 @@ export function PresenterCard({
 
   return (
     <article
-      className="group relative aspect-[9/16] overflow-hidden rounded-2xl border border-border bg-surface-elevated"
+      className={cn(
+        "group relative aspect-[9/16] overflow-hidden rounded-2xl border bg-surface-elevated transition-shadow motion-reduce:transition-none",
+        selected ? "border-brand-violet ring-2 ring-brand-violet" : "border-border",
+      )}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse" && !reducedMotion()) play();
       }}
@@ -92,28 +101,49 @@ export function PresenterCard({
         />
       )}
 
+      {onSelect && (
+        // Under the other buttons: a click anywhere else on the card chooses the presenter.
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-label={`Choose ${presenter.name}`}
+          onClick={onSelect}
+          className="absolute inset-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+        />
+      )}
+      {selected && (
+        <span className="pointer-events-none absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-brand-violet text-white shadow-lg">
+          <CheckIcon aria-hidden className="size-6" />
+        </span>
+      )}
+
       {/* Rule 5: every presenter is labelled as AI. */}
       <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur">
         AI
       </span>
 
-      <button
-        type="button"
-        aria-pressed={favorite}
-        aria-label={
-          favorite
-            ? `Remove ${presenter.name} from favourites`
-            : `Add ${presenter.name} to favourites`
-        }
-        onClick={() => onFavorite(!favorite)}
-        className="absolute top-1 right-1 grid size-11 place-items-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <span className="grid size-8 place-items-center rounded-full bg-black/55 backdrop-blur">
-          <HeartIcon aria-hidden className={cn("size-4", favorite && "fill-danger text-danger")} />
-        </span>
-      </button>
+      {onFavorite && (
+        <button
+          type="button"
+          aria-pressed={favorite}
+          aria-label={
+            favorite
+              ? `Remove ${presenter.name} from favourites`
+              : `Add ${presenter.name} to favourites`
+          }
+          onClick={() => onFavorite(!favorite)}
+          className="absolute top-1 right-1 grid size-11 place-items-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-black/55 backdrop-blur">
+            <HeartIcon
+              aria-hidden
+              className={cn("size-4", favorite && "fill-danger text-danger")}
+            />
+          </span>
+        </button>
+      )}
 
-      <div className="absolute inset-x-0 bottom-0 space-y-0.5 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-3 pt-10 text-white">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-0.5 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-3 pt-10 text-white">
         <div className="flex items-center justify-between gap-2">
           <h2 className="truncate font-heading text-base font-semibold">{presenter.name}</h2>
           {presenter.videoUrl && (
@@ -121,7 +151,7 @@ export function PresenterCard({
               type="button"
               onClick={() => (playing ? stop() : play())}
               aria-label={`${playing ? "Stop" : "Play"} ${presenter.name}'s preview`}
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="pointer-events-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {playing ? (
                 <PauseIcon aria-hidden className="size-4" />

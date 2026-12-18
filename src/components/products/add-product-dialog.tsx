@@ -53,6 +53,7 @@ export function AddProductDialog({
   label = "Add product",
   variant = "default",
   initialUrl = "",
+  onAdded,
 }: {
   workspaceId: string;
   defaultCurrency: string;
@@ -60,6 +61,8 @@ export function AddProductDialog({
   variant?: "default" | "outline";
   /** Pre-fills "Paste link" (e.g. a link pasted on the home page). */
   initialUrl?: string;
+  /** Instead of opening the new product's page (e.g. the create-ad wizard picks it). */
+  onAdded?: (productId: string) => void;
 }) {
   const router = useRouter();
   const formId = useId();
@@ -99,7 +102,12 @@ export function AddProductDialog({
     toast.success(message);
     setOpen(false);
     reset();
-    router.push(productHref(product));
+    if (onAdded) {
+      onAdded(product);
+      router.refresh(); // reload the product list
+    } else {
+      router.push(productHref(product));
+    }
   }
 
   function importLink(event: React.FormEvent) {

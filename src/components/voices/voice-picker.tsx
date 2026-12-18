@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 
 // Voice picker: filter by language / gender, play a voice's sample, pick it, and set the speed
 // (0.9–1.15×). The sample is sped up in the browser for the preview; the real voice-over is
-// made at the chosen speed by src/server/tts.ts.
+// made at the chosen speed by src/server/tts.ts. With `language` only that language's voices
+// are shown (create-ad wizard: the voice must speak the ad's language).
 
 export type PickerVoice = {
   id: string;
@@ -38,12 +39,15 @@ export function VoicePicker({
   value,
   onChange,
   defaultLanguage,
+  language: lockedLanguage,
 }: {
   voices: PickerVoice[];
   value: VoiceChoice;
   onChange: (value: VoiceChoice) => void;
   /** Language shown first (e.g. the script's). */
   defaultLanguage?: VoiceLanguage;
+  /** Show only this language's voices (no language filter). */
+  language?: VoiceLanguage;
 }) {
   const id = useId();
   const [language, setLanguage] = useState<VoiceLanguage | "all">(defaultLanguage ?? "all");
@@ -58,9 +62,10 @@ export function VoicePicker({
   // Stop the sample when the picker goes away.
   useEffect(() => () => audio.current?.pause(), []);
 
+  const shownLanguage = lockedLanguage ?? language;
   const shown = voices.filter(
     (voice) =>
-      (language === "all" || voice.language === language) &&
+      (shownLanguage === "all" || voice.language === shownLanguage) &&
       (gender === "all" || voice.gender === gender),
   );
 
@@ -90,16 +95,18 @@ export function VoicePicker({
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <ChoiceChips
-          legend="Language"
-          name={`${id}-language`}
-          options={[
-            { value: "all" as const, label: "All" },
-            ...voiceLanguages.map((item) => ({ value: item.id, label: item.label })),
-          ]}
-          value={language}
-          onChange={setLanguage}
-        />
+        {!lockedLanguage && (
+          <ChoiceChips
+            legend="Language"
+            name={`${id}-language`}
+            options={[
+              { value: "all" as const, label: "All" },
+              ...voiceLanguages.map((item) => ({ value: item.id, label: item.label })),
+            ]}
+            value={language}
+            onChange={setLanguage}
+          />
+        )}
         <ChoiceChips
           legend="Voice"
           name={`${id}-gender`}

@@ -1,5 +1,5 @@
 // Hook library for ad scripts: the opening line (first 3–5 seconds) that stops the scroll.
-// `description` and `example` are shown in the script studio; `guidance` is what the script
+// `description` and `example` are shown in the create-ad wizard (step 2); `guidance` is what the script
 // writer (src/server/scripts.ts) is told about each style. Every style must respect CLAUDE.md
 // rule 6: no fake personal testimonials, no medical claims, no income claims.
 

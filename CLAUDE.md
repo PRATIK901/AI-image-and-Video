@@ -171,7 +171,13 @@ All via **fal.ai** unless noted.
 
 - Hook styles live in `config/hooks.ts`, languages / speaking speeds / ad lengths / script limits in `config/scripts.ts`. A new hook style needs a `guidance` line that keeps rule 6 (no fake testimonials, medical or income claims).
 - Write ad scripts only through `src/server/scripts.ts` (`generateScripts`, `regenerateHook`): every result goes through `moderateText()` and is rewritten once if flagged. Never invent offers, discounts or deadlines; only pass the user's own `offer`.
-- Speaking time comes only from `src/lib/script-timing.ts` (server word targets and the live editor use the same numbers). Link to the studio with `createAdHref({ product, template })`.
+- Speaking time comes only from `src/lib/script-timing.ts` (server word targets and the live editor use the same numbers). Link to the create-ad wizard with `createAdHref({ product, template })`.
+
+**Create-ad rules (built in Prompt 27):**
+
+- The wizard's steps, caption styles, music moods, formats and hook-variation limits live in `config/ad-style.ts`. A draft is an `ad_projects` row (status `draft`) whose `settings` follow `adDraftSchema` in `src/lib/ad-draft.ts`: add a new choice there with a `.catch()` default, so old drafts still open. Read drafts only with `readAdDraft()`.
+- Change drafts only through `saveDraft` / `deleteDraft` (`src/app/(dashboard)/app/create/draft-actions.ts` → `src/server/drafts.ts`). Start an ad only through `generateAd` → `startAdGeneration()` (`src/server/orchestrator.ts`), which re-checks everything on the server (never trust the browser's draft) and creates `ad_variants` with the admin client.
+- Prices shown in the wizard come from the models table (`getCreditPrices()` / `estimateCredits()` via `priceDraft`); trial workspaces are always Standard + watermarked. Link to an ad with `adHref(id)`, to a draft with `createAdHref({ draft })`.
 
 ---
 

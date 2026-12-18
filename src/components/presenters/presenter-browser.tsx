@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 // The presenter library: filters (gender, age, region, setting, language, favourites) above a
 // grid of PresenterCards. Favourites change at once and are saved in the background.
+// With `onSelect` (create-ad wizard) a card can also be chosen.
 
 type SelectFilter = Exclude<keyof PresenterFilters, "favoritesOnly">;
 
@@ -44,12 +45,22 @@ const selects: {
 export function PresenterBrowser({
   presenters,
   initialFavorites,
+  initialFilters,
+  selectedId,
+  onSelect,
 }: {
   presenters: LibraryPresenter[];
   initialFavorites: string[];
+  /** Filters to start with (e.g. the ad's language). */
+  initialFilters?: Partial<PresenterFilters>;
+  selectedId?: string | null;
+  onSelect?: (presenter: LibraryPresenter) => void;
 }) {
   const id = useId();
-  const [filters, setFilters] = useState<PresenterFilters>(noFilters);
+  const [filters, setFilters] = useState<PresenterFilters>({
+    ...noFilters,
+    ...initialFilters,
+  });
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => new Set(initialFavorites));
 
   const shown = useMemo(
@@ -160,6 +171,8 @@ export function PresenterBrowser({
                 presenter={presenter}
                 favorite={favorites.has(presenter.id)}
                 onFavorite={(favorite) => changeFavorite(presenter, favorite)}
+                selected={presenter.id === selectedId}
+                onSelect={onSelect && (() => onSelect(presenter))}
               />
             </li>
           ))}

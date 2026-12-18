@@ -1,4 +1,4 @@
-// Building blocks shared by the app's forms (brand kit, products, script studio, presenter filters).
+// Building blocks shared by the app's forms (brand kit, products, create-ad wizard, presenter filters).
 
 /** Classes for a native <select> that matches <Input> (phones get their own picker). */
 export const nativeSelectClass =

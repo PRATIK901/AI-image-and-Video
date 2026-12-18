@@ -68,7 +68,7 @@ async function ProductContent({
             size="sm"
           >
             <SparklesIcon aria-hidden />
-            Write ad script
+            Create an ad
           </Button>
         </div>
       </div>

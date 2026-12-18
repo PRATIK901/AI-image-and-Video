@@ -18,6 +18,7 @@ SQL files that build the database, applied in order (oldest first) with `npm run
 | `20261218051455_brand_kit_editor.sql`    | brand_kits: dark logo, accent colour, CTA, end-card style, Instagram, tone checks; `set_default_brand_kit()` |
 | `20261218065422_product_import.sql`      | products: brand, benefits, target customer, pain points, any 3-letter currency; `save_product_images()`      |
 | `20261218104157_voice_library.sql`       | voices: model, style, language boost, sample text; unique per provider + voice id + language                 |
+| `20261218152108_ad_drafts.sql`           | ad_projects.settings (create-ad wizard choices: drafts + started ads), index for newest drafts               |
 | `20261218091327_presenter_library.sql`   | presenters: region, ethnicity, setting, vibe, generation prompt (hidden); `presenter_favorites`              |
 
 Rules:
