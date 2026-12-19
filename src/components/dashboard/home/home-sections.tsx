@@ -3,16 +3,16 @@ import Link from "next/link";
 import { appHref } from "@config/app";
 import { getPlan, isPlanId } from "@config/pricing";
 import { siteConfig } from "@config/site";
-import { upcomingTemplates } from "@config/templates";
 import { AdCard } from "@/components/dashboard/ad-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { FestivalCard } from "@/components/dashboard/festival-card";
 import { CreditUsageChart } from "@/components/dashboard/home/credit-usage-chart";
 import { Greeting } from "@/components/dashboard/home/greeting";
 import { OnboardingChecklist } from "@/components/dashboard/home/onboarding-checklist";
 import { PasteLinkBox } from "@/components/dashboard/home/paste-link-box";
+import { TemplateGrid } from "@/components/templates/template-grid";
 import { Button } from "@/components/ui/button";
 import { normalizeProductUrl } from "@/lib/product-url";
+import { homeTemplates, indiaToday, seasonInfo } from "@/lib/templates";
 import { getAppContext, getChecklist, getCreditUsage, getRecentAds } from "@/server/dashboard";
 
 // The /app home sections. Each is async (reads the session) and sits in its own <Suspense>
@@ -115,16 +115,17 @@ export async function HomeUsage() {
 
 export async function HomeFestivals() {
   await getAppContext();
-  // Month in India (1–12). After reading the session, so it's worked out per request.
-  const month = Number(
-    new Date().toLocaleDateString("en-US", { timeZone: "Asia/Kolkata", month: "numeric" }),
-  );
-  const templates = upcomingTemplates(month);
+  // Today in India. After reading the session, so it's worked out per request.
+  const today = indiaToday(new Date());
+  const items = homeTemplates(today).map((template) => ({
+    template,
+    season: seasonInfo(template, today),
+  }));
   return (
     <section aria-labelledby="festivals-title">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-1 flex items-center justify-between">
         <h2 id="festivals-title" className="font-heading text-lg font-semibold">
-          Coming up: festival templates
+          Ad templates for right now
         </h2>
         <Link
           href={appHref("templates")}
@@ -133,11 +134,7 @@ export async function HomeFestivals() {
           All templates
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {templates.map((template) => (
-          <FestivalCard key={template.id} template={template} upcoming />
-        ))}
-      </div>
+      <TemplateGrid items={items} />
     </section>
   );
 }

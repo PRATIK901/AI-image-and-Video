@@ -108,7 +108,7 @@ All via **fal.ai** unless noted.
 
 **App rules (built in Prompt 15):**
 
-- App sections, their order, phone tabs and the home checklist live in `config/app.ts` (`appNav`, `appHref()`, `appTitle()`); festival templates in `config/templates.ts`. Never hard-code an `/app/...` link.
+- App sections, their order, phone tabs and the home checklist live in `config/app.ts` (`appNav`, `appHref()`, `appTitle()`); ad templates in `config/templates.ts`. Never hard-code an `/app/...` link.
 - New app pages: `PageContainer` + `PageHeader`, data from `src/server/dashboard.ts` (start with `getAppContext()`) inside `<Suspense>` with a matching skeleton from `skeletons.tsx`, and an `EmptyState` when there is no data. Export `metadata` with `title: appTitle(...)`.
 - Live data in the browser: add the table to the `supabase_realtime` publication in a migration, and call `await supabase.realtime.setAuth()` before subscribing (see `CreditPill`).
 
@@ -222,6 +222,12 @@ All via **fal.ai** unless noted.
 - Its steps are `tr:<id>:hook|body:voice|words|lipsync:<n>` (`translationSteps`, `src/lib/ad-plan.ts`); piece counts are fixed when it is ordered (`lipsyncPieceCount`). Lip-sync pieces wait for the worker's `lipsync_prep` render task (its output is the `pieces.json` list), never for another job. Every piece sent to fal has a video and an audio of exactly the same length (fal doesn't document mismatches): change piece rules only in `src/lib/lipsync.ts` and `worker/src/render/lipsync.ts`, and check them with real FFmpeg.
 - `render_tasks.kind`: only `render` tasks drive an ad's status and caption re-renders; filter by kind wherever render tasks are read. Translations reuse the original's presenter clips and B-roll; never re-make the shared steps for one.
 - Script languages come from `config/scripts.ts` (`scriptLanguages`; Tamil / Telugu / Bengali / Marathi are `upcomingLanguages`, shown as "coming soon" until they have voices and writing rules).
+
+**Ad template rules (built in Prompt 35):**
+
+- Ad templates (recipes) live only in `config/templates.ts`; a recipe's choices must be valid ids from `config/hooks.ts`, `config/brand-kit.ts` (tones, end-card text ≤ `CTA_MAX_LENGTH`) and `config/ad-style.ts` (the test checks it). Recipes keep rule 6: no medical / body / income claims, no fake testimonials, never an invented discount, deadline or stock number; set `offer` only where the template is the offer itself (COD, free delivery) and say "only if true" in its `note`.
+- Trending / season logic and the prefill only through `src/lib/templates.ts` (`seasonInfo`, `trendingTemplates`, `homeTemplates`, `templateDraft`), with today from `indiaToday()` after reading the session. Lunar-calendar festivals use approximate dates per year: add next year's every year, never show them as exact dates.
+- A template's B-roll directions are read on the server by `draft.template` (orchestrator), never from the browser. The draft's `endCardText` is moderated with the script in `generateAd` and reaches the worker as `RenderTaskInput.endCardText`.
 
 **Image studio rules (built in Prompt 34):**
 

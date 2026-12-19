@@ -249,6 +249,8 @@ export type RenderTaskInput = {
   captions: { style: string; cues?: CaptionCue[] };
   music: string;
   endCard: boolean;
+  /** This ad's end-card button text (a template's, or typed in the wizard); else the kit's CTA. */
+  endCardText?: string | null;
   brandKit: RenderBrandKit | null;
   watermark: boolean;
   /** Text of the trial watermark, e.g. "Made with YourBrand · Free trial" (null = none). */

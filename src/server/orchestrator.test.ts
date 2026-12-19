@@ -412,6 +412,24 @@ describe("retryVariant", () => {
     });
   });
 
+  it("films B-roll with an ad template's own camera directions", async () => {
+    const { templateById } = await import("@config/templates");
+    fake.tables.ad_projects[0]!.settings = { ...draft, broll: true, template: "diwali-sale" };
+    fake.tables.product_images = [{ product_id: PRODUCT, storage_key: "p/1.jpg", position: 0 }];
+    variant().status = "failed";
+    setJobs(
+      job("body:voice", "succeeded"),
+      job("body:avatar", "succeeded"),
+      job(`hook:${MAIN}:voice`, "succeeded"),
+      job(`hook:${MAIN}:avatar`, "succeeded"),
+    );
+    await retryVariant(WS, MAIN);
+    const prompts = fake.prepared
+      .filter((request) => String(request.step).startsWith("broll:"))
+      .map((request) => (request.input as Row).prompt);
+    expect(prompts).toEqual([...templateById("diwali-sale")!.brollPrompts]);
+  });
+
   it("puts a failed assembly back in the worker's queue", async () => {
     variant().status = "failed";
     fake.tables.render_tasks = [

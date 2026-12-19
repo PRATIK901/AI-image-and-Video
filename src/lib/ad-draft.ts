@@ -7,7 +7,7 @@ import {
   wizardSteps,
   type WizardStepId,
 } from "@config/ad-style";
-import { toneIds } from "@config/brand-kit";
+import { CTA_MAX_LENGTH, toneIds } from "@config/brand-kit";
 import { defaultHookStyles, hookStyleIds } from "@config/hooks";
 import { languageById, scriptLanguageIds, scriptLimits } from "@config/scripts";
 import { clampSpeed, voiceSpeed } from "@config/voices";
@@ -78,12 +78,19 @@ export const adDraftSchema = z.object({
   music: z.enum(ids(musicMoods)).catch("upbeat"),
   brandKitId: optionalId,
   endCard: z.boolean().catch(true),
+  /** End-card button text for this ad ("" = the brand kit's call to action). */
+  endCardText: z
+    .string()
+    .max(CTA_MAX_LENGTH)
+    .transform((text) => text.replace(/\s+/g, " ").trim())
+    .catch(""),
   formats: z
     .array(z.enum(ids(adFormats)))
     .min(1)
     .transform((list) => adFormats.map((format) => format.id).filter((id) => list.includes(id)))
     .catch(["9:16"]),
-  /** Festival template id (config/templates.ts), if the ad started from one. */
+  /** Ad template id (config/templates.ts), if the ad started from one: its B-roll directions
+   * are used (read from the template on the server). */
   template: z.string().max(40).nullable().catch(null),
 });
 

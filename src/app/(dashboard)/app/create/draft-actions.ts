@@ -158,7 +158,13 @@ export async function generateAd(projectId: string, input: unknown): Promise<Gen
   }
 
   // Rule 6: the user may have edited the script, so check the final words again.
-  const words = [...selectedHooks(script).map((hook) => hook.text), script.body, script.cta];
+  const words = [
+    ...selectedHooks(script).map((hook) => hook.text),
+    script.body,
+    script.cta,
+    // the end card's button text (from a template or typed in step 5)
+    ...(draft.endCard && draft.endCardText ? [draft.endCardText] : []),
+  ];
   try {
     const check = await moderateText(words.join("\n\n"));
     if (!check.allowed) {

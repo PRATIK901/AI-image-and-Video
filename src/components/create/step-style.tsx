@@ -6,6 +6,7 @@ import { useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 import { captionStyles, musicMoods, type CaptionStyleId } from "@config/ad-style";
 import { appHref } from "@config/app";
+import { CTA_MAX_LENGTH } from "@config/brand-kit";
 import { freeTrial } from "@config/pricing";
 import type { StepProps } from "@/components/create/wizard-types";
 import { ChoiceChips } from "@/components/dashboard/choice-chips";
@@ -13,6 +14,7 @@ import { FormSection, nativeSelectClass } from "@/components/dashboard/form-part
 import { LazyVideo } from "@/components/marketing/lazy-video";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -122,6 +124,24 @@ export function StepStyle({ draft, change, data }: StepProps) {
           checked={draft.endCard}
           onChange={(endCard) => change({ endCard })}
         />
+        {draft.endCard && (
+          <div className="max-w-sm space-y-1.5">
+            <label htmlFor={`${id}-end-text`} className="text-sm font-medium">
+              End-card button text
+            </label>
+            <Input
+              id={`${id}-end-text`}
+              value={draft.endCardText}
+              maxLength={CTA_MAX_LENGTH}
+              placeholder="Empty = your brand kit's call to action"
+              onChange={(event) => change({ endCardText: event.target.value })}
+              aria-describedby={`${id}-end-text-hint`}
+            />
+            <p id={`${id}-end-text-hint`} className="text-xs text-muted-foreground">
+              Up to {CTA_MAX_LENGTH} characters. Templates fill this in; you can change it.
+            </p>
+          </div>
+        )}
         <ChoiceChips
           legend="Music"
           name={`${id}-music`}

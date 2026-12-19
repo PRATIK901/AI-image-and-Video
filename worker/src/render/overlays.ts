@@ -152,7 +152,8 @@ export function endCardOverlay(
 
   // the brand's caption font for its name and the button (Noto Sans for Hindi-less fonts)
   const brandFace = faceFor(kit?.font ?? brandKitDefaults.font, kit?.name ?? "");
-  const ctaText = kit?.ctaText || brandKitDefaults.ctaText;
+  // this ad's own end-card text (a template's, or typed in the wizard) before the kit's CTA
+  const ctaText = input.endCardText?.trim() || kit?.ctaText || brandKitDefaults.ctaText;
   const ctaFace = faceFor(kit?.font ?? brandKitDefaults.font, ctaText);
   const styles: AssStyle[] = [
     {

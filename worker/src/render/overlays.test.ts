@@ -109,6 +109,20 @@ describe("endCardOverlay / pickLogos", () => {
     expect(card.ass).not.toContain("Glow Labs"); // the logo shows the brand
   });
 
+  it("uses the ad's own end-card text before the kit's CTA", () => {
+    const card = endCardOverlay(input({ endCardText: "Shop the Diwali sale" }), size, {
+      duration: 2.5,
+      hasLogo: true,
+    });
+    expect(card.ass).toContain("Shop the Diwali sale");
+    expect(card.ass).not.toContain("Buy now");
+    const blank = endCardOverlay(input({ endCardText: "  " }), size, {
+      duration: 2.5,
+      hasLogo: true,
+    });
+    expect(blank.ass).toContain("Buy now");
+  });
+
   it("falls back to the default kit and shows the name without a logo", () => {
     expect(
       endCardOverlay(input({ brandKit: null }), size, { duration: 2.5, hasLogo: false }).background,

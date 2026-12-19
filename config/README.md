@@ -17,7 +17,7 @@ Plain settings files that are not secrets.
 
 - `onboarding.ts` — sign-in texts, code length, onboarding choices (roles, categories, countries) and declarations.
 - `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, `productHref()`, `adHref()` (an ad's status page), `createAdHref({ product, template, draft })`, home checklist steps.
-- `templates.ts` — Indian festival and sale-season ad templates and the months they're suggested (`upcomingTemplates()`).
+- `templates.ts` — ad templates: 17 recipes that prefill the create-ad wizard (category, season dates for "Trending now", preview, copy, hook styles, tone, music, captions, end-card text, B-roll directions). Trending logic: `src/lib/templates.ts`.
 - `brand-kit.ts` — brand-kit editor choices: curated caption fonts (with Hindi support flag), CTA presets, end-card styles, tones of voice (with preview captions), defaults for a new kit, `MAX_BRAND_KITS`. Tones and end-card styles are also checked by the database.
 - `voices.ts` — voice languages, genders, styles, MiniMax language boosts, the speed range of the voice picker (0.9–1.15×) and the most characters per voice-over. Styles and boosts are checked by the database too.
 - `labels.ts` — `labelOf()`: the label of a tag value (used by presenters and voices).

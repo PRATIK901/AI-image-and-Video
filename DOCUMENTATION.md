@@ -46,6 +46,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Ad library (`/app/ads`: one card per ad, poster that plays on hover, Rendering / Ready / Needs retry badges, product / language / tier / date filters, search, sort, live while rendering) + ad page (big player with 9:16 / 4:5 / 1:1, versions, downloads, Copy share link, Rename, Duplicate, Delete with R2 files) + public `/v/<id>` page                                                                                                                                                                                                                                                                      | Done — 6 SQL checks + 24 new app tests; build checked; not clicked through in a browser yet (needs finished ads, so the API keys + worker)                                             |
 | "Translate this ad" on a finished version (`/app/ads/<id>`): Hindi / Hinglish / English (Tamil, Telugu, Bengali, Marathi "coming soon"), natural translation by the text model, editable, new voice-over, presenter re-voiced with Kling LipSync piece by piece, re-assembled with new captions; 50 credits; a new version linked to the original                                                                                                                                                                                                                                                                   | Done — 12 SQL checks + 29 new app tests + 5 worker tests; cut / join checked with real FFmpeg; not run end to end yet (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY` and the worker)       |
 | Image studio (`/app/images`): product image sets (7 scene presets, 4 images, Seedream 4.5 with the product photo as reference, 40 credits), gallery (live, filters, download with an AI note inside the file, delete), background remove (Bria RMBG 2.0, 5 credits), upscale 2× (SeedVR2, 5 credits), "Animate this image" (product video 5 / 10 s with Kling 3.0 Standard, 75 credits per 5 s; or "Use as B-roll" = copy into the product's photos, free), ad creative maker (`/app/images/<id>`: canvas editor, headline / offer / badge / button / logo in brand colours, PNG 1:1 / 4:5 / 9:16, save to gallery) | Done — 17 SQL checks + 23 new app tests; not run end to end yet (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`)                                                                            |
+| Ad templates (`/app/templates` + the `/app` home): 17 ready-made ad recipes (7 festivals, 5 sales & offers, 4 content styles, 1 agency pitch) with category filters, muted preview videos and "Trending now" for festivals coming up; "Use template" fills the create-ad wizard (hook styles, tone, music, caption style, end-card text, offer / festival); the ad's B-roll uses the template's camera directions                                                                                                                                                                                                   | Done — 9 new app tests + 1 worker test; previews are the placeholder sample videos until real template videos exist                                                                    |
 | Billing layer (provider-agnostic)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Not started                                                                                                                                                                            |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Not started                                                                                                                                                                            |
 
@@ -102,7 +103,7 @@ I am rich/
 │   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist, app links (adHref, createAdHref)
 │   ├── ad-style.ts          # Create-ad wizard: steps, 5 caption styles, music moods, formats, hook variations, tier examples
 │   ├── generation.ts        # Making an ad: timeline stages, typical seconds per stage (estimates), B-roll fallback prompts
-│   ├── templates.ts         # Indian festival + sale-season ad templates (months they're suggested)
+│   ├── templates.ts         # Ad templates: 17 recipes that prefill the wizard (category, season dates, preview, copy, B-roll directions)
 │   ├── brand-kit.ts         # Brand-kit choices: caption fonts, CTA presets, end-card styles, tones, defaults
 │   ├── products.ts          # Product limits (benefits, photos, imports per hour), form currencies
 │   ├── voices.ts            # Voice languages, genders, styles, language boosts, speed range (0.9–1.15), max characters
@@ -179,13 +180,14 @@ I am rich/
     │   │                    #   ProductDetailsFields, DeleteProductButton
     │   ├── create/          # The create-ad wizard: AdWizard, WizardProgress, 7 step components, DraftList
     │   ├── ads/             # AdStatus (live step timeline of an ad + its hook variations, estimate, Retry)
+    │   ├── templates/       # Ad templates: TemplateCard (preview video, Trending now, Use template), TemplateGrid (filters, pause)
     │   ├── images/          # Image studio: ImageSetForm, GalleryCard (tools menu, Animate dialog), GalleryLive,
     │   │                    #   CreativeEditor (canvas ad creative maker)
     │   ├── scripts/         # ScriptEditor (hook cards, body, CTA, timing bar)
     │   ├── presenters/      # PresenterBrowser (filters), PresenterCard (preview clip, ♥, selectable)
     │   ├── voices/          # VoicePicker (filters, samples, speed)
     │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
-    │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard, FestivalCard,
+    │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard,
     │                        #   form-parts (FormSection, FieldError);
     │                        #   home/ (Greeting, OnboardingChecklist, PasteLinkBox, CreditUsageChart, home sections);
     │                        #   Uploader (drag-and-drop image upload with progress + preview)
@@ -525,10 +527,10 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 - **Sidebar (computers, `lg` and up):** Create ad (gradient, stands out), My ads, Products, Presenters, Brand kit, Image studio, Templates, Billing & credits, Settings. **Collapse** at the bottom shrinks it to icons (names appear as tooltips); the browser remembers the choice. The current page is highlighted.
 - **Phones and tablets:** a bottom tab bar with Create ad, My ads, Products, Presenters and **More** (a sheet from the bottom with the other 5). It leaves room for the iPhone home bar.
 - **Top bar:** workspace switcher (brand initials + name; lists every workspace you belong to and switches with one click), **live credit balance** (updates by itself within a second when credits are added, reserved or refunded — Supabase Realtime on the credit ledger), **Buy credits** (→ Billing), notifications bell (empty for now: "You're all caught up"), and your avatar menu (Settings, Billing & credits, Help & support, Sign out).
-- **`/app` home:** greeting by the visitor's own clock ("Good morning, Priya"), **Get set up** checklist (brand kit → first product → first ad; ticks itself from real data and hides when all 3 are done), **paste a product link** box (opens Create ad with the link; pre-filled from sign-up's `?url=`), **Recent ads**, a **credits used, last 14 days** mini bar chart (hover a bar for the day's number; screen readers get a table), and **festival templates coming up** this month and next (Christmas, New Year, Pongal, wedding season…).
-- **Section pages:** each shows real data when there is some (ads, products, brand kits, presenters, credit history, plan) and a friendly **empty state** otherwise, with a **loading skeleton** in the same shape while data loads. Templates lists all 15 festival / sale templates. Billing shows the balance, current plan (free trial), the 3 plans (buttons say "Coming soon" — no payment provider yet) and every credit in and out. Settings shows profile and workspace details and Sign out.
+- **`/app` home:** greeting by the visitor's own clock ("Good morning, Priya"), **Get set up** checklist (brand kit → first product → first ad; ticks itself from real data and hides when all 3 are done), **paste a product link** box (opens Create ad with the link; pre-filled from sign-up's `?url=`), **Recent ads**, a **credits used, last 14 days** mini bar chart (hover a bar for the day's number; screen readers get a table), and **Ad templates for right now** (the templates trending now, then evergreen picks like New launch and Unboxing; see "Ad templates").
+- **Section pages:** each shows real data when there is some (ads, products, brand kits, presenters, credit history, plan) and a friendly **empty state** otherwise, with a **loading skeleton** in the same shape while data loads. Templates lists the 17 ad templates (see "Ad templates"). Billing shows the balance, current plan (free trial), the 3 plans (buttons say "Coming soon" — no payment provider yet) and every credit in and out. Settings shows profile and workspace details and Sign out.
 - **Not built yet (later prompts):** real notifications, editing settings, payments. (The ad studio, product import and image studio were built later: see their sections.)
-- **Where to change things:** section names / order / phone tabs / checklist → `config/app.ts`; festival templates and their months → `config/templates.ts`; icons → `src/components/dashboard/nav-icons.tsx`; app data queries → `src/server/dashboard.ts`.
+- **Where to change things:** section names / order / phone tabs / checklist → `config/app.ts`; ad templates → `config/templates.ts`; icons → `src/components/dashboard/nav-icons.tsx`; app data queries → `src/server/dashboard.ts`.
 
 ### Credit system (how credits move)
 
@@ -742,6 +744,26 @@ A separate service (its own `package.json`, Node.js 22 + TypeScript bundled with
    - "Save and re-make video" checks the text (`moderateText`). Then `rerender_ad_captions()` saves the lines and puts every format back in the worker's queue: **only the assembly runs again, no AI, no credits**.
    - Each line keeps its timing; unchanged lines keep their exact word times.
    - Limited to **5 per ad** (`captionEdits` in `config/ad-style.ts`, max 60 letters per line). The old video stays until the new one is done.
+
+### Ad templates (`/app/templates`)
+
+Ready-made ad recipes. **Use template** opens the create-ad wizard with the recipe filled in; everything can still be changed.
+
+- **The 17 templates** (`config/templates.ts`, one list; ids in brackets):
+  - **Festivals:** Diwali sale (`diwali-sale`), Holi offer, Raksha Bandhan gift, Eid special, Christmas sale, Wedding season, Independence Day sale.
+  - **Sales & offers:** Monsoon sale, New launch, Limited stock, Free delivery, COD available.
+  - **Content styles:** Skincare routine, Unboxing, Before / after, Founder story.
+  - **Agency:** Agency client pitch.
+  - The request said `src/config/templates.ts`; it is in the root `config/` folder with all other config. The old festival list (15 templates) is replaced: Pongal, Republic Day, Valentine's Day, Summer sale, End-of-season sale, Onam, Navratri and New Year are gone (not in the requested list). Old drafts that used them still open; they just get no recipe.
+- **What a template fills in** (`templateDraft()` in `src/lib/templates.ts`, checked by `readAdDraft()`): hook styles, tone, music, caption style, the end card's button text, the "festival or season" field and, only for **Free delivery** and **COD available**, the offer. The **B-roll camera directions** (2 per template) are not in the draft: the orchestrator reads them from the template by its id on the server, instead of asking the text model to write them.
+- **Each card shows:** a muted preview video (plays only on screen, **Pause previews** button, still for reduced motion), the example hook, when it is (e.g. "25 December", "Oct–Nov (date varies)"), the copy, what it fills in, and a note where a rule matters (COD / free delivery "only if you really offer it", limited stock "never add a number", before / after "no medical or body results", founder story "told in the third person").
+- **Trending now** (`seasonInfo()` / `trendingTemplates()`, today's date in India):
+  - fixed-date festivals (Christmas 25 Dec, Independence Day 15 Aug) from 30 days before until 2 days after, with "In 6 days";
+  - festivals on the lunar calendar (Diwali, Holi, Raksha Bandhan, Eid) use **approximate** dates listed per year in `config/templates.ts` (2026 and 2027 now). They say "Coming up" / "This week", never an exact date. **Add next year's dates every year**, otherwise they stop trending;
+  - seasons (Wedding season Nov–Feb, Monsoon sale mid-June to mid-September) while they are on, and "Starts soon" 14 days before.
+- **The `/app` home** shows 4 cards: the trending ones first, then New launch, Limited stock, Unboxing, Skincare routine.
+- **End-card text in the wizard:** step 5 has an **End-card button text** box (up to 30 characters) under the End card switch; empty = the brand kit's call to action. It is checked with the script by the content check before generating, and the worker draws it on the end card (`endCardText` in the render input).
+- **Preview videos:** for now they reuse the placeholder sample videos in `public/samples/`. To give a template its own preview, put `<name>.mp4` + `<name>.jpg` (poster) in `public/samples/` and change that template's `preview` in `config/templates.ts`.
 
 ### Image studio (`/app/images`)
 
@@ -1204,7 +1226,7 @@ npm run format:check
 **App shell and dashboard (signed in, after onboarding)**
 
 1. Open http://localhost:3000/app on a computer. Left: the sidebar with **Create ad** in the gradient. Top: your brand name, the credits pill (600 on a new account), **Buy credits**, a bell and your initials.
-2. Home: "Good morning/afternoon/evening, <your first name>", the **Get set up** checklist (0 of 3), the product-link box, "No ads yet", the credits chart ("No credits used yet") and 4 festival templates for this time of year.
+2. Home: "Good morning/afternoon/evening, <your first name>", the **Get set up** checklist (0 of 3), the product-link box, "No ads yet", the credits chart ("No credits used yet") and 4 ad templates for right now (in December: Christmas sale and Wedding season with a "Trending" badge, then New launch and Limited stock).
 3. Type `myshop.in/serum` in the link box → **Create ad** → you're on `/app/create` with the link filled in. Try a nonsense link → a red message.
 4. Click each sidebar item: every page opens with a title and an empty state (or your data). **Templates** shows 15 cards; click **Use template** → Create ad shows that template. **Billing & credits** lists your 600 trial credits.
 5. Click **Collapse** (bottom of the sidebar) → only icons; hover one → its name. Reload → still collapsed. Click the expand icon to undo.
@@ -1281,7 +1303,7 @@ npm run format:check
 4. Pick **Hinglish**, **20 s**, 3 hook styles → **Write scripts** → after a few seconds: 5 hook cards (styles in turn), a body and a CTA, all in Roman letters. Switch to **Hindi** → a yellow note says the script is in Hinglish → **Write new scripts** → Devanagari.
 5. Choose **3** under "How many hook variations?" → hooks 1–3 are ticked ("Main ad", "Variation 2", "Variation 3"). **Make main** on hook 3 → it becomes the main ad and the bottom bar's total changes. Add sentences to the body: the bar turns yellow with "… s too long for a 20-second ad".
 6. **New hook** on one card → only that card changes, same style.
-7. Pick **Offer & urgency**, type "Flat 20% off till Sunday" → the hooks use that offer and invent no other. Open `/app/create?template=diwali` → **Festival offer** is ticked with "Diwali" picked.
+7. Pick **Offer & urgency**, type "Flat 20% off till Sunday" → the hooks use that offer and invent no other. Open `/app/create?template=diwali-sale` → **Festival offer** is ticked with "Diwali" picked.
 8. Rules check: put "Cures acne in 7 days, guaranteed" in a product's description → write scripts → no medical claim in the result (or the yellow "may break our content rules" box).
 
 **Create-ad wizard**
@@ -1309,6 +1331,16 @@ npm run format:check
 2. **Sample render, no keys** (needs FFmpeg: `ffmpeg -version`): `npm run worker:sample` → `worker/out/sample-9x16.mp4`, `sample-4x5.mp4`, `sample-1x1.mp4` + JPGs (about 2 minutes). Play them: captions in the lower middle (above the Reels safe zone), yellow box = corner logo, at ~4 s a full-screen cutaway, at ~8 s a picture-in-picture box top right, the watermark and "AI-generated" near the top (below the top 14%), the last 2.5 s a purple-blue end card with "Shop now", the website and Instagram. `npm run worker:sample -- --hindi` → Hindi captions with correctly joined letters.
 3. **Real run** (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`, the tunnel): fill `worker/.env`, start the app, then `cd worker && npm run dev`. Generate an ad; when its steps are ✓, the worker log shows `Claimed … Done`, the status page's Assembly turns ✓ and the ad is **Ready**; R2 has `workspaces/<id>/renders/<ad>/ad-9x16.mp4`. In Supabase `render_tasks`: `status succeeded`, `output_key`, `poster_key`; in `ad_variants`: `thumbnail_key` and `ai_label_embedded = true`.
 4. **Retries:** stop the worker mid-render with Ctrl+C → the task is `queued` again. Delete a voice file from R2 and run → `Failed: Missing file…`, retried twice, then the ad shows Needs retry.
+
+**Ad templates**
+
+1. `npm test` (`src/lib/templates.test.ts`: the 17 recipes, prefill, trending dates; the orchestrator test for template B-roll) and `npm run worker:test` (end-card text).
+2. Open **Templates** (`/app/templates`). In December: **Trending now** shows **Christmas sale** ("Trending · In 6 days" on 19 Dec) and **Wedding season** ("Trending · In season"). Videos play muted; **Pause previews** stops them.
+3. Under **All templates**, click **Agency**: only "Agency client pitch". Click **All** again: 17 cards.
+4. On **COD available**, click **Use template**. The wizard opens at `/app/create?template=cod-available`. In step 2: hook styles Problem → solution + Offer & urgency are ticked, tone **Desi**, offer "Cash on delivery available". In step 5: music **Upbeat**, captions **Boxed**, end-card button text "Order now, pay on delivery".
+5. Change the end-card text to something rude → **Generate**: the content check stops it ("Some lines break our content rules").
+6. Home (`/app`): **Ad templates for right now** shows the same Trending cards first, and **All templates** opens the page.
+7. With an ad made from **Diwali sale** (needs `FAL_KEY`, R2, the worker): in Supabase `jobs`, the `broll:1` job's input prompt starts "Slow push-in on the product surrounded by glowing clay diyas…", and the finished video's end card says "Shop the Diwali sale".
 
 **Image studio**
 
@@ -1436,6 +1468,7 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 8. Good to know (gotchas)
 
+- **Festival dates of the lunar calendar need a yearly update.** Diwali, Holi, Raksha Bandhan and Eid move every year. `config/templates.ts` lists approximate dates for 2026 and 2027; after the last listed date a template just stops trending (no error). Add the next year's dates each year (check a published festival calendar).
 - **Next.js 16: "middleware" is now `src/proxy.ts`** (same idea, new name; it runs on the Node.js runtime). Its `matcher` must be written out by hand — keep it in sync with `protectedPrefixes` in `src/lib/redirects.ts`. The proxy is only a quick check: pages still verify the user (`requireOnboardedUser()`), always inside `<Suspense>` because they read cookies.
 - **The code in the email has 8 digits?** Set Supabase → Authentication → Sign In / Providers → Email → **Email OTP length** to `6` (must match `otpLength` in `config/onboarding.ts`).
 - **Sign-in emails send a link instead of a code?** The Supabase email templates ("Magic link" and "Confirm signup") must contain `{{ .Token }}` — see "Sign-in setup". Supabase may refuse template changes until custom SMTP is set up (step 4 there). Meanwhile the **link works too**: open it **in the same browser** where you asked for the code (it goes through `/auth/callback`, which must be in the Redirect URLs). Opened in another browser or app (e.g. a phone's mail app), it fails with "That sign-in link didn't work" — use the code instead.
@@ -1553,6 +1586,24 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 35 — 2026-12-19 — Ad templates (/app/templates)
+
+- **Request:** Build /app/templates: ready-made ad recipes that prefill the wizard (hook style, tone, music, caption style, B-roll prompts, end-card text). Include Diwali sale, Holi offer, Raksha Bandhan gift, Eid special, Christmas sale, wedding season, monsoon sale, Independence Day sale, new launch, limited stock, free delivery, COD available, skincare routine, unboxing, before-after (no medical claims), founder story, agency client pitch. Store in src/config/templates.ts with category, season dates ("Trending now" for upcoming festivals), preview video and copy. Add template cards to the dashboard home. Update the documentation.
+- **Done:**
+  - `config/templates.ts` rewritten: 17 recipes in 4 categories, each with season (fixed day / approximate lunar dates per year / a window), copy, example hook, note, preview, hook styles, tone, music, caption style, end-card text, festival, offer (COD / free delivery only) and 2 B-roll camera directions. It stays in the root `config/` folder, like all config.
+  - `src/lib/templates.ts` (+ test): `indiaToday`, `seasonInfo`, `trendingTemplates`, `homeTemplates`, `templateDraft`.
+  - Draft: new `endCardText` (≤30, `.catch("")`). Wizard: prefill from a template, **End-card button text** box in step 5, shown in the review; the festival list comes from the templates.
+  - Server: the end-card text goes through the content check with the script; the orchestrator uses the template's B-roll directions (looked up by id on the server); the render input gets an optional `endCardText` that the worker draws instead of the kit's CTA.
+  - `/app/templates` (Trending now + All with category filters) and the home section use the new `TemplateCard` / `TemplateGrid`. `FestivalCard` and `upcomingTemplates()` were removed.
+  - Dropped templates not in the request: Pongal, Republic Day, Valentine's Day, Summer sale, End-of-season sale, Onam, Navratri, New Year.
+- **Files:**
+  - New: `src/lib/templates.ts` (+ test), `src/components/templates/` (`template-card.tsx`, `template-grid.tsx`, `README.md`)
+  - Changed: `config/templates.ts`, `src/lib/ad-draft.ts`, `src/lib/generation-inputs.ts`, `src/server/orchestrator.ts` (+ test), `src/app/(dashboard)/app/create/page.tsx`, `draft-actions.ts`, `src/app/(dashboard)/app/templates/page.tsx`, `src/components/create/step-script.tsx`, `step-style.tsx`, `step-review.tsx`, `src/components/dashboard/home/home-sections.tsx`, `worker/src/render/overlays.ts` (+ test), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs
+  - Deleted: `src/components/dashboard/festival-card.tsx`
+- **No database change, no new env variables, no new models.**
+- **Verified:** format, lint, typecheck (app + worker), build, 464 app tests, 49 worker tests, `npm run db:test` (all 14 files).
+- **Not done yet:** real preview videos per template (the placeholder samples are used); a generated ad from a template (needs `FAL_KEY`, R2 and the worker).
 
 ### Prompt 34 — 2026-12-19 — Image studio (/app/images)
 

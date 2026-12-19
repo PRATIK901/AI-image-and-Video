@@ -7,7 +7,7 @@ import { toneIds, type ToneId } from "@config/brand-kit";
 import { defaultHookStyles } from "@config/hooks";
 import { adTiers } from "@config/pricing";
 import { sampleAds } from "@config/samples";
-import { festivalTemplates } from "@config/templates";
+import { templateById } from "@config/templates";
 import { AdWizard } from "@/components/create/ad-wizard";
 import { DraftList } from "@/components/create/draft-list";
 import type { WizardData } from "@/components/create/wizard-types";
@@ -17,6 +17,7 @@ import { defaultScriptSettings, readAdDraft, type AdDraft } from "@/lib/ad-draft
 import { productCategory } from "@/lib/presenter-recommend";
 import { normalizeProductUrl } from "@/lib/product-url";
 import { publicUrlOrNull } from "@/lib/r2";
+import { templateDraft } from "@/lib/templates";
 import { getCreditPrices, hasTrialOnly } from "@/server/credits";
 import {
   getAdProject,
@@ -69,18 +70,18 @@ async function CreateContent({
   if (saved) {
     draft = readAdDraft(saved.settings);
   } else {
-    const template = festivalTemplates.find((item) => item.id === first(params.template));
+    // a template (config/templates.ts) fills in its recipe: hooks, tone, music, captions, end card
+    const template = templateById(first(params.template));
     const wanted = first(params.product);
     draft = readAdDraft({
       productId: products.some((product) => product.id === wanted) ? wanted : null,
-      template: template?.id ?? null,
       brandKitId: defaultKit?.id ?? null,
       scriptSettings: {
         ...defaultScriptSettings,
         tone: toneOf(defaultKit?.tone_of_voice ?? null),
-        hookStyles: template ? ["festival-offer", ...defaultHookStyles] : defaultHookStyles,
-        festival: template?.name ?? "",
+        hookStyles: defaultHookStyles,
       },
+      ...(template && templateDraft(template)),
     });
   }
   // Free-trial credits only make Standard ads.

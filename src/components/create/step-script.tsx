@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { tones } from "@config/brand-kit";
 import { hookStyles } from "@config/hooks";
 import { languageById, scriptDurations, scriptLanguages, scriptLimits } from "@config/scripts";
-import { festivalTemplates } from "@config/templates";
+import { adTemplates } from "@config/templates";
 import { writeNewHook, writeScripts } from "@/app/(dashboard)/app/create/actions";
 import type { StepProps } from "@/components/create/wizard-types";
 import { ChoiceCards, ChoiceChips } from "@/components/dashboard/choice-chips";
@@ -202,11 +202,17 @@ export function StepScript({
                     className={nativeSelectClass}
                   >
                     <option value="">Any festive season</option>
-                    {festivalTemplates.map((template) => (
-                      <option key={template.id} value={template.name}>
-                        {template.name}
-                      </option>
-                    ))}
+                    {[...new Set(adTemplates.map((template) => template.festival))]
+                      .filter(Boolean)
+                      .map((festival) => (
+                        <option key={festival} value={festival}>
+                          {festival}
+                        </option>
+                      ))}
+                    {settings.festival &&
+                      !adTemplates.some((template) => template.festival === settings.festival) && (
+                        <option value={settings.festival}>{settings.festival}</option>
+                      )}
                   </select>
                 </div>
               )}

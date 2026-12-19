@@ -124,7 +124,11 @@ export function StepReview({
         `${labelOf(captionStyles, draft.captionStyle)} captions`,
         labelOf(musicMoods, draft.music),
         kit?.name,
-        draft.endCard ? "End card" : "No end card",
+        draft.endCard
+          ? draft.endCardText
+            ? `End card: “${draft.endCardText}”`
+            : "End card"
+          : "No end card",
       ]
         .filter(Boolean)
         .join(" · "),

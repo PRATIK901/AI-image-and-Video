@@ -20,7 +20,7 @@ Shared pieces for app pages:
   `BrandKitSkeleton`, `ProductListSkeleton`, `ProductSkeleton`).
 - `form-parts.tsx` — `FormSection` (titled card; `as="fieldset"` for choices) and `FieldError`,
   shared by the brand-kit and product forms.
-- `ad-card.tsx`, `festival-card.tsx` — cards for ads and festival templates.
+- `ad-card.tsx` — card for an ad (template cards live in `src/components/templates/`).
 - `uploader.tsx` — `<Uploader>`: drag-and-drop image upload straight to R2 with preview and progress
   (`onUploaded` after each file, `onRemoved` when an uploaded file is taken off the list)
   (see DOCUMENTATION.md → "File storage and uploads").

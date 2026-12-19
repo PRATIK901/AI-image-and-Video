@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { brandKitDefaults } from "@config/brand-kit";
 import { siteConfig } from "@config/site";
 import { languageById, scriptLanguageOf, type ScriptLanguageId } from "@config/scripts";
+import { templateById } from "@config/templates";
 import type { LanguageBoost } from "@config/voices";
 import { readAdDraft, selectedHooks, type AdDraft } from "@/lib/ad-draft";
 import {
@@ -362,9 +363,15 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
   }
   const brollSteps = planned.filter((item) => item.kind === "broll").map((item) => item.step);
   if (product && brollSteps.some((step) => !prompts.has(step))) {
-    const written = await writeBrollPrompts(product, `${hookText(mainId)}\n${body}`, brollClips);
+    // an ad template brings its own camera directions (read here, never from the browser)
+    const template = templateById(draft.template);
+    const written =
+      template?.brollPrompts ??
+      (await writeBrollPrompts(product, `${hookText(mainId)}\n${body}`, brollClips));
     for (const step of brollSteps) {
-      if (!prompts.has(step)) prompts.set(step, written[brollIndex(step)] ?? written[0]);
+      if (!prompts.has(step)) {
+        prompts.set(step, written[brollIndex(step) % written.length] ?? "");
+      }
     }
   }
 
@@ -665,6 +672,7 @@ async function saveRenderTasks(
     captions: { style: draft.captionStyle },
     music: draft.music,
     endCard: draft.endCard,
+    endCardText: draft.endCardText || null,
     brandKit: await loadBrandKit(project.brandKitId),
     watermark: variant.watermarked,
     watermarkText: variant.watermarked ? `Made with ${siteConfig.name} · Free trial` : null,
