@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   NotFound,
   PutObjectCommand,
@@ -162,6 +163,13 @@ export async function getObjectInfo(key: string) {
     if (error instanceof NotFound || (error as { name?: string }).name === "NotFound") return null;
     throw error;
   }
+}
+
+/** A stored file's bytes as a stream (e.g. for the A/B pack ZIP). Throws if it's missing. */
+export async function getObjectStream(key: string): Promise<ReadableStream<Uint8Array>> {
+  const object = await r2().send(new GetObjectCommand({ Bucket: serverEnv.R2_BUCKET, Key: key }));
+  if (!object.Body) throw new Error(`File ${key} is empty.`);
+  return object.Body.transformToWebStream() as ReadableStream<Uint8Array>;
 }
 
 /** Deletes a file (no error if it's already gone). */

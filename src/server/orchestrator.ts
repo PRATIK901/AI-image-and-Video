@@ -49,6 +49,9 @@ import { speechInput } from "@/server/tts";
 //                        whose parts are all ready. Safe to call any time, any number of times.
 //   retryVariant()       (Retry button)  makes the failed parts of one ad again (credits held
 //                        again), or puts its failed render tasks back in the worker's queue.
+//   addHookVariations()  ("Make more variations")  new hook variations of a finished ad: only
+//                        each new hook's voice + presenter clip is made (the tier's extra-hook
+//                        price); the body, B-roll and settings already made are reused.
 //
 // Steps (src/lib/ad-plan.ts): the body (body + CTA) is voiced and presented ONCE for all hook
 // variations and the B-roll is shared; each ad adds only its own hook's voice + presenter clip.
@@ -77,7 +80,7 @@ export type AdGenerationOrder = {
 };
 
 export type OrchestratorErrorCode =
-  "NOT_READY" | "ALREADY_STARTED" | "SAVE_FAILED" | "NOT_FOUND" | "NOTHING_TO_RETRY";
+  "NOT_READY" | "ALREADY_STARTED" | "SAVE_FAILED" | "NOT_FOUND" | "NOTHING_TO_RETRY" | "LIMIT";
 
 export class OrchestratorError extends Error {
   constructor(
@@ -436,10 +439,6 @@ async function loadJobs(projectId: string): Promise<ProjectJob[]> {
 const brollCount = (jobs: { step: string | null }[]) =>
   new Set(jobs.flatMap((job) => (job.step?.startsWith("broll:") ? [job.step] : []))).size;
 
-/** Whether the project was planned with speech-to-text steps (older ads weren't). */
-const hasTranscripts = (jobs: { step: string | null }[]) =>
-  jobs.some((job) => job.step !== null && isOptionalStep(job.step));
-
 const ended = (job: ProjectJob | undefined) =>
   job?.status === "succeeded" || job?.status === "failed";
 
@@ -489,14 +488,15 @@ export async function advanceAd(projectId: string) {
   ]);
   const assembling = new Set((renders ?? []).map((task) => task.ad_variant_id));
   const clips = brollCount(jobs);
-  const transcripts = hasTranscripts(jobs);
 
   for (const variant of project.variants) {
     // once its render tasks exist, a database trigger keeps the ad's status
     if (assembling.has(variant.id)) continue;
-    const steps = stepsForVariant(variant.id, clips, transcripts);
+    const steps = stepsForVariant(variant.id, clips, true);
     const parts = steps.filter((step) => !isOptionalStep(step)).map((step) => latest.get(step));
-    const optional = steps.filter(isOptionalStep).map((step) => latest.get(step));
+    // optional steps that were never set up (no speech-to-text model at the time) aren't
+    // waited for: those captions get estimated timing
+    const optional = steps.filter(isOptionalStep).flatMap((step) => latest.get(step) ?? []);
     if (parts.some((job) => job?.status === "failed")) {
       if (variant.status !== "failed") await setVariant(variant.id, "failed", NEEDS_RETRY);
     } else if (parts.every((job) => job?.status === "succeeded") && optional.every(ended)) {
@@ -700,4 +700,83 @@ export async function retryVariant(workspaceId: string, variantId: string) {
   // "generating"
   await advanceAd(project.id);
   return { retried: redo.length };
+}
+
+// ---------------------------------------------------------------------------
+// more variations
+// ---------------------------------------------------------------------------
+
+export type HookVariationOrder = {
+  workspaceId: string;
+  userId: string;
+  projectId: string;
+  /** The new hooks' text (checked by the caller: moderated, not empty, not already an ad). */
+  hooks: string[];
+  /** Most ads the project may have in all (config/ad-style.ts moreVariations.maxAds). */
+  maxAds: number;
+};
+
+/**
+ * Adds hook variations to a finished ad: same body, B-roll, presenter, voice and settings,
+ * new first seconds. Holds the tier's extra-hook price per new ad (throws CreditError
+ * without the credits; nothing is left behind then). Returns the new ads' ids.
+ */
+export async function addHookVariations(order: HookVariationOrder) {
+  const project = await loadProject(order.projectId);
+  if (project.workspaceId !== order.workspaceId) {
+    throw new OrchestratorError("This ad doesn't exist.", "NOT_FOUND");
+  }
+  const { draft } = project;
+  const main = project.variants.find((variant) => variant.id === project.mainId);
+  // its body and B-roll must be made (and not being re-made) before new hooks can use them
+  if (main?.status !== "ready" || !draft.presenterId || !draft.voiceId) {
+    throw new OrchestratorError("Wait until the main ad is ready.", "NOT_READY");
+  }
+  if (project.variants.length + order.hooks.length > order.maxAds) {
+    throw new OrchestratorError(`An ad can have at most ${order.maxAds} versions.`, "LIMIT");
+  }
+
+  const script = draft.script;
+  const variants = order.hooks.map((text) => ({
+    id: randomUUID(),
+    workspace_id: project.workspaceId,
+    project_id: project.id,
+    parent_variant_id: main.id,
+    kind: "hook" as const,
+    hook_text: text.trim(),
+    script: script ? `${script.body.trim()}\n\n${script.cta.trim()}` : null,
+    language: main.language,
+    presenter_id: draft.presenterId,
+    voice_id: draft.voiceId,
+    tier: draft.tier,
+    formats: main.formats,
+    status: "queued" as const,
+    watermarked: main.watermarked,
+    created_by: order.userId,
+  }));
+  const { error: insertError } = await db().from("ad_variants").insert(variants);
+  if (insertError) throw new OrchestratorError(insertError.message, "SAVE_FAILED");
+
+  const added = new Set<string>(variants.map((variant) => variant.id));
+  const held: string[] = [];
+  try {
+    const withNew = await loadProject(project.id);
+    const plan = await buildPlan(withNew, await loadJobs(project.id));
+    // only the new hooks' own steps: the shared body and B-roll are already made
+    await prepareSteps(
+      withNew,
+      plan.steps.filter((request) => added.has(request.variantId)),
+      held,
+    );
+  } catch (error) {
+    // e.g. not enough credits: give back what was held and remove the new ads again
+    await cancelJobs(held);
+    await db()
+      .from("ad_variants")
+      .delete()
+      .in("id", [...added]);
+    throw error;
+  }
+  await advanceAd(project.id);
+  return { variantIds: [...added] };
 }

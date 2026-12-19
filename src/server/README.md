@@ -41,8 +41,16 @@ Never import anything from here into a client component (`"use client"`).
   share of the credits, then voice-overs + B-roll sent), `advanceAd(projectId)` (sends presenter
   clips whose voice is ready, cancels ones whose voice failed, marks ads "Needs retry", creates
   one render task per format; idempotent), `advanceAfterJob` (fal webhook), `advanceActiveAds`
-  (cron), `retryVariant` (Retry button: only the failed parts again). `OrchestratorError`.
-  Tests: `orchestrator.test.ts`.
+  (cron), `retryVariant` (Retry button: only the failed parts again), `addHookVariations`
+  (Make more variations: new hook ads on a finished ad, only their own hook steps, the
+  extra-hook price each). `OrchestratorError`. Tests: `orchestrator.test.ts`.
+- `variations.ts` — "Make more variations" on `/app/ads/<id>`: `writeVariationHook()` (a new
+  hook for the ad's body, via `regenerateHook`) and `orderHookVariations()` (checks text rules,
+  repeats, limits and credits, then `addHookVariations`). `VariationError`. Tests:
+  `variations.test.ts`.
+- `script-request.ts` — `buildScriptRequest(workspaceId, settings)`: the script writer's request
+  (product + brand kit loaded for the user's own workspace) and `writerProblem()` (words for a
+  writer failure). Used by the create-ad wizard and Make more variations.
 - `captions.ts` — `editAdCaptions(workspaceId, variantId, lines)`: edited caption lines of a ready
   ad → text check (`moderateText`) → `rerender_ad_captions()` (saves them and puts the ad's render
   tasks back in the worker's queue: no AI, no credits, limited per ad). `editedCues()` keeps each

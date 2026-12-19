@@ -201,6 +201,12 @@ All via **fal.ai** unless noted.
 - Caption fonts are files in `worker/assets/fonts` (OFL, licences beside them) listed in `worker/src/render/fonts.ts`; a new brand-kit font needs its file there too (the worker won't type-check without it). Emoji pictures: `worker/assets/emoji`, made by `npm run emoji` (in `/worker`) from `emojiRules`; the keywords never add claims.
 - Caption edits go only through `editAdCaptions()` (`src/server/captions.ts`: text check, then `rerender_ad_captions()`): no AI, no credits, at most `captionEdits.maxRerenders` per ad. Every render uploads new file names and deletes the previous ones (R2 files are cached as immutable).
 
+**Variation and A/B pack rules (built in Prompt 31):**
+
+- New hooks on a finished ad go only through `orderHookVariations()` (`src/server/variations.ts`: text check, repeats, `moreVariations` limits in `config/ad-style.ts`, credits) → `addHookVariations()` in the orchestrator, which makes only the new hooks' own steps (the body, B-roll and timings are reused) at the tier's extra-hook price (`credits_per_hook`). Never re-make the shared steps for a variation.
+- The script writer's request for a product comes only from `buildScriptRequest()` (`src/server/script-request.ts`), so the wizard and the ad page write with the same facts.
+- A/B pack names and CSV live in `src/lib/ab-pack.ts` (hook numbers = the order on the ad page, main ad = hook 1); the ZIP is streamed by `GET /api/ads/[adId]/ab-pack` with `zipStream()` (`src/lib/zip-stream.ts`), reading through the user's own Supabase client (RLS) and never holding a whole pack in memory. Link to it with `abPackHref(id)`.
+
 ---
 
 ## 8. Design

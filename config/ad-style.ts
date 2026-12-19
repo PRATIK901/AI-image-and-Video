@@ -51,6 +51,17 @@ export const captionEdits = {
 /** How many hook variations an ad can have (each is the same ad with a new first seconds). */
 export const hookVariations = { min: 1, max: 5 } as const;
 
+/**
+ * "Make more variations" on a finished ad (/app/ads/<id>): new hooks on the same body, B-roll
+ * and settings. Each costs the tier's extra-hook price (models table, `credits_per_hook`).
+ */
+export const moreVariations = {
+  /** Ads one ad project can have in all (main ad + hook variations). */
+  maxAds: 10,
+  /** New hooks per order. */
+  maxPerOrder: hookVariations.max,
+} as const;
+
 /** Sample ad (config/samples.ts) shown as the example of each tier. Replace with real ads. */
 export const tierExamples = {
   standard: "sample-03",

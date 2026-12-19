@@ -12,13 +12,21 @@ const fake = vi.hoisted(() => ({
   prepared: [] as Row[],
   /** The switched-on speech-to-text model (caption word timings), or none. */
   transcriber: null as Row | null,
+  failInsert: false,
+  /** prepareJob() throws this (e.g. not enough credits) for steps matching `failStep`. */
+  failPrepare: null as { step: RegExp; error: Error } | null,
+  failed: [] as string[],
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
     from: (table: string) => {
       const filters: [string, (value: unknown) => boolean][] = [];
-      let action: { kind: "update"; values: Row } | { kind: "upsert"; rows: Row[] } | null = null;
+      let action:
+        | { kind: "update"; values: Row }
+        | { kind: "upsert"; rows: Row[] }
+        | { kind: "delete" }
+        | null = null;
       const rows = () =>
         (fake.tables[table] ??= []).filter((row) =>
           filters.every(([column, ok]) => ok(row[column])),
@@ -27,6 +35,11 @@ vi.mock("@/lib/supabase/admin", () => ({
         if (action?.kind === "update") {
           const matched = rows();
           matched.forEach((row) => Object.assign(row, (action as { values: Row }).values));
+          return matched;
+        }
+        if (action?.kind === "delete") {
+          const matched = rows();
+          fake.tables[table] = fake.tables[table]!.filter((row) => !matched.includes(row));
           return matched;
         }
         if (action?.kind === "upsert") {
@@ -55,6 +68,12 @@ vi.mock("@/lib/supabase/admin", () => ({
         order: () => query,
         limit: () => query,
         update: (values: Row) => ((action = { kind: "update", values }), query),
+        delete: () => ((action = { kind: "delete" }), query),
+        insert: (list: Row[]) => {
+          if (fake.failInsert) return Promise.resolve({ error: { message: "insert failed" } });
+          (fake.tables[table] ??= []).push(...list.map((row) => ({ ...row })));
+          return Promise.resolve({ error: null });
+        },
         upsert: (list: Row[]) => {
           action = { kind: "upsert", rows: list };
           return query;
@@ -79,14 +98,17 @@ vi.mock("@/server/jobs", () => {
   const job = (id: string) => fake.tables.jobs!.find((row) => row.id === id)!;
   return {
     JobError,
-    failJob: async (id: string, error: string) =>
-      Object.assign(job(id), { status: "failed", waiting: false, error }),
+    failJob: async (id: string, error: string) => {
+      fake.failed.push(id);
+      return Object.assign(job(id), { status: "failed", waiting: false, error });
+    },
     submitJob: async (id: string, patch: Row) => {
       fake.submitted.push([id, patch]);
       Object.assign(job(id), { waiting: false, status: "running" });
       return true;
     },
     prepareJob: async (request: Row) => {
+      if (fake.failPrepare?.step.test(String(request.step))) throw fake.failPrepare.error;
       const id = `job-new-${fake.prepared.length}`;
       fake.prepared.push(request);
       fake.tables.jobs!.push({
@@ -120,7 +142,7 @@ vi.mock("@/server/broll-prompts", () => ({
 }));
 vi.mock("@/lib/r2", () => ({ getPublicUrl: (key: string) => `https://cdn/${key}` }));
 
-const { advanceAd, retryVariant, NEEDS_RETRY } = await import("./orchestrator");
+const { addHookVariations, advanceAd, retryVariant, NEEDS_RETRY } = await import("./orchestrator");
 type RenderInput = import("@/lib/generation-inputs").RenderTaskInput;
 
 const P = "project-1";
@@ -168,6 +190,9 @@ beforeEach(() => {
   fake.submitted = [];
   fake.prepared = [];
   fake.transcriber = null;
+  fake.failInsert = false;
+  fake.failPrepare = null;
+  fake.failed = [];
   fake.tables = {
     ad_projects: [
       { id: P, workspace_id: WS, settings: draft, product_id: PRODUCT, brand_kit_id: null },
@@ -364,5 +389,78 @@ describe("retryVariant", () => {
   it("refuses ads that don't need it or aren't in the workspace", async () => {
     await expect(retryVariant(WS, MAIN)).rejects.toMatchObject({ code: "NOTHING_TO_RETRY" });
     await expect(retryVariant("other-ws", MAIN)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("addHookVariations", () => {
+  const order = (hooks: string[], maxAds = 10) => ({
+    workspaceId: WS,
+    userId: "user-1",
+    projectId: P,
+    hooks,
+    maxAds,
+  });
+  const finished = () => {
+    variant().status = "ready";
+    setJobs(
+      job("body:voice", "succeeded"),
+      job("body:avatar", "succeeded"),
+      job(`hook:${MAIN}:voice`, "succeeded"),
+      job(`hook:${MAIN}:avatar`, "succeeded"),
+    );
+    fake.tables.render_tasks = [
+      { id: "r1", ad_variant_id: MAIN, ad_project_id: P, format: "9:16", status: "succeeded" },
+    ];
+  };
+
+  it("makes only each new hook's voice + presenter clip, at the extra-hook price", async () => {
+    finished();
+    const { variantIds } = await addHookVariations(order(["Tired of sticky serums?"]));
+    const [id] = variantIds;
+    expect(fake.tables.ad_variants!.find((row) => row.id === id)).toMatchObject({
+      kind: "hook",
+      parent_variant_id: MAIN,
+      hook_text: "Tired of sticky serums?",
+      formats: ["9:16", "1:1"],
+      watermarked: false,
+      tier: "standard",
+    });
+    // the body and B-roll are reused: nothing shared is made again
+    expect(fake.prepared.map((request) => request.step)).toEqual([
+      `hook:${id}:voice`,
+      `hook:${id}:avatar`,
+    ]);
+    const credits = fake.prepared.reduce((sum, request) => sum + Number(request.credits), 0);
+    expect(credits).toBe(50);
+    expect(fake.prepared.every((request) => request.adVariantId === id)).toBe(true);
+    // its voice-over goes now; the presenter clip waits for it
+    expect(fake.submitted.map(([jobId]) => jobId)).toEqual(["job-new-0"]);
+  });
+
+  it("waits for the main ad, and keeps to the limit", async () => {
+    await expect(addHookVariations(order(["New hook"]))).rejects.toMatchObject({
+      code: "NOT_READY",
+    });
+    finished();
+    await expect(addHookVariations(order(["A", "B"], 2))).rejects.toMatchObject({
+      code: "LIMIT",
+    });
+    await expect(
+      addHookVariations({ ...order(["A"]), workspaceId: "other-ws" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(fake.tables.ad_variants).toHaveLength(1);
+  });
+
+  it("leaves nothing behind when the credits run out half-way", async () => {
+    finished();
+    const noCredits = Object.assign(new Error("Not enough credits"), {
+      code: "INSUFFICIENT_CREDITS",
+    });
+    fake.failPrepare = { step: /:avatar$/, error: noCredits };
+    await expect(addHookVariations(order(["A new hook"]))).rejects.toBe(noCredits);
+    expect(fake.tables.ad_variants!.map((row) => row.id)).toEqual([MAIN]);
+    // the voice-over's held credits were given back
+    expect(fake.failed).toEqual(["job-new-0"]);
+    expect(fake.submitted).toEqual([]);
   });
 });

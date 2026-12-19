@@ -18,6 +18,7 @@ import {
   listProjectProgress,
   listProjectVariants,
 } from "@/server/dashboard";
+import { getCreditPrices } from "@/server/credits";
 import { getTierPresets } from "@/server/models";
 
 export const metadata: Metadata = { title: appTitle("ads") };
@@ -30,12 +31,19 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
   // Not sent off yet: continue it in the wizard.
   if (project.status === "draft") redirect(createAdHref({ draft: project.id }));
 
-  const [variants, progress, presets] = await Promise.all([
+  const [variants, progress, presets, prices] = await Promise.all([
     listProjectVariants(workspace.id, project.id),
     listProjectProgress(workspace.id, project.id),
     getTierPresets(),
+    getCreditPrices(),
   ]);
   const settings = readAdDraft(project.settings);
+  // "Make more variations": the script's hooks and the tier's extra-hook price (models table)
+  const variations = settings.script && {
+    savedHooks: settings.script.hooks,
+    pricePerHook: prices.hook[settings.tier],
+    defaultStyle: settings.scriptSettings.hookStyles[0] ?? settings.script.hooks[0].style,
+  };
   // B-roll clips per ad: the ones actually set up, else what the tier makes
   const brollSteps = new Set(
     progress.jobs.flatMap((job) => (job.step?.startsWith("broll:") ? [job.step] : [])),
@@ -72,6 +80,7 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
       <AdStatus
         projectId={project.id}
         brollClips={brollClips}
+        variations={variations}
         initial={{
           variants: variants.map((variant) => ({
             id: variant.id,

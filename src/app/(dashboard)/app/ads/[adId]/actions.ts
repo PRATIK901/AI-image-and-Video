@@ -1,16 +1,23 @@
 "use server";
 
 import { z } from "zod";
-import { captionEdits } from "@config/ad-style";
+import { captionEdits, moreVariations } from "@config/ad-style";
+import { hookStyleIds } from "@config/hooks";
+import { scriptLimits } from "@config/scripts";
 import { CaptionEditError, editAdCaptions } from "@/server/captions";
 import { CreditError } from "@/server/credits";
 import { getAppContext } from "@/server/dashboard";
 import { OrchestratorError, retryVariant } from "@/server/orchestrator";
+import { writerProblem } from "@/server/script-request";
+import type { ScriptCheck } from "@/server/scripts";
+import { orderHookVariations, VariationError, writeVariationHook } from "@/server/variations";
 
 // Server actions of the ad status page (/app/ads/<id>):
 //   retryAd       the Retry button of an ad that lost a part. Makes only the failed parts again
 //                 (their credits are held again; the rest was kept).
 //   editCaptions  saves edited caption lines and re-makes only the video (free, limited).
+//   writeHook     "Write a new hook" in the Make more variations dialog (the script writer).
+//   makeVariations  new hook variations of a finished ad (the extra-hook price each).
 
 export type RetryResult = { ok: true } | { error: string; needsCredits?: boolean };
 
@@ -59,5 +66,72 @@ export async function editCaptions(
     if (error instanceof CaptionEditError) return { error: error.message };
     console.error("Caption edit failed:", error);
     return { error: "Couldn't save the captions right now. Please try again in a minute." };
+  }
+}
+
+export type WriteHookResult = { text: string; moderation: ScriptCheck } | { error: string };
+
+const writeHookSchema = z.object({
+  projectId: z.uuid(),
+  style: z.enum(hookStyleIds),
+  // hooks already in the dialog (the new one must be different)
+  current: z.array(z.string().max(scriptLimits.hookChars)).max(20),
+});
+
+export async function writeHook(
+  projectId: string,
+  style: string,
+  current: string[],
+): Promise<WriteHookResult> {
+  const parsed = writeHookSchema.safeParse({ projectId, style, current });
+  if (!parsed.success) return { error: "Couldn't write a hook for this ad." };
+  const { workspace } = await getAppContext();
+  try {
+    return await writeVariationHook(
+      workspace.id,
+      parsed.data.projectId,
+      parsed.data.style,
+      parsed.data.current,
+    );
+  } catch (error) {
+    if (error instanceof VariationError) return { error: error.message };
+    return { error: writerProblem(error) };
+  }
+}
+
+export type MakeVariationsResult =
+  { ok: true; added: number } | { error: string; needsCredits?: boolean };
+
+const makeSchema = z.object({
+  projectId: z.uuid(),
+  // generous here: orderHookVariations() checks the exact limits
+  hooks: z
+    .array(z.string().max(scriptLimits.hookChars * 2))
+    .min(1)
+    .max(moreVariations.maxPerOrder),
+});
+
+export async function makeVariations(
+  projectId: string,
+  hooks: string[],
+): Promise<MakeVariationsResult> {
+  const parsed = makeSchema.safeParse({ projectId, hooks });
+  if (!parsed.success) {
+    return { error: `Pick 1 to ${moreVariations.maxPerOrder} hooks.` };
+  }
+  const { user, workspace } = await getAppContext();
+  try {
+    const { variantIds } = await orderHookVariations(
+      { workspaceId: workspace.id, userId: user.id },
+      parsed.data.projectId,
+      parsed.data.hooks,
+    );
+    return { ok: true, added: variantIds.length };
+  } catch (error) {
+    if (error instanceof VariationError) {
+      return { error: error.message, needsCredits: error.code === "NO_CREDITS" || undefined };
+    }
+    console.error("More variations failed:", error);
+    return { error: "Couldn't start the new variations. Please try again in a minute." };
   }
 }

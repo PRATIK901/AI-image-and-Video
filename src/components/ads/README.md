@@ -11,3 +11,9 @@
   (from `ad_variants.captions`, the lines in the current video); saving calls `editCaptions`
   (same actions file) → only the video is put together again, free, at most
   `captionEdits.maxRerenders` times per ad (`config/ad-style.ts`). Client.
+- `more-variations.tsx` — `MoreVariations`: "Make more variations" (on once the main ad is
+  ready). Tick the script's hooks that aren't ads yet or "Write hook" in a style (`writeHook`),
+  see the price (the tier's extra-hook price × hooks), then `makeVariations`. Limits:
+  `moreVariations` in `config/ad-style.ts`. Client.
+- The "Download A/B pack" button in `ad-status.tsx` links to `abPackHref(projectId)`
+  (`src/lib/ab-pack.ts`).

@@ -5,6 +5,7 @@ import {
   CircleAlertIcon,
   ClapperboardIcon,
   ClockIcon,
+  DownloadIcon,
   LoaderCircleIcon,
   MinusIcon,
   RotateCcwIcon,
@@ -14,18 +15,22 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import { appHref } from "@config/app";
 import { retryAd, type RetryResult } from "@/app/(dashboard)/app/ads/[adId]/actions";
 import { CaptionEditor } from "@/components/ads/caption-editor";
+import { MoreVariations } from "@/components/ads/more-variations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { abPackHref } from "@/lib/ab-pack";
 import { secondsLeft, variantTimeline, type StageState, type TimelineStage } from "@/lib/ad-plan";
 import { readCaptions } from "@/lib/captions";
 import { useAdProgress, type AdProgress, type LiveVariant } from "@/lib/use-ad-progress";
 import { cn } from "@/lib/utils";
+import type { VariationHook } from "@/lib/variations";
 
 // Live status of an ad and its hook variations (/app/ads/<id>). Each ad shows its steps:
 // Voice → Presenter (+ B-roll alongside) → Assembly, live from Supabase Realtime, with about how
 // long is left. An ad that lost a part shows "Needs retry" and a Retry button (only the failed
 // part is made again; its credits were refunded when it failed). A ready ad can have its
-// captions edited (the video is put together again, free).
+// captions edited (the video is put together again, free). Once the main ad is ready, "Make
+// more variations" adds new hooks to it; "Download A/B pack" gets every finished video + a CSV.
 
 // A clock for the "about N min left" line: ticks every 15 s, only in the browser (the server
 // render shows no estimate, so the page hydrates without a mismatch).
@@ -185,7 +190,8 @@ function VariantCard({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
-          {variant.kind === "original" ? "Main ad" : `Hook variation ${number}`}
+          {/* the number matches the A/B pack's file names (…_hook2_9x16.mp4) */}
+          {variant.kind === "original" ? "Main ad (hook 1)" : `Hook variation ${number}`}
         </span>
         {ready && <Badge variant="new">Ready</Badge>}
         {failed && <Badge variant="destructive">Needs retry</Badge>}
@@ -227,15 +233,24 @@ function VariantCard({
   );
 }
 
+export type VariationOptions = {
+  savedHooks: VariationHook[];
+  pricePerHook: number;
+  defaultStyle: VariationHook["style"];
+};
+
 export function AdStatus({
   projectId,
   initial,
   brollClips,
+  variations,
 }: {
   projectId: string;
   initial: AdProgress;
   /** B-roll clips per ad (0 = B-roll off). */
   brollClips: number;
+  /** "Make more variations" (null: the ad has no script to add hooks to). */
+  variations: VariationOptions | null;
 }) {
   const { variants, jobs, renders, live } = useAdProgress(projectId, initial);
   const now = useNow();
@@ -244,6 +259,7 @@ export function AdStatus({
   const working = variants.some((variant) =>
     ["queued", "generating", "rendering"].includes(variant.status),
   );
+  const main = variants.find((variant) => variant.kind === "original");
 
   return (
     <div className="space-y-4">
@@ -266,6 +282,36 @@ export function AdStatus({
           together. You can leave this page: your ads keep going and wait for you in My ads.
         </p>
       )}
+
+      <div className="flex flex-wrap items-start gap-3">
+        {variations && (
+          <MoreVariations
+            projectId={projectId}
+            savedHooks={variations.savedHooks}
+            usedTexts={variants.map((variant) => variant.hook_text)}
+            adCount={variants.length}
+            pricePerHook={variations.pricePerHook}
+            defaultStyle={variations.defaultStyle}
+            disabledReason={main?.status === "ready" ? null : "Ready once the main ad is finished."}
+          />
+        )}
+        {ready > 0 ? (
+          <Button
+            size="sm"
+            variant="outline"
+            nativeButton={false}
+            render={<a href={abPackHref(projectId)} download />}
+          >
+            <DownloadIcon aria-hidden />
+            Download A/B pack
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" disabled>
+            <DownloadIcon aria-hidden />
+            Download A/B pack
+          </Button>
+        )}
+      </div>
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {variants.map((variant, index) => (

@@ -38,6 +38,7 @@
     "@types/mdx": "^2.0.14",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.93.0",
     "motion": "^15.0.3",
     "next": "16.5.2",

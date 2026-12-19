@@ -12,6 +12,9 @@ Built:
   moves forward every ad still being made.
 - `api/worker/callback` — POST from the render worker (`/worker`, Bearer `WORKER_SECRET`, `{ taskId }`):
   saves the finished ad's poster, length and AI label (`src/server/renders.ts`).
+- `api/ads/[adId]/ab-pack` — GET (signed-in user; reads through Row Level Security): "Download A/B
+  pack", a ZIP of every finished ad in every format (`glow-serum_hook1_9x16.mp4`, …) + a CSV of
+  their hooks, streamed from R2 while it downloads (`src/lib/ab-pack.ts`, `src/lib/zip-stream.ts`).
 
 Planned:
 

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// retryAd() and editCaptions(): the ad page's server actions. The server code is replaced by fakes.
+// retryAd(), editCaptions(), writeHook() and makeVariations(): the ad page's server actions. The server code is replaced by fakes.
 
 const state = vi.hoisted(() => ({ outcome: "ok" as string, calls: [] as unknown[][] }));
 
 vi.mock("@/server/dashboard", () => ({
-  getAppContext: async () => ({ workspace: { id: "ws-1" } }),
+  getAppContext: async () => ({ user: { id: "user-1" }, workspace: { id: "ws-1" } }),
 }));
 const errors = vi.hoisted(() => {
   class CreditError extends Error {
@@ -29,7 +29,15 @@ const errors = vi.hoisted(() => {
       super(message);
     }
   }
-  return { CreditError, OrchestratorError, CaptionEditError };
+  class VariationError extends Error {
+    constructor(
+      readonly code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  }
+  return { CreditError, OrchestratorError, CaptionEditError, VariationError };
 });
 vi.mock("@/server/captions", () => ({
   CaptionEditError: errors.CaptionEditError,
@@ -40,6 +48,23 @@ vi.mock("@/server/captions", () => ({
   },
 }));
 vi.mock("@/server/credits", () => ({ CreditError: errors.CreditError }));
+vi.mock("@/server/script-request", () => ({ writerProblem: () => "The writer is busy." }));
+vi.mock("@/server/variations", () => ({
+  VariationError: errors.VariationError,
+  writeVariationHook: async (...args: unknown[]) => {
+    state.calls.push(args);
+    if (state.outcome === "boom") throw new Error("model down");
+    return { text: "New hook", moderation: { allowed: true, reasons: [] } };
+  },
+  orderHookVariations: async (...args: unknown[]) => {
+    state.calls.push(args);
+    if (state.outcome === "credits") {
+      throw new errors.VariationError("NO_CREDITS", "These variations need 100 credits.");
+    }
+    if (state.outcome === "boom") throw new Error("database down");
+    return { variantIds: ["a", "b"] };
+  },
+}));
 vi.mock("@/server/orchestrator", () => ({
   OrchestratorError: errors.OrchestratorError,
   retryVariant: async (...args: unknown[]) => {
@@ -51,7 +76,7 @@ vi.mock("@/server/orchestrator", () => ({
   },
 }));
 
-const { editCaptions, retryAd } = await import("./actions");
+const { editCaptions, makeVariations, retryAd, writeHook } = await import("./actions");
 const VARIANT = "00000000-0000-4000-8000-000000000123";
 
 beforeEach(() => {
@@ -100,6 +125,38 @@ describe("editCaptions", () => {
     state.outcome = "boom";
     expect(await editCaptions(VARIANT, ["x"])).toMatchObject({
       error: expect.stringContaining("Couldn't save"),
+    });
+  });
+});
+
+describe("writeHook / makeVariations", () => {
+  const PROJECT = "00000000-0000-4000-8000-000000000456";
+
+  it("writes a hook for the user's own ad", async () => {
+    expect(await writeHook(PROJECT, "unboxing", ["Dry skin?"])).toMatchObject({
+      text: "New hook",
+    });
+    expect(state.calls).toEqual([["ws-1", PROJECT, "unboxing", ["Dry skin?"]]]);
+    expect(await writeHook(PROJECT, "made-up-style", [])).toMatchObject({
+      error: expect.any(String),
+    });
+    state.outcome = "boom";
+    expect(await writeHook(PROJECT, "unboxing", [])).toEqual({ error: "The writer is busy." });
+  });
+
+  it("starts the chosen hooks, and explains missing credits", async () => {
+    expect(await makeVariations(PROJECT, ["A", "B"])).toEqual({ ok: true, added: 2 });
+    expect(state.calls).toEqual([[{ workspaceId: "ws-1", userId: "user-1" }, PROJECT, ["A", "B"]]]);
+    expect(await makeVariations(PROJECT, [])).toMatchObject({ error: "Pick 1 to 5 hooks." });
+    expect(await makeVariations("nope", ["A"])).toMatchObject({ error: expect.any(String) });
+    state.outcome = "credits";
+    expect(await makeVariations(PROJECT, ["A", "B"])).toEqual({
+      error: "These variations need 100 credits.",
+      needsCredits: true,
+    });
+    state.outcome = "boom";
+    expect(await makeVariations(PROJECT, ["A"])).toMatchObject({
+      error: expect.stringContaining("Couldn't start"),
     });
   });
 });

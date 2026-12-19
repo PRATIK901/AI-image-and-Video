@@ -42,6 +42,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Job system: createJob, fal/Prodia webhooks, 5-min cron safety net, live job status (`src/server/jobs.ts`)                                                                                                                                                                                                   | Done — tested live; real AI jobs wait for API keys + R2                                                                                                                                |
 | Render worker (`/worker`, Node.js + FFmpeg, Railway): claims render tasks safely, heartbeat, hook + body with B-roll cutaways (full / picture-in-picture), ducked music, corner logo, captions, end card, trial watermark, AI metadata; 9:16 / 4:5 / 1:1 MP4 + poster to R2; 2 retries; callback to the app | Done — 24 SQL checks + 19 worker tests + 5 app tests; sample renders checked on this PC (English + Hindi); not deployed (Railway steps in `worker/README.md`)                          |
 | Captions: word timings from speech-to-text (fal Scribe v2, optional "words" step), 5 styles drawn by the worker (bold pop, minimal, karaoke, boxed, emoji), bundled fonts incl. Noto Sans Devanagari, Reels safe zones, "Edit captions" on a ready ad (re-renders only the video, free, 5× per ad)          | Done — 12 SQL checks + 24 new worker tests + 11 new app tests; all 5 styles + Hindi rendered and checked on this PC; a real transcript needs `FAL_KEY`                                 |
+| "Make more variations" on a finished ad (saved or newly written hooks, the extra-hook price each, body / B-roll reused) and "Download A/B pack" (ZIP of every finished video in every format + a CSV of hooks for Meta Ads Manager)                                                                         | Done — 18 new app tests (orchestrator, checks, actions, names / CSV, ZIP, download route); not clicked through in a browser yet (needs a finished ad, so `FAL_KEY` + R2 + the worker)  |
 | Billing layer (provider-agnostic)                                                                                                                                                                                                                                                                           | Not started                                                                                                                                                                            |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                               | Not started                                                                                                                                                                            |
 
@@ -65,6 +66,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | @types/node (dev dependency)                            | 22                     | Matches Node.js 22 on your computer (Vitest 5 needs it)                                                               |
 | @fal-ai/client                                          | 1.11.0                 | fal.ai's official client (queue API); used only in `src/lib/providers/fal.ts`                                         |
 | @aws-sdk/client-s3, s3-request-presigner, lib-storage   | 3.1192.0               | Talk to Cloudflare R2 (S3 API): upload, signed upload links, streaming copies; only in `src/lib/r2.ts`                |
+| fflate                                                  | 0.8.4                  | Free (MIT) ZIP library: builds the A/B pack ZIP while it downloads; only in `src/lib/zip-stream.ts`                   |
 | @next/mdx + @mdx-js/loader + @mdx-js/react + @types/mdx | 16.5 / 3.1 / 3.1 / 2.0 | Blog posts written in MDX (Markdown + React), styled in `src/mdx-components.tsx`                                      |
 | server-only                                             | latest                 | Marks files that must never be bundled for the browser                                                                |
 | clsx + tailwind-merge                                   | latest                 | Used by `cn()` in `src/lib/utils.ts`                                                                                  |
@@ -146,7 +148,8 @@ I am rich/
     │   │                    #   images/, templates/, billing/, settings/
     │   ├── admin/           # Admin panel at /admin
     │   ├── api/             # Server endpoints: uploads/ (signed upload links), webhooks/fal + webhooks/prodia
-    │   │                    #   (job results), cron/sync-jobs (stuck jobs), worker/callback (render worker done); + tests
+    │   │                    #   (job results), cron/sync-jobs (stuck jobs), worker/callback (render worker done),
+    │   │                    #   ads/[adId]/ab-pack (Download A/B pack: ZIP + CSV); + tests
     │   ├── design/          # Hidden /design page showing the whole design system
     │   ├── layout.tsx       # Wraps every page (fonts, dark theme, tooltips, toasts, motion, default SEO)
     │   ├── sitemap.ts       # /sitemap.xml        robots.ts → /robots.txt
@@ -225,6 +228,8 @@ I am rich/
     │                        #   broll-prompts.ts (B-roll prompts from the text model, with fallbacks),
     │                        #   renders.ts (after the render worker: poster, length, AI label, caption lines on the ad) + tests,
     │                        #   captions.ts (editAdCaptions: edited caption lines → re-render, free) + tests,
+    │                        #   variations.ts (Make more variations: checks, then addHookVariations) + tests,
+    │                        #   script-request.ts (the script writer's request for a product, shared),
     │                        #   models.ts (getEnabledModels, getTierPreset(s)) + tests,
     │                        #   jobs.ts (createJob = prepareJob + submitJob, failJob, webhooks, syncJob, syncStuckJobs) + tests,
     │                        #   llm.ts (enhancePrompt, moderateText, summariseProduct via OpenRouter) + tests,
@@ -727,6 +732,24 @@ A separate service (its own `package.json`, Node.js 22 + TypeScript bundled with
    - Each line keeps its timing; unchanged lines keep their exact word times.
    - Limited to **5 per ad** (`captionEdits` in `config/ad-style.ts`, max 60 letters per line). The old video stays until the new one is done.
 
+### More variations and the A/B pack (`/app/ads/<id>`)
+
+1. **Make more variations** (on once the **main ad is ready**):
+   - The dialog lists the script's hooks that aren't ads yet (the 5 the writer made in the wizard, minus the ones chosen). **Write hook** asks the script writer for a new one in a chosen style: it fits the ad's body, differs from every hook the ad has, and is free (only the variations you make cost credits).
+   - Tick hooks: the footer shows "N new ads · N × price credits". The price is the tier's **extra-hook price** from the models table (`credits_per_hook`: 50 today for every tier).
+   - On **Make N variations**, the server checks everything again (`orderHookVariations`, `src/server/variations.ts`):
+     - not empty, no repeats of the ad's hooks, at most 5 per order and **10 versions per ad** (`moreVariations` in `config/ad-style.ts`);
+     - the text rules (`moderateText`, rule 6);
+     - enough credits.
+   - Then `addHookVariations()` (orchestrator) adds the ads (same presenter, voice, tier, formats, captions and watermark as the main ad). It holds credits only for each new hook's **voice-over + presenter clip** (+ its caption timing step). The **body, B-roll and settings already made are reused**, and the render worker joins them as usual.
+   - If the credits run out half-way, everything held is refunded and the new ads are removed again.
+   - New ads appear live on the page with their own step timeline and Retry button.
+2. **Download A/B pack** (on once at least one ad is ready): `GET /api/ads/<id>/ab-pack` sends a ZIP, built while it downloads:
+   - every **finished** ad in every format, named `<product>_hook<N>_<format>.mp4`, e.g. `glow-serum_hook1_9x16.mp4`, `glow-serum_hook2_4x5.mp4`. Hook 1 is the main ad; the numbers match the cards on the page ("Hook variation 2" → `hook2`).
+   - `<product>_ab-pack.csv`: one row per video with **File name, Ad name** ("Glow Serum - Hook 2 - 9:16"), **Hook, Hook text, Format, Placement** (Reels / feed), **Language, Length (s), AI-generated**. It opens in Excel / Google Sheets (Hindi included) and can't run formulas.
+   - Ads still being made, or failed, are left out. Download again later to get them.
+   - Only members of the ad's workspace can download it (the route reads through Row Level Security). Files are read from R2 one by one, so a big pack never sits in the server's memory.
+
 ### AI providers (fal.ai, Prodia, OpenRouter)
 
 All AI calls go through `src/lib/providers/` (server-only), so the rest of the app never talks to a provider directly. Checked against each provider's docs on 2026-12-17.
@@ -1200,6 +1223,21 @@ npm run format:check
 3. **Real run** (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`, the tunnel): fill `worker/.env`, start the app, then `cd worker && npm run dev`. Generate an ad; when its steps are ✓, the worker log shows `Claimed … Done`, the status page's Assembly turns ✓ and the ad is **Ready**; R2 has `workspaces/<id>/renders/<ad>/ad-9x16.mp4`. In Supabase `render_tasks`: `status succeeded`, `output_key`, `poster_key`; in `ad_variants`: `thumbnail_key` and `ai_label_embedded = true`.
 4. **Retries:** stop the worker mid-render with Ctrl+C → the task is `queued` again. Delete a voice file from R2 and run → `Failed: Missing file…`, retried twice, then the ad shows Needs retry.
 
+**More variations + A/B pack**
+
+1. `npm test` (orchestrator `addHookVariations`, `variations.test.ts`, the ad actions, `ab-pack.test.ts`, `zip-stream.test.ts`, the download route).
+2. **Needs a finished ad** (`FAL_KEY`, R2, `OPENROUTER_API_KEY`, the worker running): open it in **My ads**.
+3. **Make more variations:**
+   - Click it. You see the script's unused hooks; tick 2. The footer says "2 new ads · 100 credits".
+   - Click **Write hook** (pick a style first): a new hook is added, marked "New".
+   - Click **Make 2 variations**. A toast confirms. Two new cards appear: Voice → Presenter → Assembly (no new B-roll). Your balance drops by 100 credits.
+   - In Supabase `jobs`, only `hook:<new id>:voice` / `:avatar` (/ `:words`) are new. No new `body:` or `broll:` jobs.
+4. **Refusals:** with fewer credits than needed, it says "These variations need … credits and you have …" with **Get credits**. A hook with a medical claim is refused. After 10 versions the button says the ad has all it can have.
+5. **Download A/B pack:**
+   - Click it: `<product>_ab-pack.zip` downloads. Unzip it: one MP4 per ready ad and format, named `…_hook1_9x16.mp4`, and the CSV.
+   - Open the CSV in Excel / Google Sheets: one row per video with its hook text.
+   - Signed out, `/api/ads/<id>/ab-pack` answers 401. Another workspace's ad answers 404.
+
 **Captions**
 
 1. `npm run worker:test` (43 tests incl. caption styles, transcript matching, emoji, fonts, safe zones), `npm test` (words step, transcript input, caption edits), `npm run db:test` → `all_caption_tests_passed: 12`.
@@ -1349,6 +1387,9 @@ There is no page for these yet, so they are tested in the terminal:
 - **No word timestamps from MiniMax:** `synthesize()` returns `words: null`; the ads get theirs from the speech-to-text "words" step (Scribe v2). If that step fails, the worker **estimates** timing from the voice's length (usually close, not word-perfect).
 - **Scribe's Hindi code isn't on fal's page:** we send `language_code: "hin"` (ISO 639-3, like fal's example "eng"). If fal refuses it, the words step fails and Hindi ads fall back to estimated timing: test one Hindi ad when `FAL_KEY` is set, and if needed send nothing (auto-detect) in `transcriptInput()`.
 - **Reels safe-zone numbers:** Meta's own Reels ads page couldn't be opened on 2026-12-18 (404). We use the widely given Meta figures (top 14%, bottom 35%, sides 6%); change `safeZones` in `worker/src/render/safe-zones.ts` if Meta publishes others.
+- **The A/B pack CSV is a reference sheet, not Meta's bulk-import file:** Ads Manager's bulk import (Export → edit → Import) has many columns of its own (campaign, ad set, page…). Upload the videos, then copy each row's ad name and hook text from our CSV. The columns are chosen so they map onto that import easily.
+- **A/B pack size:** the ZIP isn't ZIP64, so a pack must stay under 4 GB (10 ads × 3 formats is about 0.5 GB). A slow connection gets 300 seconds (`maxDuration`) before the server stops sending.
+- **More variations reuse the ad's settings:** the new ads use the presenter, voice, caption style and formats of the main ad. If its presenter or voice was removed since, making variations fails with a message (make a new ad instead).
 - **Ads made before Prompt 30** have no saved caption lines, so they show no "Edit captions" button (their next render saves them).
 - **Emoji style shows pictures, not font emoji:** FFmpeg's subtitle engine can't draw colour emoji, so emoji typed into a caption are removed and the Emoji style lays PNGs over the video. A new emoji needs a row in `emojiRules` + `npm run emoji` (in `/worker`; uses Microsoft Edge headless).
 - **Hindi text measuring is approximate** (opentype.js doesn't fully shape Devanagari): Hindi boxes are slightly roomier than needed. Fine in the checked renders.
@@ -1371,6 +1412,35 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 31 — 2026-12-19 — Make more variations + Download A/B pack
+
+- **Request:**
+  - On the ad status page, add "Make more variations": pick extra hooks (saved, or newly written), each at the extra-hook price (50 credits), reusing the existing body.
+  - Add "Download A/B pack": a ZIP of every variant in every format (`product_hook1_9x16.mp4` …) plus a CSV of hook text per file for Meta Ads Manager.
+  - Update the documentation.
+- **Done:**
+  - Orchestrator `addHookVariations()`: new `ad_variants` (same settings as the main ad); only their hook steps are prepared (extra-hook price each), then `advanceAd`. On failure the held credits are refunded and the new ads removed.
+  - `advanceAd` no longer waits for caption-timing steps that were never set up (old ads, a model switched on later).
+  - `src/server/variations.ts`: `orderHookVariations` (text rules, repeats, limits, credits) and `writeVariationHook`.
+  - `src/server/script-request.ts`: the wizard's request builder, now shared.
+  - Page actions `writeHook` / `makeVariations`, dialog `MoreVariations`.
+  - `moreVariations` limits (10 versions per ad, 5 per order).
+  - `GET /api/ads/[adId]/ab-pack`: streamed ZIP (`src/lib/zip-stream.ts`, new free MIT library **fflate**) + CSV (`src/lib/ab-pack.ts`). `getObjectStream()` in `src/lib/r2.ts`.
+  - The page labels the main ad "Main ad (hook 1)" so the cards match the file names.
+- **Files:**
+  - New:
+    - `src/server/variations.ts` (+ test), `src/server/script-request.ts`
+    - `src/lib/variations.ts` (+ test), `src/lib/ab-pack.ts` (+ test), `src/lib/zip-stream.ts` (+ test)
+    - `src/components/ads/more-variations.tsx`
+    - `src/app/api/ads/[adId]/ab-pack/route.ts` (+ test)
+  - Changed:
+    - `src/server/orchestrator.ts` (+ test), `src/app/(dashboard)/app/ads/[adId]/actions.ts` (+ test) and `page.tsx`, `src/app/(dashboard)/app/create/actions.ts`
+    - `src/components/ads/ad-status.tsx`, `src/lib/r2.ts`, `config/ad-style.ts`
+    - `package.json` (fflate), `CLAUDE.md`, `DOCUMENTATION.md`, READMEs
+- **Env variables:** none new. No migration.
+- **Verified:** format, lint, typecheck, build, 384 app tests, `npm run db:test` (all 11). A test ZIP opened cleanly in Python's zipfile (CRC checked).
+- **Not done yet:** clicking through it in a browser (needs a finished ad, so the API keys + worker).
 
 ### Prompt 30 — 2026-12-18 — Captions: word timings, 5 styles, safe zones, caption editing
 
