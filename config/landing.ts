@@ -1,7 +1,14 @@
 // Landing-page copy. Edit the words here; the components only handle layout.
 // Prices and credit numbers come from config/pricing.ts, so they always match the plans.
 
-import { adsFor, creditCosts, freeTrial, getPlan, pricePerStandardAd } from "@config/pricing";
+import {
+  adsFor,
+  creditCosts,
+  creditValidity,
+  freeTrial,
+  getPlan,
+  pricePerStandardAd,
+} from "@config/pricing";
 import { formatPrice, siteConfig, type NavLink } from "@config/site";
 
 const starter = getPlan("starter");
@@ -320,7 +327,7 @@ export const pricingContent = {
   priceNote: "Billed monthly. Taxes may apply at checkout.",
   trial: {
     title: `Try it free: ${freeTrial.ads} ${freeTrial.tier.toLowerCase()} ads`,
-    description: `Get ${freeTrial.credits} trial credits — enough for ${freeTrial.ads} ${freeTrial.tier.toLowerCase()} ads (watermarked). No card needed.`,
+    description: `Get ${freeTrial.credits} trial credits — enough for ${freeTrial.ads} ${freeTrial.tier.toLowerCase()} ads (watermarked), valid for ${creditValidity.trialDays} days. No card needed.`,
     button: "Start free trial",
   },
   creditsTable: {
@@ -343,10 +350,9 @@ export const pricingContent = {
 // the Terms / Refund Policy) before launch.
 export const pricingFaq: { question: string; answer: string; link?: NavLink }[] = [
   {
-    // DRAFT: rollover policy not decided yet.
+    // Decided 2026-12-19 (Prompt 38): numbers from creditValidity in config/pricing.ts.
     question: "Do unused credits roll over?",
-    answer:
-      "Plan credits refresh on each billing date and unused credits don't roll over, so pick the plan that matches a normal month. You can switch plans at any time.",
+    answer: `Yes, once: unused plan credits stay for ${creditValidity.planRolloverMonths} more month after the month they came with, then expire. Extra credit packs last ${creditValidity.topUpMonths} months, free-trial credits ${creditValidity.trialDays} days. We always use the credits that expire first.`,
   },
   {
     question: "Is there a watermark?",

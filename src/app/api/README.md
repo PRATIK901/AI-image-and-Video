@@ -9,6 +9,10 @@ Built:
 - `api/webhooks/fal` — POST from fal when a job ends (our token + fal signature) → outputs to R2, commit / refund.
 - `api/webhooks/prodia` — POST with our token: asks Prodia about the job (Prodia has no webhooks).
 - `api/webhooks/fal` also moves the job's ad forward after answering (`advanceAfterJob`, via `after()`).
+- `api/cron/billing` — GET daily (Bearer `CRON_SECRET`): plans whose month ended become "payment
+  due" / ended, and credits whose time is up expire (`runBillingMaintenance`).
+- `api/webhooks/billing` — POST from the payment company → `getPaymentProvider().handleWebhook()`
+  (404 while payments are manual).
 - `api/cron/sync-jobs` — GET every 5 minutes (Bearer `CRON_SECRET`): finishes Prodia and stuck jobs, then
   moves forward every ad still being made.
 - `api/worker/safety-check` — POST from the render worker (Bearer `WORKER_SECRET`, `{ taskId, key }`):
@@ -20,9 +24,5 @@ Built:
   their hooks, streamed from R2 while it downloads (`src/lib/ab-pack.ts`, `src/lib/zip-stream.ts`).
 - `api/ads/[adId]/download` — GET `?variant=<id>&format=9:16` (signed-in user, RLS): one finished
   video as a download, named like the A/B pack (`src/server/ad-files.ts`).
-
-Planned:
-
-- `api/webhooks/billing` — payment provider events (provider not chosen yet).
 
 API keys are used only here and in `src/server`. Never in the browser.

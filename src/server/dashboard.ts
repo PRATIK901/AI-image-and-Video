@@ -3,7 +3,9 @@ import "server-only";
 import { cache } from "react";
 import type { ChecklistId } from "@config/app";
 import { galleryPageSize } from "@config/images";
+import { ledgerRanges } from "@config/billing";
 import { siteConfig } from "@config/site";
+import { ledgerPage, ledgerTypes, type CreditLot, type LedgerFilters } from "@/lib/billing";
 import type { StudioKind } from "@/lib/studio";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getProfile, requireOnboardedUser } from "@/server/account";
@@ -284,28 +286,71 @@ export async function listFavoritePresenterIds(userId: string) {
   return (data ?? []).map((row) => row.presenter_id);
 }
 
-/** Latest credit history rows for the billing page. */
-export async function getCreditHistory(workspaceId: string, limit = 50) {
+/**
+ * One page of the credit history for the billing page, newest first, with the filters from
+ * the address. Rows that change nothing (a finished job's 0) are left out. `total` = all
+ * matching rows.
+ */
+export async function getLedgerPage(workspaceId: string, filters: LedgerFilters) {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
+  const { from, to } = ledgerPage(filters.page);
+  let query = supabase
     .from("credit_ledger")
-    .select("id, amount, type, note, created_at")
+    .select("id, amount, type, note, created_at, expires_at, jobs(kind)", { count: "exact" })
     .eq("workspace_id", workspaceId)
+    .neq("amount", 0)
     .order("created_at", { ascending: false })
-    .limit(limit);
-  return data ?? [];
+    .range(from, to);
+  const types = ledgerTypes(filters.kind);
+  if (types) query = query.in("type", [...types]);
+  const days = ledgerRanges.find((range) => range.id === filters.range)?.days;
+  if (days) query = query.gte("created_at", new Date(Date.now() - days * 86_400_000).toISOString());
+  const { data, count } = await query;
+  return { rows: data ?? [], total: count ?? 0 };
 }
 
-/** The live subscription (trialing / active / past due), or null on the free trial. */
+export type LedgerRow = Awaited<ReturnType<typeof getLedgerPage>>["rows"][number];
+
+/** The live plan (trialing / active / payment due), or null on the free trial. */
 export async function getSubscription(workspaceId: string) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("subscriptions")
-    .select("plan_id, status, current_period_end, cancel_at_period_end")
+    .select("plan_id, status, current_period_start, current_period_end, cancel_at_period_end")
     .eq("workspace_id", workspaceId)
     .in("status", ["trialing", "active", "past_due"])
     .maybeSingle();
   return data;
+}
+
+/** Credit batches still valid (for "… credits expire on …", see creditSchedule()). */
+export async function getCreditLots(workspaceId: string): Promise<CreditLot[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("credit_ledger")
+    .select("amount, expires_at")
+    .eq("workspace_id", workspaceId)
+    .gt("amount", 0)
+    .in("type", ["trial", "topup", "grant"])
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  return (data ?? []).map((row) => ({ amount: row.amount, expiresAt: row.expires_at }));
+}
+
+/**
+ * Payments of the workspace (only owners and admins may see them: Row Level Security). The
+ * invoice list on the billing page; real invoice PDFs come with the payment company.
+ */
+export async function getPayments(workspaceId: string, limit = 24) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("payments")
+    .select(
+      "id, amount_minor, currency, status, credits, description, invoice_number, paid_at, created_at",
+    )
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return data ?? [];
 }
 
 // ---------- image studio ----------

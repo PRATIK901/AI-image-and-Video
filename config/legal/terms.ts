@@ -2,7 +2,7 @@
 // Terms of Service for /terms. Company details come from config/company.ts.
 
 import { company } from "@config/company";
-import { billing, freeTrial } from "@config/pricing";
+import { billing, creditValidity, freeTrial } from "@config/pricing";
 import { siteConfig } from "@config/site";
 import type { LegalDoc } from "./types";
 
@@ -57,7 +57,8 @@ export const termsDoc: LegalDoc = {
       body: [
         `Paid plans are billed every ${billing.period} in advance and include a number of credits. Each generation uses credits as shown on our Pricing page before you generate.`,
         `The free trial includes ${freeTrial.credits} trial credits. Trial Outputs are ${freeTrial.watermarked ? "watermarked and " : ""}for evaluation only.`,
-        "Credits have no cash value, cannot be transferred or sold, and are only used inside the service. Unused plan credits expire at the end of each billing period unless your plan says otherwise.",
+        "Credits have no cash value, cannot be transferred or sold, and are only used inside the service.",
+        `Unused plan credits roll over once: they stay usable for ${creditValidity.planRolloverMonths} more month after the billing period they came with, then expire. Top-up credits last ${creditValidity.topUpMonths} months and free-trial credits ${creditValidity.trialDays} days. We always use the credits that expire first.`,
         "Prices are shown in Indian Rupees (INR) or US Dollars (USD). Applicable taxes, such as GST, are added at checkout where required. Payments are processed by our payment partner; we do not store your full card details.",
         "We may change prices or credit costs. Changes to your plan price apply from your next billing period, and we will tell you in advance by email.",
         "Refunds of credits and payments follow our Refund Policy.",

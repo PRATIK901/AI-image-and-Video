@@ -58,6 +58,9 @@ export const siteConfig = {
   url: publicEnv.NEXT_PUBLIC_APP_URL,
   // TODO: replace with the real support inbox once the domain is bought.
   supportEmail: "support@yourbrand.com",
+  // TODO: your WhatsApp Business number with country code, digits only (e.g. "919876543210").
+  // Empty = the "contact us to upgrade" box shows only email.
+  whatsappNumber: "",
   // TODO: replace with the real profile links.
   social: {
     instagram: "https://instagram.com/yourbrand",

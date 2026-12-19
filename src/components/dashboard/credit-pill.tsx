@@ -1,72 +1,16 @@
 "use client";
 
-import type { RealtimeChannel } from "@supabase/supabase-js";
 import { CoinsIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { appHref } from "@config/app";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useLiveCredits } from "@/lib/use-live-credits";
 
 const format = (credits: number) => credits.toLocaleString("en-IN");
 
-/**
- * Credit balance that updates live: listens (Supabase Realtime) for new credit_ledger rows of
- * this workspace and re-reads the balance, so reserving, refunds and top-ups show instantly.
- */
+/** Credit balance in the top bar, updated live (useLiveCredits). Opens billing. */
 export function CreditPill({ workspaceId, initial }: { workspaceId: string; initial: number }) {
-  const [balance, setBalance] = useState(initial);
-
-  // A new server render (e.g. after switching workspace) brings a new starting value.
-  const [lastInitial, setLastInitial] = useState(initial);
-  if (initial !== lastInitial) {
-    setLastInitial(initial);
-    setBalance(initial);
-  }
-
-  useEffect(() => {
-    const supabase = createSupabaseBrowserClient();
-    let channel: RealtimeChannel | null = null;
-    let stopped = false;
-
-    const reload = async () => {
-      const { data } = await supabase
-        .from("workspace_credit_balance")
-        .select("balance")
-        .eq("workspace_id", workspaceId)
-        .maybeSingle();
-      if (!stopped && data?.balance != null) setBalance(data.balance);
-    };
-
-    const listen = async () => {
-      // Load the user's login token into Realtime first. Without it the channel joins as an
-      // anonymous visitor and Row Level Security sends no rows.
-      await supabase.realtime.setAuth();
-      if (stopped) return;
-      channel = supabase
-        .channel(`credits:${workspaceId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "credit_ledger",
-            filter: `workspace_id=eq.${workspaceId}`,
-          },
-          () => void reload(),
-        )
-        .subscribe((status) => {
-          // Catch anything that changed while the connection was being set up.
-          if (status === "SUBSCRIBED") void reload();
-        });
-    };
-    void listen();
-
-    return () => {
-      stopped = true;
-      if (channel) void supabase.removeChannel(channel);
-    };
-  }, [workspaceId]);
+  const balance = useLiveCredits(workspaceId, initial, "pill");
 
   return (
     <Link

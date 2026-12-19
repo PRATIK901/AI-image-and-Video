@@ -49,7 +49,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Ad templates (`/app/templates` + the `/app` home): 17 ready-made ad recipes (7 festivals, 5 sales & offers, 4 content styles, 1 agency pitch) with category filters, muted preview videos and "Trending now" for festivals coming up; "Use template" fills the create-ad wizard (hook styles, tone, music, caption style, end-card text, offer / festival); the ad's B-roll uses the template's camera directions                                                                                                                                                                                                                             | Done — 9 new app tests + 1 worker test; previews are the placeholder sample videos until real template videos exist                                                                    |
 | Abuse protection: Upstash rate limits per user and per IP on Generate (all credit orders), scripts, product import and uploads (higher limits on paid plans), sign-in codes limited per IP and per email; disposable emails refused at sign-up; one free trial per email / Google account and at most 3 per IP a day (`trial_claims`, hashes only); Cloudflare Turnstile on email sign-in (checked by Supabase); friendly "slow down" messages                                                                                                                                                                                                | Done — 15 SQL checks + 26 new app tests; needs the Upstash keys on Vercel, and the Turnstile site key + Supabase CAPTCHA setting together                                              |
 | Safety: text checks (product import / save, script offer & festival, hooks, image notes, creatives, captions, translations, Generate, every image / video job prompt) with polite reasons; output safety check (NSFW checker on fal) on studio images, a frame of studio videos and each finished ad's poster frame before they are shown; AI note inside every download (PNG / JPEG / MP4) + visible "AI-generated" label switch in the wizard (on by default for India); "Report this ad" on share pages (reports table + email to the admin); every block logged in `audit_log`; custom presenters "Coming soon with consent verification" | Done — 15 SQL checks + 37 new app tests + 4 worker tests; MP4 tagging checked with real FFmpeg; the fal check and the email need `FAL_KEY`, `RESEND_API_KEY`, `ADMIN_EMAIL`            |
-| Billing layer (provider-agnostic)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Not started                                                                                                                                                                            |
+| Billing (provider-agnostic, "manual" for now): `PaymentProvider` interface + a manual provider (the admin records UPI payments at `/admin/billing`: activate / renew a plan, top-up packs, bonus credits, cancel); plan renewals add the plan's credits; credits expire by rule (plan credits roll over 1 month, top-ups 12 months, trial 14 days) with a daily cron; top-up packs 500 / 1,500 / 4,000 in INR and USD; `/app/billing` (plan, balance, next expiry, filtered credit history, invoices list, "Payments coming soon" contact box); low-credit banner under 200                                                                   | Done — 43 SQL checks + 39 new app tests; real online payments wait for the payment company                                                                                             |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -152,9 +152,10 @@ I am rich/
     │   │                    #   app/actions.ts (switch workspace), create/ (wizard + actions.ts, draft-actions.ts), ads/ (+ [adId]/ live status + actions.ts: Retry),
     │   │                    #   products/ (+ [productId]/), presenters/, brand-kit/,
     │   │                    #   images/ (image studio + actions.ts; [imageId]/ ad creative maker), templates/, billing/, settings/
-    │   ├── admin/           # Admin panel at /admin
+    │   ├── admin/           # Admin panel at /admin: billing/ (record UPI payments, top-ups, bonus credits; ADMIN_EMAIL only) + actions.ts + test
     │   ├── api/             # Server endpoints: uploads/ (signed upload links), webhooks/fal + webhooks/prodia
-    │   │                    #   (job results), cron/sync-jobs (stuck jobs), worker/callback (render worker done),
+    │   │                    #   (job results), webhooks/billing (payment company, 404 while manual),
+    │   │                    #   cron/sync-jobs (stuck jobs), cron/billing (daily: plans ended, credits expired), worker/callback (render worker done),
     │   │                    #   ads/[adId]/ab-pack (Download A/B pack: ZIP + CSV), ads/[adId]/download (one video),
     │   │                    #   images/[imageId]/download (a gallery file, AI note inside); + tests
     │   ├── v/[shareId]/     # Public view-only page of a shared ad ("Made with" badge, noindex)
@@ -231,6 +232,8 @@ I am rich/
     │   ├── rate-limit.ts    # "Slow down" texts + the in-memory stand-in limiter (+ test)
     │   ├── email-rules.ts   # Disposable email check, normalizeEmail for trials (+ test)
     │   ├── email.ts         # Resend email (sendEmail)
+    │   ├── billing.ts       # Billing rules without network: periods, expiry dates, creditSchedule, history filters (+ test)
+    │   ├── use-live-credits.ts # Live credit balance (Realtime), used by the credit pill and the low-credit banner
     │   └── providers/       # AI providers (server-only): types.ts (AIProvider), fal.ts, prodia.ts,
     │                        #   openrouter.ts (generateJson), index.ts (getProvider) + tests
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
@@ -253,6 +256,9 @@ I am rich/
     │                        #   moderation.ts (checkText: text check + audit log; checkModeration: the job gate) + tests,
     │                        #   rate-limit.ts (slowDown / slowDownFor / signInSlowDown: Upstash limits per user + IP) + tests,
     │                        #   visitor.ts (requestIp, keyedHash: IPs and emails as keyed hashes),
+    │                        #   billing/ (types.ts PaymentProvider, records.ts database functions, manual.ts UPI by hand,
+    │                        #   index.ts getPaymentProvider) + tests, admin.ts (requireAdmin: ADMIN_EMAIL) + test,
+    │                        #   admin-billing.ts (/admin/billing data), cron-auth.ts (Bearer CRON_SECRET check),
     │                        #   output-safety.ts (NSFW check of finished images / video frames on fal) + tests,
     │                        #   reports.ts ("Report this ad": file_ad_report + email to the admin) + tests,
     │                        #   worker-auth.ts (the render worker's Bearer WORKER_SECRET check),
@@ -355,7 +361,7 @@ fal only sends webhooks to a public `https://` address, never to `localhost`. A 
 4. **Tell the app** to use it for webhooks: in `.env.local` set `WEBHOOK_BASE_URL=https://random-words-here.trycloudflare.com` (your address, no `/` at the end). Stop and restart `npm run dev` (env files are read at start).
 5. **Check it reaches you:** in a third terminal, `curl -X POST "https://random-words-here.trycloudflare.com/api/webhooks/fal?job=x&token=x"` → `{"error":"Invalid job token."}` (401). That answer came from your computer through the tunnel.
 6. Jobs created now get webhook URLs on the tunnel, and fal's results arrive on your computer. Watch the `npm run dev` terminal for `POST /api/webhooks/fal`.
-7. **Run the safety net by hand** (no scheduler on your computer): `curl -H "Authorization: Bearer <your CRON_SECRET>" http://localhost:3000/api/cron/sync-jobs` — Prodia jobs are only finished this way.
+7. **Run the safety net by hand** (no scheduler on your computer): `curl -H "Authorization: Bearer <your CRON_SECRET>" http://localhost:3000/api/cron/sync-jobs` — Prodia jobs are only finished this way. The daily billing job works the same way: `…/api/cron/billing`.
 8. When done: Ctrl+C in the tunnel terminal and empty `WEBHOOK_BASE_URL` again. Every new tunnel has a new address: repeat step 4.
 
 Anyone who knows the tunnel address can reach your local app while it runs — webhook routes still check the token and signature, but don't share the address.
@@ -445,34 +451,34 @@ Each variable is checked (with zod) the first time it is used. If it is missing 
 
 **Public** = visible in the browser (fine for these). **Secret** = server only, never share.
 
-| Variable                         | Type   | Required?                                   | Used for                                                           | Where to get it                                                                                             |
-| -------------------------------- | ------ | ------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`            | Public | No (default localhost:3000)                 | Site address for links, emails, previews                           | You choose: `http://localhost:3000` now, real domain later                                                  |
-| `NEXT_PUBLIC_SUPABASE_URL`       | Public | Yes                                         | Supabase project address                                           | supabase.com → project → Project Settings → Data API → Project URL                                          |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | Public | Yes                                         | Browser access to Supabase (RLS applies)                           | Project Settings → API Keys → Publishable key (or legacy `anon`)                                            |
-| `SUPABASE_SERVICE_ROLE_KEY`      | Secret | Yes                                         | Admin access (bypasses RLS)                                        | Project Settings → API Keys → Secret key (or legacy `service_role`)                                         |
-| `FAL_KEY`                        | Secret | Yes                                         | Avatars, voice, B-roll, images                                     | fal.ai/dashboard/keys → Add key                                                                             |
-| `PRODIA_API_KEY`                 | Secret | Yes                                         | Cheap draft videos                                                 | app.prodia.com/api → Create token (**needs Prodia Pro plan**)                                               |
-| `OPENROUTER_API_KEY`             | Secret | Yes                                         | Scripts and hooks                                                  | openrouter.ai/settings/keys → Create API key                                                                |
-| `OPENROUTER_MODEL`               | Server | No (default `google/gemini-2.5-flash-lite`) | Model for prompt help + text moderation (`src/server/llm.ts`)      | openrouter.ai/models → open a model → copy its id                                                           |
-| `R2_ACCOUNT_ID`                  | Secret | Yes                                         | Cloudflare account for storage                                     | dash.cloudflare.com → R2 Object Storage → Overview → Account details                                        |
-| `R2_ACCESS_KEY_ID`               | Secret | Yes                                         | Storage login (ID)                                                 | R2 Overview → API Tokens → Manage → Create Account API token                                                |
-| `R2_SECRET_ACCESS_KEY`           | Secret | Yes                                         | Storage login (password)                                           | Same screen, shown once                                                                                     |
-| `R2_BUCKET`                      | Secret | Yes                                         | Bucket name                                                        | The name you gave the bucket (e.g. `yourbrand-media`)                                                       |
-| `R2_PUBLIC_URL`                  | Secret | Yes                                         | Public link prefix for stored files                                | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)                                         |
-| `UPSTASH_REDIS_REST_URL`         | Secret | Yes (on Vercel; empty locally = memory)     | Rate limits                                                        | console.upstash.com → database → Connect / REST section                                                     |
-| `UPSTASH_REDIS_REST_TOKEN`       | Secret | Yes                                         | Rate limits                                                        | Same section (normal token, not read-only)                                                                  |
-| `RESEND_API_KEY`                 | Secret | Yes                                         | Sending email                                                      | resend.com/api-keys → Create API Key                                                                        |
-| `EMAIL_FROM`                     | Secret | No (Resend's test sender if empty)          | Who our emails come from                                           | A sender on a domain verified at resend.com/domains, e.g. `YourBrand <hello@yourbrand.com>`                 |
-| `ADMIN_EMAIL`                    | Secret | Yes (for "Report this ad")                  | Where abuse reports are emailed                                    | Your own inbox (while `EMAIL_FROM` is empty: your Resend account's email)                                   |
-| `NEXT_PUBLIC_SENTRY_DSN`         | Public | No (off if empty)                           | Error tracking                                                     | sentry.io → project → Settings → Client Keys (DSN)                                                          |
-| `NEXT_PUBLIC_POSTHOG_KEY`        | Public | No (off if empty)                           | Analytics                                                          | PostHog → Settings → Project → Project API key (`phc_…`)                                                    |
-| `NEXT_PUBLIC_POSTHOG_HOST`       | Public | No (default US)                             | Analytics server                                                   | `https://us.i.posthog.com` or `https://eu.i.posthog.com`                                                    |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public | No (no check if empty)                      | "Are you human" check on email sign-in                             | dash.cloudflare.com → Turnstile → your widget → Site Key (its Secret Key goes into Supabase, see Setup A.4) |
-| `WEBHOOK_SECRET`                 | Secret | Yes                                         | Proves webhook calls are for our jobs                              | Make it yourself (32+ random characters, command below)                                                     |
-| `WORKER_SECRET`                  | Secret | Yes                                         | Proves calls to `/api/worker/callback` come from our render worker | Make it yourself (different from `WEBHOOK_SECRET`); same value in the worker's settings                     |
-| `CRON_SECRET`                    | Secret | Yes                                         | Lets only the scheduler run the job sync                           | Make it yourself (32+ random characters); same value in Vercel                                              |
-| `WEBHOOK_BASE_URL`               | Secret | No                                          | Public address for webhooks (a tunnel)                             | Empty in production; your tunnel's https address when testing locally                                       |
+| Variable                         | Type   | Required?                                   | Used for                                                                                                        | Where to get it                                                                                             |
+| -------------------------------- | ------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`            | Public | No (default localhost:3000)                 | Site address for links, emails, previews                                                                        | You choose: `http://localhost:3000` now, real domain later                                                  |
+| `NEXT_PUBLIC_SUPABASE_URL`       | Public | Yes                                         | Supabase project address                                                                                        | supabase.com → project → Project Settings → Data API → Project URL                                          |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | Public | Yes                                         | Browser access to Supabase (RLS applies)                                                                        | Project Settings → API Keys → Publishable key (or legacy `anon`)                                            |
+| `SUPABASE_SERVICE_ROLE_KEY`      | Secret | Yes                                         | Admin access (bypasses RLS)                                                                                     | Project Settings → API Keys → Secret key (or legacy `service_role`)                                         |
+| `FAL_KEY`                        | Secret | Yes                                         | Avatars, voice, B-roll, images                                                                                  | fal.ai/dashboard/keys → Add key                                                                             |
+| `PRODIA_API_KEY`                 | Secret | Yes                                         | Cheap draft videos                                                                                              | app.prodia.com/api → Create token (**needs Prodia Pro plan**)                                               |
+| `OPENROUTER_API_KEY`             | Secret | Yes                                         | Scripts and hooks                                                                                               | openrouter.ai/settings/keys → Create API key                                                                |
+| `OPENROUTER_MODEL`               | Server | No (default `google/gemini-2.5-flash-lite`) | Model for prompt help + text moderation (`src/server/llm.ts`)                                                   | openrouter.ai/models → open a model → copy its id                                                           |
+| `R2_ACCOUNT_ID`                  | Secret | Yes                                         | Cloudflare account for storage                                                                                  | dash.cloudflare.com → R2 Object Storage → Overview → Account details                                        |
+| `R2_ACCESS_KEY_ID`               | Secret | Yes                                         | Storage login (ID)                                                                                              | R2 Overview → API Tokens → Manage → Create Account API token                                                |
+| `R2_SECRET_ACCESS_KEY`           | Secret | Yes                                         | Storage login (password)                                                                                        | Same screen, shown once                                                                                     |
+| `R2_BUCKET`                      | Secret | Yes                                         | Bucket name                                                                                                     | The name you gave the bucket (e.g. `yourbrand-media`)                                                       |
+| `R2_PUBLIC_URL`                  | Secret | Yes                                         | Public link prefix for stored files                                                                             | Bucket → Settings → Public Development URL (`https://pub-….r2.dev`)                                         |
+| `UPSTASH_REDIS_REST_URL`         | Secret | Yes (on Vercel; empty locally = memory)     | Rate limits                                                                                                     | console.upstash.com → database → Connect / REST section                                                     |
+| `UPSTASH_REDIS_REST_TOKEN`       | Secret | Yes                                         | Rate limits                                                                                                     | Same section (normal token, not read-only)                                                                  |
+| `RESEND_API_KEY`                 | Secret | Yes                                         | Sending email                                                                                                   | resend.com/api-keys → Create API Key                                                                        |
+| `EMAIL_FROM`                     | Secret | No (Resend's test sender if empty)          | Who our emails come from                                                                                        | A sender on a domain verified at resend.com/domains, e.g. `YourBrand <hello@yourbrand.com>`                 |
+| `ADMIN_EMAIL`                    | Secret | Yes (reports + admin)                       | Where abuse reports are emailed, **and the admin's sign-in email**: only this account can open `/admin/billing` | Your own inbox (while `EMAIL_FROM` is empty: your Resend account's email)                                   |
+| `NEXT_PUBLIC_SENTRY_DSN`         | Public | No (off if empty)                           | Error tracking                                                                                                  | sentry.io → project → Settings → Client Keys (DSN)                                                          |
+| `NEXT_PUBLIC_POSTHOG_KEY`        | Public | No (off if empty)                           | Analytics                                                                                                       | PostHog → Settings → Project → Project API key (`phc_…`)                                                    |
+| `NEXT_PUBLIC_POSTHOG_HOST`       | Public | No (default US)                             | Analytics server                                                                                                | `https://us.i.posthog.com` or `https://eu.i.posthog.com`                                                    |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public | No (no check if empty)                      | "Are you human" check on email sign-in                                                                          | dash.cloudflare.com → Turnstile → your widget → Site Key (its Secret Key goes into Supabase, see Setup A.4) |
+| `WEBHOOK_SECRET`                 | Secret | Yes                                         | Proves webhook calls are for our jobs                                                                           | Make it yourself (32+ random characters, command below)                                                     |
+| `WORKER_SECRET`                  | Secret | Yes                                         | Proves calls to `/api/worker/callback` come from our render worker                                              | Make it yourself (different from `WEBHOOK_SECRET`); same value in the worker's settings                     |
+| `CRON_SECRET`                    | Secret | Yes                                         | Lets only the scheduler run the job sync                                                                        | Make it yourself (32+ random characters); same value in Vercel                                              |
+| `WEBHOOK_BASE_URL`               | Secret | No                                          | Public address for webhooks (a tunnel)                                                                          | Empty in production; your tunnel's https address when testing locally                                       |
 
 Make a random secret:
 
@@ -564,6 +570,34 @@ Credits are like a prepaid wallet. Every change is one row in `credit_ledger` (a
 - **Security:** only the service role may call these functions; signed-in users and visitors get "permission denied" (tested).
 - **Price of an order — `estimateCredits(adConfig)`:** reads prices from the `models` table (never hard-coded) and adds up: ads (variations × tier price) + extra hooks (variations × hooks × hook price) + other languages (every finished video × extra languages × language price). Example: 2 HD ads with 2 extra hooks in English + Hindi = 2×400 + 4×50 + 6×50 = **1,300 credits**. Limits per order: 5 variations, 5 extra hooks each, 4 languages. The maths lives in `src/lib/credit-estimate.ts` (works in the browser too).
 - **Prices come from the tier presets** (see "AI model catalog" below): a tier costs what its preset's presenter model costs (`credits`, `credits_per_hook`); other languages cost the lip-sync model's `credits`. These match `creditCosts` in `config/pricing.ts` (a unit test checks the numbers).
+
+### Billing (`/app/billing`, `/admin/billing`)
+
+No payment company is chosen yet, so billing is built to work with any of them. Today it runs in **"manual" mode**: people contact us, pay by UPI, and you (the admin) record the payment. When a payment company is picked, only one new file is needed.
+
+- **How it fits together** (`src/server/billing/`):
+  - `types.ts` — the `PaymentProvider` interface every payment company implements: `createCheckout(item, workspace, currency)`, `handleWebhook(request)`, `cancelSubscription()`, `getPortalUrl()`.
+  - `records.ts` — what any provider writes, through Postgres functions (one transaction each, service role only): `record_plan_payment`, `record_topup_payment`, `cancel_subscription`, plus the daily `close_ended_subscriptions` + `expire_due_credits`. Recording the same payment twice changes nothing (matched by provider + payment reference).
+  - `manual.ts` — the provider in use: the buy buttons show a "Payments coming soon — contact us on WhatsApp or email" box with the request already written (plan / pack, price, workspace, account email); the admin's `activatePlan`, `addTopUp`, `grantBonus`.
+  - `index.ts` — `getPaymentProvider()` picks the provider named in `config/billing.ts` (`paymentProviderId`).
+- **Plans** come from `config/pricing.ts` (the `plans` table is filled from it automatically before each plan payment). Paying for a plan starts its month and adds its credits. Paying for the same plan again before the month ends adds the _next_ month (no days lost). A plan that isn't renewed becomes **Payment due** after its month, then **ended** after 7 grace days (`renewalGraceDays`). Cancelling keeps the plan until its month ends (or ends it now).
+- **Top-up packs** (`topUpPacks` in `config/pricing.ts`): 500 credits ₹649 / $9, 1,500 credits ₹1,799 / $25, 4,000 credits ₹4,399 / $59. Slightly dearer per credit than the plans, so plans stay the better deal.
+- **When credits expire (decided 2026-12-19)** — `creditValidity` in `config/pricing.ts`, also stated in the Terms, Refund Policy and pricing FAQ:
+
+  | Credits                      | How long they last                                             |
+  | ---------------------------- | -------------------------------------------------------------- |
+  | Plan credits                 | Their month **+ 1 more month** (unused credits roll over once) |
+  | Top-up packs                 | 12 months                                                      |
+  | Free trial                   | 14 days (set by the database when the trial is given)          |
+  | Bonus credits from the admin | Never expire                                                   |
+
+  Spending always uses the credits that expire first, so expiry only takes what is really left of an old batch. Each credit row that adds credits carries `expires_at`; the daily cron (`GET /api/cron/billing`, 00:30 UTC = 6 am India, Bearer `CRON_SECRET`) adds one "Credits expired" row per workspace (the ledger stays append-only) and marks handled batches in `credit_lot_expiries`.
+
+- **`/app/billing`**: balance ("about X standard ads", "N of them expire on …"), current plan (Free trial / plan with "paid until", "Cancelled: ends on …", "Payment due"), plan cards and top-up packs with **Upgrade / Renew / Switch / Buy** (→ the contact box), the plan rollover rule, **Credit history** (filters "Show" — everything / credits added / spent / refunds / bonus / expired — and "When" — 30 days / 90 days / 12 months / all time, in the address; 25 rows a page with Newer / Older; each row says what it was, e.g. "Held for a job: AI presenter video", and "Valid until …" for credits that expire), **Invoices** (payments so far; invoice PDFs come with the payment company).
+- **Low-credit banner**: under the top bar on every app page while the balance is below 200 (`lowCreditThreshold` = one standard ad), live, with "Get more credits"; × hides it until the next page load.
+- **`/admin/billing`** (only for the person signed in with `ADMIN_EMAIL`; everyone else gets "page not found"): search a workspace by owner email, name or id → its balance, plan, latest credits and payments, and forms to **record a plan payment** (plan, currency, amount received — the plan price is filled in, UPI reference / UTR), **record a top-up**, **give bonus credits** (or a negative correction, with a note the customer sees) and **cancel** (end with its month / now). Every change is in `audit_log` with you as the actor.
+- **Contact details** for the coming-soon box: `siteConfig.supportEmail` and `siteConfig.whatsappNumber` in `config/site.ts` (WhatsApp is shown only when the number is filled in).
+- **Adding a payment company later:** write `src/server/billing/<name>.ts` implementing `PaymentProvider` (its checkout opens the company's payment page; its webhook — `POST /api/webhooks/billing` — checks the signature and calls `recordPlanPayment` / `recordTopUpPayment`), add it to `index.ts`, switch `paymentProviderId`. Ask before adding the paid service.
 
 ### Jobs: running AI work and getting the results back
 
@@ -1090,6 +1124,8 @@ Styles for headings, lists, quotes and links are in `src/mdx-components.tsx`. Do
 | Bullet list on every plan card                                                 | `planFeatures`               |
 | Free trial (credits, number of ads, watermark, card needed)                    | `freeTrial`                  |
 | Yearly billing on/off                                                          | `billing.yearlyAvailable`    |
+| Top-up packs (credits, ₹ and $)                                                | `topUpPacks`                 |
+| How long credits last (rollover, top-ups, trial)                               | `creditValidity`             |
 
 Everything else updates by itself: the cards, "about X ads", price per ad, the calculator, the credits table, the trial texts in the hero / CTA, the landing comparison table ("From ~₹200 / $2.9") and the Agency use-case bullet. Page words and FAQ answers are in `config/landing.ts` (`pricingContent`, `pricingFaq`).
 
@@ -1397,6 +1433,18 @@ npm run format:check
 3. **Real run** (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`, the tunnel): fill `worker/.env`, start the app, then `cd worker && npm run dev`. Generate an ad; when its steps are ✓, the worker log shows `Claimed … Done`, the status page's Assembly turns ✓ and the ad is **Ready**; R2 has `workspaces/<id>/renders/<ad>/ad-9x16.mp4`. In Supabase `render_tasks`: `status succeeded`, `output_key`, `poster_key`; in `ad_variants`: `thumbnail_key` and `ai_label_embedded = true`.
 4. **Retries:** stop the worker mid-render with Ctrl+C → the task is `queued` again. Delete a voice file from R2 and run → `Failed: Missing file…`, retried twice, then the ad shows Needs retry.
 
+**Billing**
+
+1. `npm run dev`, sign in → `/app/billing`: your balance, "Free trial" with 14 days, the 3 plans and 3 top-up packs in your workspace's currency, the credit history and "No invoices yet".
+2. Click **Upgrade** on Growth → the "Payments coming soon" box with **Email us** (and **Chat on WhatsApp** once `whatsappNumber` is set in `config/site.ts`); the email opens with the request written out.
+3. Credit history: change **Show** to "Spent" and **When** to "All time" → the address changes (`?kind=spent&range=all`) and only spending rows stay. Reload: the filters stay.
+4. Admin: put your own sign-in email in `ADMIN_EMAIL` (`.env.local`), restart → open `/admin/billing`, search your email → your workspace → **Plan paid**: Growth, amount filled in, reference `TEST-UTR-1` → **Record payment and activate** → "Plan active. New balance: …". Press it again with the same reference → "already recorded: nothing changed".
+5. Back on `/app/billing` (the balance in the top bar already moved): plan "Growth · paid until <next month>", the history shows "Growth plan, …" with "Valid until" two months away, Invoices lists the payment.
+6. Give a bonus of −(your balance − 100) with the note "Test" → the yellow "Only 100 credits left" banner appears on every app page at once; × hides it. Give it back with a positive bonus.
+7. Signed in with another account, `/admin/billing` shows "page not found".
+8. Daily job: `curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/billing` → `{"plansChanged":0,"workspacesExpired":0,"creditsExpired":0}`; without the header → 401.
+9. `npm run db:test` → `all_billing_tests_passed: 43` (expiry maths, payments twice, renewals, rollover, cancel, payment due → ended).
+
 **Abuse protection**
 
 1. `npm test` (limits, messages, email rules, sign-in, onboarding, actions, upload route) and `npm run db:test` → `all_trial_limit_tests_passed: 15`.
@@ -1553,6 +1601,11 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 8. Good to know (gotchas)
 
+- **Recording a UPI payment twice is safe, a typo isn't:** the reference (UTR) is what makes a payment unique. Use the real UTR from your UPI app; the same UTR again changes nothing, a different one adds the credits again. Mistakes are fixed with a negative bonus (with a note).
+- **Billing's daily job must run** (`/api/cron/billing`, daily, works on Vercel Hobby). Without it plans never become "Payment due" and old credits never expire. Every payment recorded also expires that workspace's due credits first.
+- **Old free trials don't expire:** trial credits given before 2026-12-19 have no expiry date (dev data only). A refund of a job held before its batch expired comes back without an expiry date (rare, and in the customer's favour).
+- **`ADMIN_EMAIL` is also the admin login.** Changing it changes who can open `/admin/billing`. While it's empty nobody can.
+
 - **On Vercel, set the Upstash keys.** Without them every server instance counts limits on its own (and forgets them), so the limits are much weaker. Upstash's free plan is plenty to start.
 - **Turnstile: set the site key and Supabase's CAPTCHA secret together.** Only Supabase's part on → every email sign-in fails with "the check didn't work". Only the site key → the check shows but nothing verifies it.
 - **Changing `WEBHOOK_SECRET` resets the trial memory** (old `trial_claims` hashes no longer match), so people could get a second trial. Keep it fixed once you have users.
@@ -1677,6 +1730,23 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 38 — 2026-12-19 — Billing without a payment company (manual UPI for now)
+
+- **Request:** Provider-agnostic billing: `PaymentProvider` interface (`createCheckout`, `handleWebhook`, `cancelSubscription`, `getPortalUrl`); a "manual" provider so the admin can mark a plan active and grant credits for beta users paying by UPI; plans from the pricing config; monthly renewals grant the plan's credits with a documented rollover rule (unused paid credits roll over 1 month, trial credits expire after 14 days); top-up packs (500 / 1,500 / 4,000) in INR and USD; `/app/billing` with current plan, balance, filtered usage history, invoices placeholder and upgrade / top-up buttons that say "Payments coming soon — contact us on WhatsApp / email"; a low-credit banner below 200. Update the documentation.
+- **Decided:** plan credits last their month + 1; top-ups 12 months; trial 14 days; admin bonuses never; oldest-expiring credits are used first. No admin role existed: the admin is the account signed in with `ADMIN_EMAIL`. Terms, Refund Policy and the pricing FAQ (which said credits don't roll over) now state the rule; legal "last updated" 19 December 2026.
+- **Done:**
+  - Migrations (pushed, types regenerated): `20261219152428_billing_entry_types.sql` (ledger type `expire`), `20261219152500_billing.sql` (`credit_ledger.expires_at` + checks, trial expiry trigger, `credit_lot_expiries`, `expire_credits`, `expire_due_credits`, `record_plan_payment`, `record_topup_payment`, `cancel_subscription`, `close_ended_subscriptions`; service role only). SQL tests `supabase/tests/billing.test.sql` (43), added to `npm run db:test`.
+  - `config/pricing.ts` (`topUpPacks`, `creditValidity`), `config/billing.ts` (provider, threshold, grace days, contact texts, history filters and labels), `siteConfig.whatsappNumber`.
+  - `src/server/billing/` (types, records, manual provider, index), `src/lib/billing.ts`, `/api/cron/billing` (daily in `vercel.json`), `/api/webhooks/billing`, shared `src/server/cron-auth.ts` (also used by sync-jobs).
+  - `/app/billing` rewritten (+ `actions.ts` `startCheckout`), `CheckoutButton`, `LedgerFilters`, `LowCreditBanner` in the app layout, `useLiveCredits` (the credit pill uses it too).
+  - `/admin/billing` + actions, `requireAdmin()`, admin data in `src/server/admin-billing.ts`.
+- **Files:**
+  - New: `config/billing.ts`, `src/lib/billing.ts` (+ test), `src/lib/use-live-credits.ts`, `src/server/billing/{types,records,manual,index}.ts` (+ `manual.test.ts`), `src/server/admin.ts` (+ test), `src/server/admin-billing.ts`, `src/server/cron-auth.ts`, `src/app/(dashboard)/app/billing/actions.ts` (+ test), `src/app/admin/billing/page.tsx`, `actions.ts` (+ test), `src/app/api/cron/billing/route.ts`, `src/app/api/webhooks/billing/route.ts`, `src/components/billing/` (`checkout-button.tsx`, `ledger-filters.tsx`, `low-credit-banner.tsx`, README), `src/components/admin/` (`billing-admin-forms.tsx`, README), both migrations, `supabase/tests/billing.test.sql`
+  - Changed: `config/pricing.ts`, `config/site.ts`, `config/landing.ts`, `config/legal/terms.ts`, `config/legal/refunds.ts`, `config/company.ts`, `src/app/(dashboard)/app/billing/page.tsx`, `src/app/(dashboard)/app/layout.tsx`, `src/app/api/cron/sync-jobs/route.ts`, `src/app/api/webhooks/routes.test.ts`, `src/components/dashboard/credit-pill.tsx`, `src/server/dashboard.ts`, `src/lib/supabase/types.ts`, `vercel.json`, `package.json`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs
+- **New env variables:** none (`ADMIN_EMAIL` now also names the admin).
+- **Verified:** format, lint, typecheck, build, 566 app tests, `npm run db:test` (all 17 files); in the built app `/api/cron/billing` answers 401 without the secret, the billing webhook 404, and `/app/billing` + `/admin/billing` send signed-out visitors to sign-in.
+- **Not done yet:** a real payment company (checkout pages, webhooks, automatic renewals, invoice PDFs with GST); the WhatsApp number (`config/site.ts`); the billing page wasn't clicked through signed in here (see "How to test → Billing").
 
 ### Prompt 37 — 2026-12-19 — Abuse protection: rate limits, disposable emails, trial limits, Turnstile
 

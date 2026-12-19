@@ -102,3 +102,13 @@ Never import anything from here into a client component (`"use client"`).
 - `visitor.ts` — `requestIp()` (the visitor's IP) and `keyedHash(purpose, value)` (HMAC, so IPs and
   emails are stored only as hashes: reports, free trials).
 - `worker-auth.ts` — `isWorkerRequest()`: the render worker's `Bearer WORKER_SECRET` check.
+- `cron-auth.ts` — `isCronRequest()`: the cron routes' `Bearer CRON_SECRET` check.
+- `billing/` — billing without a chosen payment company: `types.ts` (`PaymentProvider`,
+  `BillingItem`, `CheckoutResult`), `records.ts` (the Postgres billing functions: plan / top-up
+  payments, cancel, daily maintenance; `BillingError`), `manual.ts` (the provider in use: "contact
+  us" checkout; the admin's `activatePlan`, `addTopUp`, `grantBonus`), `index.ts`
+  (`getPaymentProvider()`). Tests: `manual.test.ts`; SQL: `supabase/tests/billing.test.sql`.
+- `admin.ts` — `requireAdmin()` / `isAdminEmail()`: the admin is the account with `ADMIN_EMAIL`
+  (404 for everyone else). Tests: `admin.test.ts`.
+- `admin-billing.ts` — `/admin/billing` data with the admin client: `searchWorkspaces()`,
+  `getWorkspaceBilling()`. Call only after `requireAdmin()`.

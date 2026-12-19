@@ -29,7 +29,7 @@ export const company = {
     hours: "Monday to Friday, 10:00–18:00 IST (except public holidays)",
   },
   /** Shown at the top of every legal page. Update whenever a policy changes. */
-  legalLastUpdated: "17 December 2026",
+  legalLastUpdated: "19 December 2026",
 };
 
 export const aboutContent = {

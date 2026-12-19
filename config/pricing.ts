@@ -114,6 +114,38 @@ export const billing = {
   yearlyAvailable: false,
 };
 
+// ---------------------------------------------------------------------------
+// Top-up packs: extra credits without changing plan (one-off payments)
+// ---------------------------------------------------------------------------
+
+export type TopUpPackId = "credits-500" | "credits-1500" | "credits-4000";
+
+export type TopUpPack = {
+  id: TopUpPackId;
+  credits: number;
+  /** Price in whole units (₹ or $). A bit more per credit than a plan; bigger packs cost less. */
+  price: Record<Currency, number>;
+};
+
+export const topUpPacks: TopUpPack[] = [
+  { id: "credits-500", credits: 500, price: { INR: 649, USD: 9 } },
+  { id: "credits-1500", credits: 1500, price: { INR: 1799, USD: 25 } },
+  { id: "credits-4000", credits: 4000, price: { INR: 4399, USD: 59 } },
+];
+
+/**
+ * How long credits last (spending always uses the credits that expire first):
+ * - free trial: `trialDays` after sign-up (the database sets this too: change both);
+ * - plan credits: their billing month + `planRolloverMonths` (unused credits roll over once);
+ * - top-up packs: `topUpMonths`;
+ * - bonus credits from us: never.
+ */
+export const creditValidity = {
+  trialDays: 14,
+  planRolloverMonths: 1,
+  topUpMonths: 12,
+} as const;
+
 export const freeTrial = {
   credits: 600,
   /** 600 credits = 3 standard ads. */
@@ -154,6 +186,16 @@ export function pricePerStandardAd(plan: Plan, currency: Currency): number {
 /** Cheapest plan that covers the credits needed, or null if even the biggest plan is too small. */
 export function recommendPlan(creditsNeeded: number): Plan | null {
   return plans.find((plan) => plan.credits >= creditsNeeded) ?? null;
+}
+
+export function isTopUpPackId(value: unknown): value is TopUpPackId {
+  return topUpPacks.some((pack) => pack.id === value);
+}
+
+export function getTopUpPack(id: TopUpPackId): TopUpPack {
+  const pack = topUpPacks.find((candidate) => candidate.id === id);
+  if (!pack) throw new Error(`Unknown top-up pack: ${id}`);
+  return pack;
 }
 
 /** Sign-up link that remembers the chosen plan: /signup?plan=growth */

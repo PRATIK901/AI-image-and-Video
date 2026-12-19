@@ -14,6 +14,14 @@ const state = vi.hoisted(() => ({
   advanced: [] as string[],
   later: [] as (() => Promise<unknown>)[],
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/server/billing/records", () => ({
+  runBillingMaintenance: async () => ({
+    plansChanged: 1,
+    workspacesExpired: 2,
+    creditsExpired: 300,
+  }),
+}));
 // after() runs its callback once the answer is sent: here we run it by hand
 vi.mock("next/server", () => ({
   after: (callback: () => Promise<unknown>) => state.later.push(callback),
@@ -43,6 +51,8 @@ const { ProviderError } = await import("@/lib/providers/types");
 const fal = await import("./fal/route");
 const prodia = await import("./prodia/route");
 const cron = await import("../cron/sync-jobs/route");
+const billingCron = await import("../cron/billing/route");
+const billingWebhook = await import("./billing/route");
 
 const post = (route: { POST: (r: Request) => Promise<Response> }, query = "?job=job-1&token=t") =>
   route.POST(
@@ -112,5 +122,35 @@ describe("GET /api/cron/sync-jobs", () => {
     const response = await get(`Bearer ${"c".repeat(64)}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ checked: 0, ads: { advanced: 2 } });
+  });
+});
+
+describe("GET /api/cron/billing", () => {
+  const get = (auth?: string) =>
+    billingCron.GET(
+      new Request("https://app.example.com/api/cron/billing", {
+        headers: auth ? { authorization: auth } : {},
+      }),
+    );
+
+  it("runs the daily billing job only with the CRON_SECRET bearer token", async () => {
+    expect((await get()).status).toBe(401);
+    expect((await get("Bearer wrong")).status).toBe(401);
+    const response = await get(`Bearer ${"c".repeat(64)}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      plansChanged: 1,
+      workspacesExpired: 2,
+      creditsExpired: 300,
+    });
+  });
+});
+
+describe("POST /api/webhooks/billing", () => {
+  it("answers 404 while payments are manual (no provider webhooks)", async () => {
+    const response = await billingWebhook.POST(
+      new Request("https://app.example.com/api/webhooks/billing", { method: "POST", body: "{}" }),
+    );
+    expect(response.status).toBe(404);
   });
 });

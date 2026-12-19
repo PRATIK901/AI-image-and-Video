@@ -419,6 +419,7 @@ export type Database = {
           amount: number
           created_at: string
           created_by: string | null
+          expires_at: string | null
           id: string
           job_id: string | null
           note: string | null
@@ -431,6 +432,7 @@ export type Database = {
           amount: number
           created_at?: string
           created_by?: string | null
+          expires_at?: string | null
           id?: string
           job_id?: string | null
           note?: string | null
@@ -442,6 +444,7 @@ export type Database = {
           amount?: number
           created_at?: string
           created_by?: string | null
+          expires_at?: string | null
           id?: string
           job_id?: string | null
           note?: string | null
@@ -480,6 +483,57 @@ export type Database = {
           },
           {
             foreignKeyName: "credit_ledger_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_lot_expiries: {
+        Row: {
+          expire_ledger_id: string | null
+          ledger_id: string
+          processed_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expire_ledger_id?: string | null
+          ledger_id: string
+          processed_at?: string
+          workspace_id: string
+        }
+        Update: {
+          expire_ledger_id?: string | null
+          ledger_id?: string
+          processed_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_lot_expiries_expire_ledger_id_fkey"
+            columns: ["expire_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "credit_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_lot_expiries_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: true
+            referencedRelation: "credit_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_lot_expiries_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "credit_lot_expiries_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1679,6 +1733,19 @@ export type Database = {
       }
     }
     Functions: {
+      cancel_subscription: {
+        Args: {
+          p_actor?: string
+          p_immediately: boolean
+          p_workspace_id: string
+        }
+        Returns: {
+          cancel_at_period_end: boolean
+          current_period_end: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          subscription_id: string
+        }[]
+      }
       claim_render_task: {
         Args: {
           p_max_attempts?: number
@@ -1715,6 +1782,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      close_ended_subscriptions: {
+        Args: { p_grace_days: number; p_now?: string }
+        Returns: {
+          status: Database["public"]["Enums"]["subscription_status"]
+          subscription_id: string
+          workspace_id: string
+        }[]
+      }
       commit_credits: {
         Args: { p_job_id: string }
         Returns: {
@@ -1744,6 +1819,17 @@ export type Database = {
         Returns: {
           trial_granted: boolean
           trial_refusal: string
+          workspace_id: string
+        }[]
+      }
+      expire_credits: {
+        Args: { p_now?: string; p_workspace_id: string }
+        Returns: number
+      }
+      expire_due_credits: {
+        Args: { p_now?: string }
+        Returns: {
+          expired: number
           workspace_id: string
         }[]
       }
@@ -1819,6 +1905,49 @@ export type Database = {
         Returns: boolean
       }
       is_workspace_member: { Args: { ws: string }; Returns: boolean }
+      record_plan_payment: {
+        Args: {
+          p_actor?: string
+          p_amount_minor: number
+          p_credits: number
+          p_credits_expire_at: string
+          p_currency: string
+          p_note: string
+          p_period_end: string
+          p_period_start: string
+          p_plan_id: string
+          p_provider: string
+          p_provider_payment_id: string
+          p_provider_subscription_id: string
+          p_workspace_id: string
+        }
+        Returns: {
+          already_recorded: boolean
+          balance: number
+          ledger_id: string
+          payment_id: string
+          subscription_id: string
+        }[]
+      }
+      record_topup_payment: {
+        Args: {
+          p_actor?: string
+          p_amount_minor: number
+          p_credits: number
+          p_credits_expire_at: string
+          p_currency: string
+          p_note: string
+          p_provider: string
+          p_provider_payment_id: string
+          p_workspace_id: string
+        }
+        Returns: {
+          already_recorded: boolean
+          balance: number
+          ledger_id: string
+          payment_id: string
+        }[]
+      }
       refund_credits: {
         Args: { p_job_id: string; p_reason: string }
         Returns: {
@@ -1876,6 +2005,7 @@ export type Database = {
         | "refund"
         | "trial"
         | "grant"
+        | "expire"
       job_kind:
         | "script"
         | "voice"
@@ -2071,6 +2201,7 @@ export const Constants = {
         "refund",
         "trial",
         "grant",
+        "expire",
       ],
       job_kind: [
         "script",

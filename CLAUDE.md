@@ -239,6 +239,14 @@ All via **fal.ai** unless noted.
 - Sign-up: disposable emails are refused with `isDisposableEmail()` (`src/lib/email-rules.ts`) when a code is sent and at onboarding. Free trials are given only by `complete_onboarding()` (one per `normalizeEmail()` hash and Google account, `trialLimits.perIpPerDay` per IP; table `trial_claims`, server only).
 - The email sign-in form sends a Turnstile token (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) as `captchaToken`; Supabase checks it (its CAPTCHA setting holds the secret). Set both together.
 
+**Billing rules (built in Prompt 38):**
+
+- Billing never names a payment company outside `src/server/billing/`: pages and actions use `getPaymentProvider()` (`createCheckout` / `handleWebhook` / `cancelSubscription` / `getPortalUrl`). A new company = a new `PaymentProvider` file + `paymentProviderId` in `config/billing.ts` (ask first: paid service). Today it is `"manual"`: buy buttons show the "Payments coming soon" contact box, and the admin records UPI payments at `/admin/billing`.
+- Payments, plans and paid credits are written only by `src/server/billing/records.ts` (Postgres functions `record_plan_payment`, `record_topup_payment`, `cancel_subscription`; idempotent per provider + payment reference). Plans come from `config/pricing.ts` (synced into `plans` on use); top-up packs and how long credits last (`topUpPacks`, `creditValidity`) live there too, and the Terms / Refund Policy / pricing FAQ read `creditValidity`: change the rule in one place.
+- Credit rows that add credits may carry `expires_at` (plan credits: period end + `planRolloverMonths`; top-ups: `topUpMonths`; trial: set by the database; admin bonuses: none). Expiry is only `expire_credits()` (oldest-expiring used first), run by the daily `/api/cron/billing` and before each payment; dates come from `src/lib/billing.ts`.
+- Admin pages call `requireAdmin()` (`src/server/admin.ts`: the account with `ADMIN_EMAIL`, 404 otherwise) inside `<Suspense>`, and every admin action calls it again. Cron routes check `isCronRequest()` (`src/server/cron-auth.ts`).
+- The live balance in the browser comes from `useLiveCredits()` (give each user of it its own `name`); the low-credit threshold is `lowCreditThreshold` in `config/billing.ts`.
+
 **Ad template rules (built in Prompt 35):**
 
 - Ad templates (recipes) live only in `config/templates.ts`; a recipe's choices must be valid ids from `config/hooks.ts`, `config/brand-kit.ts` (tones, end-card text ≤ `CTA_MAX_LENGTH`) and `config/ad-style.ts` (the test checks it). Recipes keep rule 6: no medical / body / income claims, no fake testimonials, never an invented discount, deadline or stock number; set `offer` only where the template is the offer itself (COD, free delivery) and say "only if true" in its `note`.

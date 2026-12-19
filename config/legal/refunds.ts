@@ -3,7 +3,7 @@
 // DRAFT: payment refunds (section 3) depend on the payment provider — confirm before launch.
 
 import { company } from "@config/company";
-import { billing, freeTrial } from "@config/pricing";
+import { billing, creditValidity, freeTrial } from "@config/pricing";
 import { siteConfig } from "@config/site";
 import type { LegalDoc } from "./types";
 
@@ -56,7 +56,8 @@ export const refundsDoc: LegalDoc = {
       id: "credits",
       title: "4. Credits",
       body: [
-        "Credits have no cash value and can't be exchanged for money, transferred or sold. Unused plan credits expire at the end of each billing period and don't roll over.",
+        "Credits have no cash value and can't be exchanged for money, transferred or sold.",
+        `Unused plan credits roll over once: they stay usable for ${creditValidity.planRolloverMonths} more month after the billing period they came with, then expire. Top-up credits last ${creditValidity.topUpMonths} months and free-trial credits ${creditValidity.trialDays} days. We always use the credits that expire first.`,
         `Free trial credits (${freeTrial.credits}) have no monetary value and are not refundable.`,
       ],
     },

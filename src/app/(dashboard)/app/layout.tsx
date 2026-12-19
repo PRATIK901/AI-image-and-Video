@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LowCreditBanner } from "@/components/billing/low-credit-banner";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { AppTopBar } from "@/components/dashboard/app-top-bar";
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
+import { getAppContext } from "@/server/dashboard";
 
 // The signed-in app is private: keep it out of search engines.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+/** "Running low on credits" (only shows below the threshold, config/billing.ts). */
+async function LowCredits() {
+  const { workspace, credits } = await getAppContext();
+  return <LowCreditBanner workspaceId={workspace.id} initial={credits} />;
+}
 
 // App shell for /app/*: sidebar (large screens), top bar, page, bottom tab bar (phones).
 // The frame is static and shows instantly; user data streams into it. The top bar calls
@@ -21,6 +30,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppTopBar />
+        <Suspense fallback={null}>
+          <LowCredits />
+        </Suspense>
         {/* Room at the bottom for the phone tab bar */}
         <main id="main" className="flex-1 pb-24 lg:pb-0">
           {children}

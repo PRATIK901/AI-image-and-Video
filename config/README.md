@@ -19,6 +19,9 @@ Plain settings files that are not secrets.
 - `app.ts` — the signed-in app: sections (sidebar, phone tabs, "More"), `appHref()` / `appTitle()`, `brandKitHref()`, `productHref()`, `adHref()` (an ad's status page), `createAdHref({ product, template, draft })`, home checklist steps.
 - `limits.ts` — abuse limits: rate limits per plan and per IP (generate, scripts, import, uploads),
   sign-in codes per IP / email, free trials per IP a day (passed to `complete_onboarding`).
+- `billing.ts` — billing screens and rules: payment provider in use (`"manual"`), low-credit
+  threshold, renewal grace days, the "Payments coming soon" texts, credit-history filters and labels.
+  Prices, top-up packs and how long credits last (`topUpPacks`, `creditValidity`) are in `pricing.ts`.
 - `safety.ts` — the visible "AI-generated" label default (on for India), "Report this ad" reasons
   (match the database enum `report_reason`) and limits, custom presenters ("coming soon").
 - `templates.ts` — ad templates: 17 recipes that prefill the create-ad wizard (category, season dates for "Trending now", preview, copy, hook styles, tone, music, captions, end-card text, B-roll directions). Trending logic: `src/lib/templates.ts`.

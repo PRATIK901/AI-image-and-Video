@@ -1,5 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
-import { serverEnv } from "@/lib/env";
+import { isCronRequest } from "@/server/cron-auth";
 import { syncStuckJobs } from "@/server/jobs";
 import { advanceActiveAds } from "@/server/orchestrator";
 
@@ -8,14 +7,8 @@ import { advanceActiveAds } from "@/server/orchestrator";
 // and sends "Authorization: Bearer <CRON_SECRET>". Any other scheduler can call it the same way.
 // Then it moves forward every ad still being made (in case a webhook's follow-up was lost).
 
-function isAuthorized(request: Request) {
-  const expected = Buffer.from(`Bearer ${serverEnv.CRON_SECRET}`);
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!isCronRequest(request)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
