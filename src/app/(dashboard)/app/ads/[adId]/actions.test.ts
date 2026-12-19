@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// retryAd(), editCaptions(), writeHook() and makeVariations(): the ad page's server actions. The server code is replaced by fakes.
+// The ad page's server actions: retry, captions, variations, share, rename, duplicate, delete. The server code is replaced by fakes.
 
 const state = vi.hoisted(() => ({ outcome: "ok" as string, calls: [] as unknown[][] }));
 
@@ -37,7 +37,15 @@ const errors = vi.hoisted(() => {
       super(message);
     }
   }
-  return { CreditError, OrchestratorError, CaptionEditError, VariationError };
+  class AdActionError extends Error {
+    constructor(
+      readonly code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  }
+  return { CreditError, OrchestratorError, CaptionEditError, VariationError, AdActionError };
 });
 vi.mock("@/server/captions", () => ({
   CaptionEditError: errors.CaptionEditError,
@@ -48,6 +56,30 @@ vi.mock("@/server/captions", () => ({
   },
 }));
 vi.mock("@/server/credits", () => ({ CreditError: errors.CreditError }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw Object.assign(new Error("NEXT_REDIRECT"), { to });
+  },
+}));
+vi.mock("@/server/ads", () => ({
+  AD_NAME_MAX: 120,
+  AdActionError: errors.AdActionError,
+  shareAd: async (...args: unknown[]) => (state.calls.push(["share", ...args]), "https://x/v/abc"),
+  stopSharingAd: async (...args: unknown[]) => void state.calls.push(["stop", ...args]),
+  renameAd: async (...args: unknown[]) => {
+    state.calls.push(["rename", ...args]);
+    if (state.outcome === "invalid")
+      throw new errors.AdActionError("INVALID", "Use 1 to 120 letters.");
+    return "New name";
+  },
+  duplicateAd: async (...args: unknown[]) => (state.calls.push(["duplicate", ...args]), "draft-9"),
+  deleteAd: async (...args: unknown[]) => {
+    state.calls.push(["delete", ...args]);
+    if (state.outcome === "busy") throw new errors.AdActionError("BUSY", "Still being made.");
+    if (state.outcome === "boom") throw new Error("R2 down");
+    return { files: 3 };
+  },
+}));
 vi.mock("@/server/script-request", () => ({ writerProblem: () => "The writer is busy." }));
 vi.mock("@/server/variations", () => ({
   VariationError: errors.VariationError,
@@ -76,7 +108,17 @@ vi.mock("@/server/orchestrator", () => ({
   },
 }));
 
-const { editCaptions, makeVariations, retryAd, writeHook } = await import("./actions");
+const {
+  duplicate,
+  editCaptions,
+  makeVariations,
+  remove,
+  rename,
+  retryAd,
+  shareLink,
+  stopSharing,
+  writeHook,
+} = await import("./actions");
 const VARIANT = "00000000-0000-4000-8000-000000000123";
 
 beforeEach(() => {
@@ -157,6 +199,39 @@ describe("writeHook / makeVariations", () => {
     state.outcome = "boom";
     expect(await makeVariations(PROJECT, ["A"])).toMatchObject({
       error: expect.stringContaining("Couldn't start"),
+    });
+  });
+});
+
+describe("share / rename / duplicate / remove", () => {
+  const PROJECT = "00000000-0000-4000-8000-000000000456";
+
+  it("shares and unshares the user's ad", async () => {
+    expect(await shareLink(PROJECT)).toEqual({ url: "https://x/v/abc" });
+    expect(await stopSharing(PROJECT)).toEqual({ ok: true });
+    expect(state.calls).toEqual([
+      ["share", "ws-1", PROJECT],
+      ["stop", "ws-1", PROJECT],
+    ]);
+    expect(await shareLink("nope")).toMatchObject({ error: expect.any(String) });
+  });
+
+  it("renames, passing on the reason a name is refused", async () => {
+    expect(await rename(PROJECT, "New name")).toEqual({ name: "New name" });
+    state.outcome = "invalid";
+    expect(await rename(PROJECT, " ")).toEqual({ error: "Use 1 to 120 letters." });
+    expect(await rename(PROJECT, "x".repeat(500))).toMatchObject({ error: expect.any(String) });
+  });
+
+  it("opens the wizard with the copy, and goes back to the library after deleting", async () => {
+    await expect(duplicate(PROJECT)).rejects.toMatchObject({ to: "/app/create?draft=draft-9" });
+    expect(state.calls).toContainEqual(["duplicate", "ws-1", "user-1", PROJECT]);
+    await expect(remove(PROJECT)).rejects.toMatchObject({ to: "/app/ads" });
+    state.outcome = "busy";
+    expect(await remove(PROJECT)).toEqual({ error: "Still being made." });
+    state.outcome = "boom";
+    expect(await remove(PROJECT)).toMatchObject({
+      error: expect.stringContaining("Couldn't delete"),
     });
   });
 });

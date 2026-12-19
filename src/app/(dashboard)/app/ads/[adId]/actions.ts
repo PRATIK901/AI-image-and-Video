@@ -1,9 +1,20 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { captionEdits, moreVariations } from "@config/ad-style";
 import { hookStyleIds } from "@config/hooks";
+import { appHref, createAdHref } from "@config/app";
 import { scriptLimits } from "@config/scripts";
+import {
+  AD_NAME_MAX,
+  AdActionError,
+  deleteAd,
+  duplicateAd,
+  renameAd,
+  shareAd,
+  stopSharingAd,
+} from "@/server/ads";
 import { CaptionEditError, editAdCaptions } from "@/server/captions";
 import { CreditError } from "@/server/credits";
 import { getAppContext } from "@/server/dashboard";
@@ -18,6 +29,8 @@ import { orderHookVariations, VariationError, writeVariationHook } from "@/serve
 //   editCaptions  saves edited caption lines and re-makes only the video (free, limited).
 //   writeHook     "Write a new hook" in the Make more variations dialog (the script writer).
 //   makeVariations  new hook variations of a finished ad (the extra-hook price each).
+//   shareLink / stopSharing   the public view-only link (/v/<id>).
+//   rename / duplicate / remove   the ad as a whole (src/server/ads.ts).
 
 export type RetryResult = { ok: true } | { error: string; needsCredits?: boolean };
 
@@ -134,4 +147,75 @@ export async function makeVariations(
     console.error("More variations failed:", error);
     return { error: "Couldn't start the new variations. Please try again in a minute." };
   }
+}
+
+const isId = (value: string) => z.uuid().safeParse(value).success;
+
+/** Words for the user when an ad action fails for a reason they can't fix. */
+function actionProblem(what: string, error: unknown) {
+  if (error instanceof AdActionError) return error.message;
+  console.error(`Ad ${what} failed:`, error);
+  return `Couldn't ${what} the ad right now. Please try again.`;
+}
+
+export type ShareResult = { url: string } | { error: string };
+
+export async function shareLink(projectId: string): Promise<ShareResult> {
+  if (!isId(projectId)) return { error: "This ad doesn't exist." };
+  const { workspace } = await getAppContext();
+  try {
+    return { url: await shareAd(workspace.id, projectId) };
+  } catch (error) {
+    return { error: actionProblem("share", error) };
+  }
+}
+
+export async function stopSharing(projectId: string): Promise<{ ok: true } | { error: string }> {
+  if (!isId(projectId)) return { error: "This ad doesn't exist." };
+  const { workspace } = await getAppContext();
+  try {
+    await stopSharingAd(workspace.id, projectId);
+    return { ok: true };
+  } catch (error) {
+    return { error: actionProblem("unshare", error) };
+  }
+}
+
+export async function rename(
+  projectId: string,
+  name: string,
+): Promise<{ name: string } | { error: string }> {
+  if (!isId(projectId) || name.length > AD_NAME_MAX * 2)
+    return { error: "This name can't be used." };
+  const { workspace } = await getAppContext();
+  try {
+    return { name: await renameAd(workspace.id, projectId, name) };
+  } catch (error) {
+    return { error: actionProblem("rename", error) };
+  }
+}
+
+/** Copies the ad's choices into a new draft and opens it in the create-ad wizard. */
+export async function duplicate(projectId: string): Promise<{ error: string }> {
+  if (!isId(projectId)) return { error: "This ad doesn't exist." };
+  const { user, workspace } = await getAppContext();
+  let draftId: string;
+  try {
+    draftId = await duplicateAd(workspace.id, user.id, projectId);
+  } catch (error) {
+    return { error: actionProblem("copy", error) };
+  }
+  redirect(createAdHref({ draft: draftId }));
+}
+
+/** Deletes the ad and its files, then goes back to the library. */
+export async function remove(projectId: string): Promise<{ error: string }> {
+  if (!isId(projectId)) return { error: "This ad doesn't exist." };
+  const { workspace } = await getAppContext();
+  try {
+    await deleteAd(workspace.id, projectId);
+  } catch (error) {
+    return { error: actionProblem("delete", error) };
+  }
+  redirect(appHref("ads"));
 }

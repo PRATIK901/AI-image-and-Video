@@ -15,6 +15,8 @@ Built:
 - `api/ads/[adId]/ab-pack` — GET (signed-in user; reads through Row Level Security): "Download A/B
   pack", a ZIP of every finished ad in every format (`glow-serum_hook1_9x16.mp4`, …) + a CSV of
   their hooks, streamed from R2 while it downloads (`src/lib/ab-pack.ts`, `src/lib/zip-stream.ts`).
+- `api/ads/[adId]/download` — GET `?variant=<id>&format=9:16` (signed-in user, RLS): one finished
+  video as a download, named like the A/B pack (`src/server/ad-files.ts`).
 
 Planned:
 

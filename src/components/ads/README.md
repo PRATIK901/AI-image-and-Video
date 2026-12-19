@@ -17,3 +17,14 @@
   `moreVariations` in `config/ad-style.ts`. Client.
 - The "Download A/B pack" button in `ad-status.tsx` links to `abPackHref(projectId)`
   (`src/lib/ab-pack.ts`).
+- `ad-player.tsx` — `AdPlayer`: the big player (versions as chips, 9:16 / 4:5 / 1:1 switcher,
+  "AI-generated" label, optional download per format). Used live by `AdStatus` and by the public
+  share page (`shared-player.tsx` → `SharedPlayer`). Never autoplays. Client.
+- `ad-actions.tsx` — `AdActions`: Copy share link / Stop sharing, Rename, Duplicate, Delete on
+  `/app/ads/<id>` (actions in `src/app/(dashboard)/app/ads/[adId]/actions.ts`). Client.
+- `library-card.tsx` — `LibraryCard`: one ad in `/app/ads` (poster, plays muted on hover /
+  focus, state badge, "Shared"). Client.
+- `library-filters.tsx` — `LibraryFilters`: search + product / language / tier / date / sort,
+  written to the address with `adFiltersQuery()`. Client.
+- `library-live.tsx` — `LibraryLive`: while an ad renders, reloads the library on Realtime
+  changes to the workspace's ads. Client.

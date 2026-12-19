@@ -24,6 +24,7 @@ export type Database = {
           name: string
           product_id: string | null
           settings: NonNullable<Json>
+          share_id: string | null
           status: Database["public"]["Enums"]["project_status"]
           template: string | null
           updated_at: string
@@ -39,6 +40,7 @@ export type Database = {
           name: string
           product_id?: string | null
           settings?: NonNullable<Json>
+          share_id?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           template?: string | null
           updated_at?: string
@@ -53,6 +55,7 @@ export type Database = {
           name?: string
           product_id?: string | null
           settings?: NonNullable<Json>
+          share_id?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           template?: string | null
           updated_at?: string

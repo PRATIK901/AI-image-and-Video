@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, SparklesIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -7,17 +7,19 @@ import { adFormats, captionStyles, musicMoods } from "@config/ad-style";
 import { appHref, appTitle, createAdHref } from "@config/app";
 import { labelOf } from "@config/labels";
 import { languageById } from "@config/scripts";
+import { AdActions } from "@/components/ads/ad-actions";
 import { AdStatus } from "@/components/ads/ad-status";
 import { PageContainer } from "@/components/dashboard/page-header";
 import { CardGridSkeleton } from "@/components/dashboard/skeletons";
-import { Button } from "@/components/ui/button";
 import { readAdDraft } from "@/lib/ad-draft";
+import { mediaBaseOrNull } from "@/lib/r2";
 import {
   getAdProject,
   getAppContext,
   listProjectProgress,
   listProjectVariants,
 } from "@/server/dashboard";
+import { shareUrl } from "@/server/ads";
 import { getCreditPrices } from "@/server/credits";
 import { getTierPresets } from "@/server/models";
 
@@ -60,27 +62,25 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="space-y-4">
         <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="font-heading text-2xl font-bold tracking-tight break-words sm:text-3xl">
             {project.name}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{details.join(" · ")}</p>
         </div>
-        <Button
-          nativeButton={false}
-          render={<Link href={appHref("create")} />}
-          size="sm"
-          variant="outline"
-        >
-          <SparklesIcon aria-hidden />
-          Create another ad
-        </Button>
+        <AdActions
+          projectId={project.id}
+          name={project.name}
+          shareUrl={project.share_id ? shareUrl(project.share_id) : null}
+          versions={variants.length}
+        />
       </div>
       <AdStatus
         projectId={project.id}
         brollClips={brollClips}
         variations={variations}
+        mediaBase={mediaBaseOrNull()}
         initial={{
           variants: variants.map((variant) => ({
             id: variant.id,
@@ -94,6 +94,9 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
             error: variant.error,
             captions: variant.captions,
             caption_rerenders: variant.caption_rerenders,
+            outputs: variant.outputs,
+            thumbnail_key: variant.thumbnail_key,
+            created_at: variant.created_at,
           })),
           ...progress,
         }}

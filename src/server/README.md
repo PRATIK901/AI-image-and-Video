@@ -48,6 +48,15 @@ Never import anything from here into a client component (`"use client"`).
   hook for the ad's body, via `regenerateHook`) and `orderHookVariations()` (checks text rules,
   repeats, limits and credits, then `addHookVariations`). `VariationError`. Tests:
   `variations.test.ts`.
+- `ad-library.ts` — `listLibraryAds(workspaceId, filters, now)`: the `/app/ads` cards (filters,
+  search over ad names + hooks, sort, "more"). Tests: `ad-library.test.ts`.
+- `ads.ts` — a started ad as a whole: `shareAd` / `stopSharingAd` (public link `/v/<id>`),
+  `renameAd`, `duplicateAd` (new draft, wizard step 1), `deleteAd` (rows, then the ad's R2
+  folders; refused while anything is being made). `AdActionError`. Tests: `ads.test.ts`.
+- `ad-files.ts` — `loadAdFiles(projectId)`: an ad's finished videos with pack names, read as the
+  user (RLS). Used by the A/B pack and single downloads.
+- `shared-ads.ts` — `getSharedAd(shareId)`: the public share page's data (service role; only
+  finished videos and the product's name). Tests: `shared-ads.test.ts`.
 - `script-request.ts` — `buildScriptRequest(workspaceId, settings)`: the script writer's request
   (product + brand kit loaded for the user's own workspace) and `writerProblem()` (words for a
   writer failure). Used by the create-ad wizard and Make more variations.

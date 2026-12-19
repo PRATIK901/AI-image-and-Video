@@ -26,6 +26,9 @@ export type LiveVariant = Pick<
   | "error"
   | "captions"
   | "caption_rerenders"
+  | "outputs"
+  | "thumbnail_key"
+  | "created_at"
 >;
 /** Only columns users may read (our cost column is hidden from them). */
 export type LiveStepJob = Pick<
@@ -51,6 +54,9 @@ const pickVariant = (row: Tables["ad_variants"]["Row"]): LiveVariant => ({
   error: row.error,
   captions: row.captions,
   caption_rerenders: row.caption_rerenders,
+  outputs: row.outputs,
+  thumbnail_key: row.thumbnail_key,
+  created_at: row.created_at,
 });
 const pickJob = (row: Tables["jobs"]["Row"]): LiveStepJob => ({
   id: row.id,

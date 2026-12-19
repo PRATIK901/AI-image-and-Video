@@ -207,6 +207,13 @@ All via **fal.ai** unless noted.
 - The script writer's request for a product comes only from `buildScriptRequest()` (`src/server/script-request.ts`), so the wizard and the ad page write with the same facts.
 - A/B pack names and CSV live in `src/lib/ab-pack.ts` (hook numbers = the order on the ad page, main ad = hook 1); the ZIP is streamed by `GET /api/ads/[adId]/ab-pack` with `zipStream()` (`src/lib/zip-stream.ts`), reading through the user's own Supabase client (RLS) and never holding a whole pack in memory. Link to it with `abPackHref(id)`.
 
+**Ad library rules (built in Prompt 32):**
+
+- `/app/ads` lists ad projects through `listLibraryAds()` (`src/server/ad-library.ts`); its filters live in the address and are read only with `readAdFilters()` / written with `adFiltersQuery()` (`src/lib/ad-library.ts`, choices in `config/ad-library.ts`). Search text goes through `likePattern()` / `filterValue()`, never straight into a filter string.
+- Share, rename, duplicate and delete a started ad only through `src/server/ads.ts`. Share ids come only from `newShareId()` (checked by the database too). Delete refuses while anything is being made, deletes the rows first, then the ad's R2 folders with `deletePrefix()`; jobs stay for the credit history.
+- The public `/v/[shareId]` page reads only through `getSharedAd()` (`src/server/shared-ads.ts`, service role): finished videos and the product's name, never the team's ad name, script or costs. It stays `noindex` and out of the sitemap.
+- Play videos with `AdPlayer` (`src/components/ads/ad-player.tsx`); build file addresses in the browser with `mediaUrl()` / `outputUrls()` (`src/lib/media-url.ts`) from the `mediaBaseOrNull()` the page passes down. Single downloads go through `/api/ads/[adId]/download` (`videoDownloadHref()`), named like the A/B pack (`src/server/ad-files.ts`).
+
 ---
 
 ## 8. Design

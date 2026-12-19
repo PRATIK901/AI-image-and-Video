@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync } from "fflate";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Stand-ins for the signed-in user's database view (Row Level Security) and for R2.
+vi.mock("server-only", () => ({}));
 type Row = Record<string, unknown>;
 const state = vi.hoisted(() => ({
   claims: { sub: "user-1" } as object | null,

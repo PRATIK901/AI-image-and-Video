@@ -2,8 +2,10 @@ import "server-only";
 
 import {
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   PutObjectCommand,
   S3Client,
@@ -12,6 +14,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 // relative import with .ts: scripts/generate-presenters.ts runs this file in plain Node
 import { serverEnv } from "./env.ts";
+import { mediaUrl } from "./media-url.ts";
 
 // Cloudflare R2 file storage, through the AWS S3 SDK (R2 speaks the S3 API).
 // Checked 2026-12-17 on developers.cloudflare.com/r2: region "auto", endpoint
@@ -61,8 +64,16 @@ const objectSettings = (key: string, options: WriteOptions) => ({
 
 /** The public address of a file in the bucket. */
 export function getPublicUrl(key: string) {
-  const base = serverEnv.R2_PUBLIC_URL.replace(/\/+$/, "");
-  return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  return mediaUrl(serverEnv.R2_PUBLIC_URL, key);
+}
+
+/** The bucket's public address for the browser (mediaUrl()), or null when R2 isn't set up. */
+export function mediaBaseOrNull() {
+  try {
+    return serverEnv.R2_PUBLIC_URL;
+  } catch {
+    return null;
+  }
 }
 
 /** getPublicUrl(key), or null when there is no key or R2 isn't set up yet (pages still work). */
@@ -165,11 +176,53 @@ export async function getObjectInfo(key: string) {
   }
 }
 
-/** A stored file's bytes as a stream (e.g. for the A/B pack ZIP). Throws if it's missing. */
-export async function getObjectStream(key: string): Promise<ReadableStream<Uint8Array>> {
+/** A stored file as a stream, with its size (downloads, the A/B pack). Throws if it's missing. */
+export async function getObject(key: string) {
   const object = await r2().send(new GetObjectCommand({ Bucket: serverEnv.R2_BUCKET, Key: key }));
   if (!object.Body) throw new Error(`File ${key} is empty.`);
-  return object.Body.transformToWebStream() as ReadableStream<Uint8Array>;
+  return {
+    stream: object.Body.transformToWebStream() as ReadableStream<Uint8Array>,
+    size: object.ContentLength ?? null,
+  };
+}
+
+/** A stored file's bytes as a stream. Throws if it's missing. */
+export async function getObjectStream(key: string) {
+  return (await getObject(key)).stream;
+}
+
+/**
+ * Deletes every file whose key starts with `prefix` (e.g. "workspaces/<id>/renders/<ad>/").
+ * Returns how many were deleted. The prefix must end with "/" so it never matches a
+ * neighbouring folder.
+ */
+export async function deletePrefix(prefix: string) {
+  if (!prefix.endsWith("/") || prefix.split("/").length < 4) {
+    throw new Error(`Refusing to delete "${prefix}": not a file folder.`);
+  }
+  let deleted = 0;
+  let token: string | undefined;
+  do {
+    const page = await r2().send(
+      new ListObjectsV2Command({
+        Bucket: serverEnv.R2_BUCKET,
+        Prefix: prefix,
+        ContinuationToken: token,
+      }),
+    );
+    const keys = (page.Contents ?? []).flatMap((item) => (item.Key ? [{ Key: item.Key }] : []));
+    if (keys.length > 0) {
+      await r2().send(
+        new DeleteObjectsCommand({
+          Bucket: serverEnv.R2_BUCKET,
+          Delete: { Objects: keys, Quiet: true },
+        }),
+      );
+      deleted += keys.length;
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return deleted;
 }
 
 /** Deletes a file (no error if it's already gone). */

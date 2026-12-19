@@ -228,7 +228,7 @@ export async function getAdProject(workspaceId: string, projectId: string) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("ad_projects")
-    .select("id, name, status, settings, product_id, created_at, updated_at")
+    .select("id, name, status, settings, product_id, share_id, created_at, updated_at")
     .eq("id", projectId)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -241,7 +241,7 @@ export async function listProjectVariants(workspaceId: string, projectId: string
   const { data } = await supabase
     .from("ad_variants")
     .select(
-      "id, kind, hook_text, language, tier, formats, status, watermarked, error, captions, caption_rerenders, created_at",
+      "id, kind, hook_text, language, tier, formats, status, watermarked, error, captions, caption_rerenders, outputs, thumbnail_key, created_at",
     )
     .eq("workspace_id", workspaceId)
     .eq("project_id", projectId)

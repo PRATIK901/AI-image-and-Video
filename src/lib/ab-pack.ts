@@ -43,6 +43,10 @@ export function fileSlug(text: string) {
 /** Where the browser downloads a project's A/B pack. */
 export const abPackHref = (projectId: string) => `/api/ads/${projectId}/ab-pack`;
 
+/** Where the browser downloads one video of an ad, in one format. */
+export const videoDownloadHref = (projectId: string, variantId: string, format: string) =>
+  `/api/ads/${projectId}/download?${new URLSearchParams({ variant: variantId, format })}`;
+
 /** "9:16" → "9x16" */
 export const formatTag = (format: string) => format.replace(":", "x");
 

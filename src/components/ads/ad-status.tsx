@@ -8,24 +8,28 @@ import {
   DownloadIcon,
   LoaderCircleIcon,
   MinusIcon,
+  PlayIcon,
   RotateCcwIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { appHref } from "@config/app";
 import { retryAd, type RetryResult } from "@/app/(dashboard)/app/ads/[adId]/actions";
+import { AdPlayer, type PlayerItem } from "@/components/ads/ad-player";
 import { CaptionEditor } from "@/components/ads/caption-editor";
 import { MoreVariations } from "@/components/ads/more-variations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { abPackHref } from "@/lib/ab-pack";
+import { abPackHref, videoDownloadHref } from "@/lib/ab-pack";
 import { secondsLeft, variantTimeline, type StageState, type TimelineStage } from "@/lib/ad-plan";
 import { readCaptions } from "@/lib/captions";
+import { mediaUrl, outputUrls } from "@/lib/media-url";
 import { useAdProgress, type AdProgress, type LiveVariant } from "@/lib/use-ad-progress";
 import { cn } from "@/lib/utils";
 import type { VariationHook } from "@/lib/variations";
 
-// Live status of an ad and its hook variations (/app/ads/<id>). Each ad shows its steps:
+// Live status of an ad and its hook variations (/app/ads/<id>): the big player on top (pick a
+// version and a format, download it), then one card per version. Each card shows its steps:
 // Voice → Presenter (+ B-roll alongside) → Assembly, live from Supabase Realtime, with about how
 // long is left. An ad that lost a part shows "Needs retry" and a Retry button (only the failed
 // part is made again; its credits were refunded when it failed). A ready ad can have its
@@ -157,16 +161,25 @@ function RetryButton({ variantId }: { variantId: string }) {
   );
 }
 
+/** "Main ad (hook 1)" / "Hook variation 2": the number matches the A/B pack's file names. */
+const versionLabel = (variant: LiveVariant, number: number) =>
+  variant.kind === "original" ? "Main ad (hook 1)" : `Hook variation ${number}`;
+
 function VariantCard({
   variant,
   number,
   stages,
   now,
+  playing,
+  onPlay,
 }: {
   variant: LiveVariant;
   number: number;
   stages: TimelineStage[];
   now: number;
+  /** Shown in the player right now. */
+  playing: boolean;
+  onPlay: () => void;
 }) {
   const failed = variant.status === "failed";
   const ready = variant.status === "ready";
@@ -174,7 +187,12 @@ function VariantCard({
   const captions = ready ? readCaptions(variant.captions) : null;
 
   return (
-    <li className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <li
+      className={cn(
+        "space-y-3 rounded-2xl border bg-surface p-4",
+        playing ? "border-brand-violet" : "border-border",
+      )}
+    >
       <div className="relative grid aspect-[9/16] max-h-72 w-full place-items-center overflow-hidden rounded-xl bg-surface-elevated">
         <div aria-hidden className="absolute inset-0 bg-brand-gradient opacity-20" />
         <ClapperboardIcon
@@ -189,10 +207,7 @@ function VariantCard({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">
-          {/* the number matches the A/B pack's file names (…_hook2_9x16.mp4) */}
-          {variant.kind === "original" ? "Main ad (hook 1)" : `Hook variation ${number}`}
-        </span>
+        <span className="font-medium">{versionLabel(variant, number)}</span>
         {ready && <Badge variant="new">Ready</Badge>}
         {failed && <Badge variant="destructive">Needs retry</Badge>}
         {variant.watermarked && <Badge variant="secondary">Watermarked trial</Badge>}
@@ -218,6 +233,15 @@ function VariantCard({
           <RetryButton variantId={variant.id} />
         </div>
       )}
+      <Button
+        size="sm"
+        variant={playing ? "secondary" : "outline"}
+        aria-pressed={playing}
+        onClick={onPlay}
+      >
+        <PlayIcon aria-hidden />
+        {playing ? "In the player" : "Play"}
+      </Button>
       {captions && (
         <CaptionEditor
           key={variant.caption_rerenders}
@@ -244,9 +268,12 @@ export function AdStatus({
   initial,
   brollClips,
   variations,
+  mediaBase,
 }: {
   projectId: string;
   initial: AdProgress;
+  /** The public address of stored files (R2_PUBLIC_URL), or null when R2 isn't set up. */
+  mediaBase: string | null;
   /** B-roll clips per ad (0 = B-roll off). */
   brollClips: number;
   /** "Make more variations" (null: the ad has no script to add hooks to). */
@@ -260,6 +287,26 @@ export function AdStatus({
     ["queued", "generating", "rendering"].includes(variant.status),
   );
   const main = variants.find((variant) => variant.kind === "original");
+  const [selected, setSelected] = useState(() => main?.id ?? variants[0]?.id ?? "");
+  const items = variants.map((variant, index): PlayerItem => ({
+    id: variant.id,
+    label: versionLabel(variant, index + 1),
+    hook: variant.hook_text,
+    poster: mediaBase && variant.thumbnail_key ? mediaUrl(mediaBase, variant.thumbnail_key) : null,
+    sources: mediaBase ? outputUrls(mediaBase, variant.outputs) : {},
+    formats: variant.formats,
+    waiting:
+      variant.status === "failed"
+        ? "This version needs a retry (see its card below)."
+        : "This version is still being made. It plays here when it's ready.",
+  }));
+  const play = (id: string) => {
+    setSelected(id);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById("ad-player")
+      ?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  };
 
   return (
     <div className="space-y-4">
@@ -276,6 +323,15 @@ export function AdStatus({
           {live ? "Live updates on" : "Connecting…"}
         </p>
       </div>
+      <div id="ad-player" className="scroll-mt-20">
+        <AdPlayer
+          items={items}
+          selectedId={selected}
+          onSelect={setSelected}
+          downloadHref={(item, format) => videoDownloadHref(projectId, item.id, format)}
+        />
+      </div>
+
       {working && (
         <p className="text-sm text-muted-foreground">
           The voice-over and B-roll start first, then the presenter, then we put each video
@@ -320,6 +376,8 @@ export function AdStatus({
             variant={variant}
             number={index + 1}
             now={now}
+            playing={variant.id === selected}
+            onPlay={() => play(variant.id)}
             stages={variantTimeline({
               variantId: variant.id,
               jobs,
