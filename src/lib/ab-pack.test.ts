@@ -54,3 +54,20 @@ describe("packCsv", () => {
     expect(lines[3]).toContain('"hindi","","yes"');
   });
 });
+
+describe("translations in the pack", () => {
+  it("names a translation after its hook and language", () => {
+    const [file] = packFiles("Glow Serum", [
+      {
+        hookNumber: 1,
+        translation: "Hindi",
+        hookText: "रूखी त्वचा?",
+        language: "hindi",
+        durationSeconds: 21,
+        outputs: { "9:16": "k/hi.mp4" },
+      },
+    ]);
+    expect(file).toMatchObject({ name: "glow-serum_hook1-hindi_9x16.mp4", translation: "Hindi" });
+    expect(packCsv("Glow Serum", [file!])).toContain('"Glow Serum - Hook 1 Hindi - 9:16"');
+  });
+});

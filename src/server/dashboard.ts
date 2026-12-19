@@ -241,7 +241,7 @@ export async function listProjectVariants(workspaceId: string, projectId: string
   const { data } = await supabase
     .from("ad_variants")
     .select(
-      "id, kind, hook_text, language, tier, formats, status, watermarked, error, captions, caption_rerenders, outputs, thumbnail_key, created_at",
+      "id, kind, parent_variant_id, hook_text, language, tier, formats, status, watermarked, error, captions, caption_rerenders, outputs, thumbnail_key, created_at",
     )
     .eq("workspace_id", workspaceId)
     .eq("project_id", projectId)
@@ -263,7 +263,7 @@ export async function listProjectProgress(workspaceId: string, projectId: string
       .eq("ad_project_id", projectId),
     supabase
       .from("render_tasks")
-      .select("id, ad_variant_id, format, status, created_at, started_at")
+      .select("id, ad_variant_id, kind, format, status, created_at, started_at")
       .eq("workspace_id", workspaceId)
       .eq("ad_project_id", projectId),
   ]);

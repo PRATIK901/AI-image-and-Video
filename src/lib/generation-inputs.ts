@@ -16,6 +16,9 @@ import type { Database, Json } from "@/lib/supabase/types";
 //              ("eng", …; ISO 639-3, Hindi "hin" not listed there: unverified), diarize,
 //              tag_audio_events   out: text, words[{ text, start, end (s), type: word | spacing
 //              | audio_event }]
+// Checked on fal's API page on 2026-12-19 (limits and price in src/lib/lipsync.ts):
+//   lip-sync (fal-ai/kling-video/lipsync/audio-to-video)  in: video_url, audio_url
+//            (enable_safety_checker left at its default)   out: video.url
 
 type AdFormat = Database["public"]["Enums"]["ad_format"];
 
@@ -50,6 +53,23 @@ export function brollInput(
     duration: String(seconds),
     generate_audio: false,
     negative_prompt: brollNegativePrompt,
+  };
+}
+
+/**
+ * One lip-sync piece: the original presenter clip's piece, re-voiced with the same-length piece
+ * of the new voice-over. Both URLs are added when the worker has cut the pieces (advanceAd).
+ */
+export function lipsyncInput(
+  endpoint: string,
+  options: { videoUrl?: string; audioUrl?: string } = {},
+) {
+  if (endpoint !== "fal-ai/kling-video/lipsync/audio-to-video") {
+    throw new Error(`No lip-sync input for the model ${endpoint}.`);
+  }
+  return {
+    ...(options.videoUrl && { video_url: options.videoUrl }),
+    ...(options.audioUrl && { audio_url: options.audioUrl }),
   };
 }
 
@@ -128,12 +148,25 @@ export type RenderBrandKit = {
   instagram: string | null;
 };
 
+/** A part (hook or body) said by the presenter: the clip + what is said over it. */
+type RenderSegment = {
+  voice: RenderAsset;
+  presenter: RenderAsset;
+  /**
+   * A translation: the presenter clip's lip-synced pieces, in order. Joined, they replace
+   * `presenter` (the original clip they were cut from).
+   */
+  parts?: RenderAsset[];
+  text: string;
+  words: CaptionWord[] | null;
+};
+
 /**
  * Everything the worker needs to put one ad together in one format. Version it: the worker
- * refuses versions it doesn't know.
+ * refuses versions it doesn't know (3 added `parts`; it still reads 2).
  */
 export type RenderTaskInput = {
-  version: 2;
+  version: 3;
   projectId: string;
   variantId: string;
   format: AdFormat;
@@ -145,14 +178,8 @@ export type RenderTaskInput = {
    * estimates the timing.
    */
   segments: {
-    hook: { voice: RenderAsset; presenter: RenderAsset; text: string; words: CaptionWord[] | null };
-    body: {
-      voice: RenderAsset;
-      presenter: RenderAsset;
-      text: string;
-      cta: string;
-      words: CaptionWord[] | null;
-    };
+    hook: RenderSegment;
+    body: RenderSegment & { cta: string };
   };
   broll: RenderAsset[];
   language: string;
@@ -175,3 +202,43 @@ export type RenderTaskInput = {
 
 /** The task input as the database column type (it is plain JSON). */
 export const asJson = (value: RenderTaskInput) => value as unknown as { [key: string]: Json };
+
+// ---------- lip-sync prep (a translation's pieces, cut by the worker) ----------
+
+/**
+ * A 'lipsync_prep' render task: cut each part's original presenter clip and its new voice-over
+ * into `pieces` pieces of the same lengths (splitLipsyncPieces in src/lib/lipsync.ts).
+ */
+export type LipsyncPrepInput = {
+  version: 1;
+  projectId: string;
+  variantId: string;
+  parts: { part: "hook" | "body"; video: RenderAsset; audio: RenderAsset; pieces: number }[];
+};
+
+/** What the worker saved (output_key of the prep task, a JSON file): R2 keys per piece. */
+export type LipsyncManifest = {
+  version: 1;
+  parts: { part: "hook" | "body"; pieces: { video: string; audio: string; seconds: number }[] }[];
+};
+
+export const prepJson = (value: LipsyncPrepInput) => value as unknown as { [key: string]: Json };
+
+/** A manifest read back from R2, checked (null when it isn't one). */
+export function readLipsyncManifest(value: unknown): LipsyncManifest | null {
+  const manifest = value as LipsyncManifest | null;
+  if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.parts)) return null;
+  const ok = manifest.parts.every(
+    (part) =>
+      (part.part === "hook" || part.part === "body") &&
+      Array.isArray(part.pieces) &&
+      part.pieces.length > 0 &&
+      part.pieces.every(
+        (piece) =>
+          typeof piece.video === "string" &&
+          typeof piece.audio === "string" &&
+          typeof piece.seconds === "number",
+      ),
+  );
+  return ok ? manifest : null;
+}

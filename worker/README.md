@@ -29,7 +29,16 @@ R2. It runs on Railway; it is not part of the Next.js app and has its own `packa
    done** (`finish_render_task`, with the caption lines it drew) — the database then marks the
    ad ready — and **calls the app** `POST /api/worker/callback` (`Authorization: Bearer
 WORKER_SECRET`), which saves the poster, length and caption lines on the ad.
-6. **Fails?** The task goes back in the queue for **2 retries** (after 30 s, then 60 s, maybe on
+6. **Translations** ("Translate this ad" in the app) add two things:
+   - a **`lipsync_prep` task** (one per translation): download the original presenter clips
+     and the new voice-overs, cut both into the **same 2–10 s pieces** (Kling LipSync only takes
+     2–10 s clips; the clip is slowed down a little, or looped, when the new voice-over is
+     longer; 720 px on the short side), upload them to
+     `renders/<translation id>/lipsync-<stamp>/hook-1.mp4`, `hook-1.m4a`, … plus their list
+     `pieces.json` (the task's output) and call the app, which sends each piece to lip-sync;
+   - its **render tasks** carry `parts` (the lip-synced pieces): they are **joined** into one
+     presenter clip before the edit (`joinArgs`), the rest is the same.
+7. **Fails?** The task goes back in the queue for **2 retries** (after 30 s, then 60 s, maybe on
    another worker); after the 3rd failure the ad shows "Needs retry" in the app. Temp files are
    deleted after every task (and leftovers at start). On SIGTERM (redeploy) the current task is
    put back in the queue without counting as a try.
@@ -88,7 +97,9 @@ Clear logs, one line per step:
 | `src/render/safe-zones.ts`     | Where text and logos may go (Reels safe zone)                                   |
 | `src/render/overlays.ts`       | Captions / watermark / AI label layer, end card layer, which logo (+ tests)     |
 | `src/render/filters.ts`        | The FFmpeg commands (+ tests)                                                   |
-| `src/render/render.ts`         | One ad in one format: parts → final MP4 → poster                                |
+| `src/render/render.ts`         | One ad in one format: (joined pieces) → parts → final MP4 → poster              |
+| `src/render/lipsync.ts`        | A translation's pieces: lengths, how the clip fits, cut commands (+ tests)      |
+| `src/lipsync-prep.ts`          | The `lipsync_prep` task: download, cut, upload pieces + `pieces.json`           |
 | `src/sample.ts`                | `npm run sample`: a test ad from made-up clips, no keys needed                  |
 | `src/assets.ts`                | Where `assets/` is (fonts, emoji pictures; next to `dist/`, also in Docker)     |
 | `scripts/make-emoji.ts`        | `npm run emoji`: draws the emoji pictures (only after adding an emoji)          |
@@ -96,8 +107,9 @@ Clear logs, one line per step:
 | `build.mjs`                    | Bundles everything into `dist/` with esbuild                                    |
 | `Dockerfile`                   | The image Railway builds (Node 22 + FFmpeg + `dist/` + `assets/`)               |
 
-It reuses app files through the same `@/` and `@config/` shortcuts: `RenderTaskInput`
-(`src/lib/generation-inputs.ts`, the task's shape), `endCardLook()` (`src/lib/brand-kit.ts`, same
+It reuses app files through the same `@/` and `@config/` shortcuts: `RenderTaskInput` and
+`LipsyncPrepInput` (`src/lib/generation-inputs.ts`, the tasks' shapes; render input version 3,
+it still reads 2), the piece rules (`src/lib/lipsync.ts`), `endCardLook()` (`src/lib/brand-kit.ts`, same
 end card as the brand-kit preview) and `storageKeys` (`src/lib/uploads.ts`).
 
 ## Run it on your computer (no Docker)

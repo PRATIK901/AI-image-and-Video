@@ -17,6 +17,8 @@ export const typicalStageSeconds = {
   presenter: { standard: 180, hd: 240, premium: 360 },
   broll: 150,
   assembly: 90,
+  /** A translation's presenter: cutting the clips, then Kling LipSync ("about 12 min" on fal). */
+  lipsync: 780,
 } as const;
 
 /** What a B-roll model is told to avoid (Kling 3.0 `negative_prompt`). */

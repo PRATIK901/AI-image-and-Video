@@ -5,11 +5,14 @@ import { adFormats } from "@config/ad-style";
 // Pure (names + CSV); the ZIP is streamed by src/app/api/ads/[adId]/ab-pack/route.ts.
 //
 //   glow-serum_hook1_9x16.mp4    hook1 = main ad, hook2… = hook variations (page order)
+//   glow-serum_hook1-hindi_9x16.mp4   a translation of hook 1
 //   glow-serum_ab-pack.csv       file name, ad name, hook, hook text, format, placement…
 
 export type PackVariant = {
   /** 1 = main ad, then the hook variations in the order the page shows them. */
   hookNumber: number;
+  /** A translation's language name ("Hindi"), else null. */
+  translation?: string | null;
   hookText: string;
   language: string;
   durationSeconds: number | null;
@@ -21,6 +24,7 @@ export type PackFile = {
   name: string;
   key: string;
   hookNumber: number;
+  translation: string | null;
   hookText: string;
   format: string;
   language: string;
@@ -60,11 +64,14 @@ export function packFiles(product: string, variants: PackVariant[]): PackFile[] 
     adFormats.flatMap(({ id: format }) => {
       const key = variant.outputs[format];
       if (typeof key !== "string" || !key) return [];
+      const translation = variant.translation ?? null;
+      const hook = `hook${variant.hookNumber}${translation ? `-${fileSlug(translation)}` : ""}`;
       return [
         {
-          name: `${slug}_hook${variant.hookNumber}_${formatTag(format)}.mp4`,
+          name: `${slug}_${hook}_${formatTag(format)}.mp4`,
           key,
           hookNumber: variant.hookNumber,
+          translation,
           hookText: variant.hookText,
           format,
           language: variant.language,
@@ -100,7 +107,7 @@ export function packCsv(product: string, files: PackFile[]) {
   ];
   const rows = files.map((file) => [
     file.name,
-    `${product} - Hook ${file.hookNumber} - ${file.format}`,
+    `${product} - Hook ${file.hookNumber}${file.translation ? ` ${file.translation}` : ""} - ${file.format}`,
     file.hookNumber,
     file.hookText,
     file.format,

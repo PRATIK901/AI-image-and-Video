@@ -1,11 +1,14 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { advanceAd } from "@/server/orchestrator";
 
 // After the render worker finishes a task (POST /api/worker/callback). The task row itself was
 // already updated by the worker (finish_render_task) and the ad's status by the database
 // trigger; here the app adds what the trigger doesn't: the ad's poster, length, AI label and
 // the caption lines in the video (the caption editor starts from these).
+// A translation's lip-sync prep task (the worker cut its pieces) moves the translation on
+// instead: its pieces are sent to lip-sync, or it shows "Needs retry" (advanceAd).
 // Reads the task from the database (never trusts the request body). Safe to call many times.
 
 export type RenderCallbackResult =
@@ -15,10 +18,19 @@ export async function handleRenderCallback(taskId: string): Promise<RenderCallba
   const db = createSupabaseAdminClient();
   const { data: task } = await db
     .from("render_tasks")
-    .select("id, ad_variant_id, format, status, poster_key, duration_seconds, captions")
+    .select(
+      "id, ad_project_id, ad_variant_id, kind, format, status, poster_key, duration_seconds, captions",
+    )
     .eq("id", taskId)
     .maybeSingle();
   if (!task) return { result: "ignored", reason: "unknown task" };
+  if (task.kind === "lipsync_prep") {
+    if (task.status !== "succeeded" && task.status !== "failed") {
+      return { result: "ignored", reason: `task is ${task.status}` };
+    }
+    if (task.ad_project_id) await advanceAd(task.ad_project_id);
+    return { result: "saved", status: task.status };
+  }
   if (task.status === "failed") return { result: "saved", status: "failed" };
   if (task.status !== "succeeded") return { result: "ignored", reason: `task is ${task.status}` };
 

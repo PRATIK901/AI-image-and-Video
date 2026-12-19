@@ -18,6 +18,7 @@ import { retryAd, type RetryResult } from "@/app/(dashboard)/app/ads/[adId]/acti
 import { AdPlayer, type PlayerItem } from "@/components/ads/ad-player";
 import { CaptionEditor } from "@/components/ads/caption-editor";
 import { MoreVariations } from "@/components/ads/more-variations";
+import { TranslateAd, type TranslationOptions } from "@/components/ads/translate-ad";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { abPackHref, videoDownloadHref } from "@/lib/ab-pack";
@@ -27,6 +28,7 @@ import { mediaUrl, outputUrls } from "@/lib/media-url";
 import { useAdProgress, type AdProgress, type LiveVariant } from "@/lib/use-ad-progress";
 import { cn } from "@/lib/utils";
 import type { VariationHook } from "@/lib/variations";
+import { orderVersions, versionLabel } from "@/lib/versions";
 
 // Live status of an ad and its hook variations (/app/ads/<id>): the big player on top (pick a
 // version and a format, download it), then one card per version. Each card shows its steps:
@@ -161,29 +163,31 @@ function RetryButton({ variantId }: { variantId: string }) {
   );
 }
 
-/** "Main ad (hook 1)" / "Hook variation 2": the number matches the A/B pack's file names. */
-const versionLabel = (variant: LiveVariant, number: number) =>
-  variant.kind === "original" ? "Main ad (hook 1)" : `Hook variation ${number}`;
-
 function VariantCard({
   variant,
-  number,
+  label,
   stages,
   now,
   playing,
   onPlay,
+  translate,
 }: {
   variant: LiveVariant;
-  number: number;
+  /** "Main ad (hook 1)", "Hook variation 2", "Hook 1 · Hindi" (src/lib/versions.ts). */
+  label: string;
   stages: TimelineStage[];
   now: number;
   /** Shown in the player right now. */
   playing: boolean;
   onPlay: () => void;
+  /** The Translate button (finished original-language versions), or null. */
+  translate: React.ReactNode;
 }) {
   const failed = variant.status === "failed";
   const ready = variant.status === "ready";
-  const left = !ready && !failed && now > 0 ? secondsLeft(stages, variant.tier, now) : null;
+  const translation = variant.kind === "translation";
+  const left =
+    !ready && !failed && now > 0 ? secondsLeft(stages, variant.tier, now, translation) : null;
   const captions = ready ? readCaptions(variant.captions) : null;
 
   return (
@@ -207,7 +211,7 @@ function VariantCard({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{versionLabel(variant, number)}</span>
+        <span className="font-medium">{label}</span>
         {ready && <Badge variant="new">Ready</Badge>}
         {failed && <Badge variant="destructive">Needs retry</Badge>}
         {variant.watermarked && <Badge variant="secondary">Watermarked trial</Badge>}
@@ -233,15 +237,18 @@ function VariantCard({
           <RetryButton variantId={variant.id} />
         </div>
       )}
-      <Button
-        size="sm"
-        variant={playing ? "secondary" : "outline"}
-        aria-pressed={playing}
-        onClick={onPlay}
-      >
-        <PlayIcon aria-hidden />
-        {playing ? "In the player" : "Play"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant={playing ? "secondary" : "outline"}
+          aria-pressed={playing}
+          onClick={onPlay}
+        >
+          <PlayIcon aria-hidden />
+          {playing ? "In the player" : "Play"}
+        </Button>
+        {translate}
+      </div>
       {captions && (
         <CaptionEditor
           key={variant.caption_rerenders}
@@ -268,6 +275,7 @@ export function AdStatus({
   initial,
   brollClips,
   variations,
+  translations,
   mediaBase,
 }: {
   projectId: string;
@@ -278,6 +286,8 @@ export function AdStatus({
   brollClips: number;
   /** "Make more variations" (null: the ad has no script to add hooks to). */
   variations: VariationOptions | null;
+  /** "Translate" on finished versions (null: translations are off or the ad has no script). */
+  translations: TranslationOptions | null;
 }) {
   const { variants, jobs, renders, live } = useAdProgress(projectId, initial);
   const now = useNow();
@@ -288,9 +298,13 @@ export function AdStatus({
   );
   const main = variants.find((variant) => variant.kind === "original");
   const [selected, setSelected] = useState(() => main?.id ?? variants[0]?.id ?? "");
-  const items = variants.map((variant, index): PlayerItem => ({
+  // main ad, its translations, hook 2, its translations… (numbers as in the A/B pack)
+  const versions = orderVersions(variants);
+  const hooks = variants.filter((variant) => variant.kind !== "translation");
+  const translationCount = variants.length - hooks.length;
+  const items = versions.map(({ variant, ...version }): PlayerItem => ({
     id: variant.id,
-    label: versionLabel(variant, index + 1),
+    label: versionLabel({ variant, ...version }),
     hook: variant.hook_text,
     poster: mediaBase && variant.thumbnail_key ? mediaUrl(mediaBase, variant.thumbnail_key) : null,
     sources: mediaBase ? outputUrls(mediaBase, variant.outputs) : {},
@@ -344,8 +358,8 @@ export function AdStatus({
           <MoreVariations
             projectId={projectId}
             savedHooks={variations.savedHooks}
-            usedTexts={variants.map((variant) => variant.hook_text)}
-            adCount={variants.length}
+            usedTexts={hooks.map((variant) => variant.hook_text)}
+            adCount={hooks.length}
             pricePerHook={variations.pricePerHook}
             defaultStyle={variations.defaultStyle}
             disabledReason={main?.status === "ready" ? null : "Ready once the main ad is finished."}
@@ -370,22 +384,43 @@ export function AdStatus({
       </div>
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {variants.map((variant, index) => (
-          <VariantCard
-            key={variant.id}
-            variant={variant}
-            number={index + 1}
-            now={now}
-            playing={variant.id === selected}
-            onPlay={() => play(variant.id)}
-            stages={variantTimeline({
-              variantId: variant.id,
-              jobs,
-              renders: renders.filter((task) => task.ad_variant_id === variant.id),
-              brollClips,
-            })}
-          />
-        ))}
+        {versions.map((version) => {
+          const { variant } = version;
+          const label = versionLabel(version);
+          const canTranslate =
+            translations && variant.kind !== "translation" && variant.status === "ready";
+          return (
+            <VariantCard
+              key={variant.id}
+              variant={variant}
+              label={label}
+              now={now}
+              playing={variant.id === selected}
+              onPlay={() => play(variant.id)}
+              translate={
+                canTranslate ? (
+                  <TranslateAd
+                    projectId={projectId}
+                    variantId={variant.id}
+                    label={label}
+                    language={variant.language}
+                    taken={variants
+                      .filter((item) => item.parent_variant_id === variant.id)
+                      .map((item) => item.language)}
+                    options={{ ...translations, left: translations.left - translationCount }}
+                  />
+                ) : null
+              }
+              stages={variantTimeline({
+                variantId: variant.id,
+                jobs,
+                renders: renders.filter((task) => task.ad_variant_id === variant.id),
+                brollClips,
+                translation: variant.kind === "translation",
+              })}
+            />
+          );
+        })}
       </ul>
     </div>
   );

@@ -4,6 +4,7 @@ import { storageKeys } from "@/lib/uploads";
 import type { RenderTaskInput } from "@/lib/generation-inputs";
 import { ASSETS_DIR } from "./assets";
 import type { WorkerEnv } from "./env";
+import { prepareLipsync, readPrepInput } from "./lipsync-prep";
 import { createLogger, megabytes, seconds, type Logger } from "./log";
 import { createQueue, type RenderTask } from "./queue";
 import { createMeasure } from "./render/fonts";
@@ -12,7 +13,8 @@ import { renderAd, type LocalFiles } from "./render/render";
 import { createStorage } from "./storage";
 
 // The worker loop: claim a task → heartbeat every 20 s while working → download its files →
-// render → upload MP4 + poster → mark it done → tell the app (callback). One task at a time; run
+// render → upload MP4 + poster → mark it done → tell the app (callback). A translation's
+// 'lipsync_prep' task instead cuts its clips into pieces for lip-sync (lipsync-prep.ts). One task at a time; run
 // more workers (replicas) for more speed: a task is never given to two of them.
 // A failed attempt goes back to the queue for up to 2 retries (the database decides).
 // SIGTERM (redeploy): the current task is stopped and put back in the queue.
@@ -77,6 +79,7 @@ export async function runWorker(env: WorkerEnv) {
     const taskLog = log.child(`task ${task.id.slice(0, 8)}`);
     const started = Date.now();
     taskLog.info("Claimed", {
+      kind: task.kind,
       format: task.format,
       attempt: task.attempts,
       variant: task.ad_variant_id,
@@ -97,6 +100,28 @@ export async function runWorker(env: WorkerEnv) {
 
     const dir = await mkdtemp(path.join(env.TEMP_DIR, TEMP_PREFIX));
     try {
+      if (task.kind === "lipsync_prep") {
+        const prep = await prepareLipsync({
+          task,
+          input: readPrepInput(task),
+          dir,
+          tools,
+          storage,
+          log: taskLog,
+          signal: controller.signal,
+        });
+        const saved = await queue.succeedPrep(task.id, {
+          outputKey: prep.manifestKey,
+          seconds: prep.seconds,
+        });
+        if (!saved?.changed) {
+          taskLog.warn("Finished, but the task was no longer ours: result not saved");
+          return;
+        }
+        taskLog.info("Done: pieces ready for lip-sync", { took: seconds(started) });
+        await callback(task.id, taskLog);
+        return;
+      }
       const input = readInput(task);
       const files = await download(input, dir, controller.signal, taskLog);
       const result = await renderAd({
@@ -193,20 +218,18 @@ export async function runWorker(env: WorkerEnv) {
       return file;
     };
     const logos = pickLogos(input);
-    const [
-      hookVoice,
-      hookPresenter,
-      bodyVoice,
-      bodyPresenter,
-      cornerLogo,
-      endCardLogo,
-      music,
-      ...broll
-    ] = await Promise.all([
+    // the presenter clip, or a translation's lip-synced pieces (joined when rendering)
+    const presenter = (segment: RenderTaskInput["segments"]["hook"], name: string) =>
+      segment.parts?.length
+        ? Promise.all(segment.parts.map((part, index) => get(part.key, `${name}-${index + 1}`)))
+        : get(segment.presenter.key, name).then((file) => [file]);
+    const [hookPresenter, bodyPresenter] = await Promise.all([
+      presenter(input.segments.hook, "hook-presenter"),
+      presenter(input.segments.body, "body-presenter"),
+    ]);
+    const [hookVoice, bodyVoice, cornerLogo, endCardLogo, music, ...broll] = await Promise.all([
       get(input.segments.hook.voice.key, "hook-voice"),
-      get(input.segments.hook.presenter.key, "hook-presenter"),
       get(input.segments.body.voice.key, "body-voice"),
-      get(input.segments.body.presenter.key, "body-presenter"),
       logos.corner ? get(logos.corner, "logo-corner", true) : null,
       logos.endCard ? get(logos.endCard, "logo-end", true) : null,
       input.music === "none" ? null : get(storageKeys.music(input.music), "music", true),
@@ -220,9 +243,9 @@ export async function runWorker(env: WorkerEnv) {
     taskLog.info("Downloaded files", { took: seconds(started), size: megabytes(bytes) });
     const files: LocalFiles = {
       hookVoice: hookVoice!,
-      hookPresenter: hookPresenter!,
+      hookPresenter: hookPresenter as string[],
       bodyVoice: bodyVoice!,
-      bodyPresenter: bodyPresenter!,
+      bodyPresenter: bodyPresenter as string[],
       broll: broll as string[],
       cornerLogo,
       endCardLogo,
@@ -260,10 +283,14 @@ export async function runWorker(env: WorkerEnv) {
   }
 }
 
-/** The task's input, checked enough to trust (the app writes it: RenderTaskInput). */
+/**
+ * The task's input, checked enough to trust (the app writes it: RenderTaskInput). Version 2
+ * (before translations) has no `parts` and reads the same.
+ */
 function readInput(task: RenderTask): RenderTaskInput {
   const input = task.input as unknown as RenderTaskInput;
-  if (!input || typeof input !== "object" || input.version !== 2) {
+  const version = (input as { version?: unknown } | null)?.version;
+  if (!input || typeof input !== "object" || (version !== 2 && version !== 3)) {
     throw new Error(`Unknown render task version: ${(input as { version?: unknown })?.version}`);
   }
   if (!input.segments?.hook?.voice?.key || !input.segments?.body?.presenter?.key) {

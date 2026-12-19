@@ -2,15 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   creditsPerStep,
   dependencyOf,
+  isLipsyncStep,
   isOptionalStep,
   latestJobs,
   modelCostUsd,
   planSteps,
+  planTranslationSteps,
+  readTranslationStep,
   secondsLeft,
   splitCredits,
   stepsForVariant,
-  variantTimeline,
   type TimelineJob,
+  translationSteps,
+  variantTimeline,
 } from "./ad-plan";
 
 const MAIN = "main";
@@ -201,5 +205,72 @@ describe("secondsLeft", () => {
     const done = running.map((stage) => ({ ...stage, state: "done" as const }));
     expect(secondsLeft(done, "hd", now)).toBe(0);
     expect(secondsLeft([{ ...running[0], state: "failed" }], "hd", now)).toBeNull();
+  });
+});
+
+describe("translation steps", () => {
+  const T = "tr1";
+
+  it("plans both voice-overs, their timings and each lip-sync piece", () => {
+    expect(planTranslationSteps(T, { hook: 1, body: 2 }, true)).toEqual([
+      { step: "tr:tr1:hook:voice", kind: "voice", variantId: T, dependsOn: null },
+      { step: "tr:tr1:hook:words", kind: "words", variantId: T, dependsOn: "tr:tr1:hook:voice" },
+      { step: "tr:tr1:hook:lipsync:1", kind: "lipsync", variantId: T, dependsOn: null },
+      { step: "tr:tr1:body:voice", kind: "voice", variantId: T, dependsOn: null },
+      { step: "tr:tr1:body:words", kind: "words", variantId: T, dependsOn: "tr:tr1:body:voice" },
+      { step: "tr:tr1:body:lipsync:1", kind: "lipsync", variantId: T, dependsOn: null },
+      { step: "tr:tr1:body:lipsync:2", kind: "lipsync", variantId: T, dependsOn: null },
+    ]);
+    expect(readTranslationStep("tr:tr1:body:lipsync:2")).toEqual({
+      variantId: T,
+      part: "body",
+      kind: "lipsync",
+      index: 2,
+    });
+    expect(readTranslationStep("hook:tr1:voice")).toBeNull();
+    // lip-sync waits for the worker's cut, not for a job; words wait for their voice-over
+    expect(dependencyOf(translationSteps.lipsync(T, "hook", 1))).toBeNull();
+    expect(dependencyOf(translationSteps.words(T, "body"))).toBe("tr:tr1:body:voice");
+    expect(isLipsyncStep("tr:tr1:hook:lipsync:1")).toBe(true);
+    expect(isOptionalStep("tr:tr1:hook:words")).toBe(true);
+  });
+
+  it("shows the cut + lip-sync as the presenter stage of a translation", () => {
+    const at = "2026-12-19T10:00:00Z";
+    const done = (step: string): TimelineJob => ({
+      step,
+      status: "succeeded",
+      waiting: false,
+      created_at: at,
+      started_at: at,
+    });
+    const jobs = [
+      done("tr:tr1:hook:voice"),
+      done("tr:tr1:body:voice"),
+      { ...done("tr:tr1:hook:lipsync:1"), status: "queued" as const, waiting: true },
+      done("broll:1"),
+    ];
+    const prep = {
+      kind: "lipsync_prep",
+      status: "running" as const,
+      created_at: at,
+      started_at: at,
+    };
+    const stages = variantTimeline({
+      variantId: T,
+      jobs,
+      renders: [prep],
+      brollClips: 1,
+      translation: true,
+    });
+    expect(stages.map((stage) => [stage.label, stage.state])).toEqual([
+      ["Voice", "done"],
+      ["Lip-sync", "running"],
+      ["B-roll", "done"],
+      ["Assembly", "waiting"],
+    ]);
+    // about 13 min of lip-sync (fal: ~12 min a request), then the assembly
+    const left = secondsLeft(stages, "standard", new Date(at).getTime(), true);
+    expect(left).toBe(780 + 90);
   });
 });

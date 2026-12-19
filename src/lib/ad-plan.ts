@@ -11,11 +11,18 @@ import type { Database } from "@/lib/supabase/types";
 // and presenter clip. The render worker joins hook + body + B-roll for every ad.
 // "words" = speech-to-text of a voice-over (word timings for the captions; the voice model
 // gives none). Optional: if it fails, the ad still goes ahead with estimated caption timing.
+//
+//   a translation (its own ad):       tr:<id>:hook:voice, tr:<id>:body:voice (+ :words),
+//                                     tr:<id>:hook:lipsync:1…, tr:<id>:body:lipsync:1…
+//
+// A translation re-uses the original's presenter clips and B-roll: the worker cuts the clips and
+// the new voice-overs into pieces (a 'lipsync_prep' render task), each piece is lip-synced
+// (src/lib/lipsync.ts), and the worker joins them when it puts the ad together.
 
 type JobStatus = Database["public"]["Enums"]["job_status"];
 type AdTier = Database["public"]["Enums"]["ad_tier"];
 
-export type StepKind = "voice" | "avatar" | "broll" | "words";
+export type StepKind = "voice" | "avatar" | "broll" | "words" | "lipsync";
 
 export const stepNames = {
   bodyVoice: "body:voice",
@@ -26,6 +33,69 @@ export const stepNames = {
   hookWords: (variantId: string) => `hook:${variantId}:words`,
   broll: (index: number) => `broll:${index}`,
 };
+
+export type TranslationPart = "hook" | "body";
+export const translationParts: TranslationPart[] = ["hook", "body"];
+
+/** Steps of a translation (each translation is its own ad with its own voice-overs). */
+export const translationSteps = {
+  voice: (variantId: string, part: TranslationPart) => `tr:${variantId}:${part}:voice`,
+  words: (variantId: string, part: TranslationPart) => `tr:${variantId}:${part}:words`,
+  /** Piece `index` (from 1) of that part's presenter clip, re-voiced. */
+  lipsync: (variantId: string, part: TranslationPart, index: number) =>
+    `tr:${variantId}:${part}:lipsync:${index}`,
+};
+
+const TRANSLATION_STEP = /^tr:(.+):(hook|body):(voice|words|lipsync:([1-9]\d*))$/;
+
+/** What a translation step is, or null for other steps. */
+export function readTranslationStep(step: string) {
+  const match = TRANSLATION_STEP.exec(step);
+  if (!match) return null;
+  return {
+    variantId: match[1],
+    part: match[2] as TranslationPart,
+    kind: match[3].startsWith("lipsync") ? ("lipsync" as const) : (match[3] as "voice" | "words"),
+    index: match[4] ? Number(match[4]) : null,
+  };
+}
+
+/** Lip-sync pieces wait for the worker's cut (not for another job). */
+export const isLipsyncStep = (step: string) => readTranslationStep(step)?.kind === "lipsync";
+
+/** Every step of one translation: `pieces` = lip-sync pieces per part. */
+export function planTranslationSteps(
+  variantId: string,
+  pieces: Record<TranslationPart, number>,
+  transcripts = false,
+): PlannedStep[] {
+  return translationParts.flatMap((part): PlannedStep[] => {
+    const voice = translationSteps.voice(variantId, part);
+    return [
+      { step: voice, kind: "voice", variantId, dependsOn: null },
+      ...(transcripts
+        ? [
+            {
+              step: translationSteps.words(variantId, part),
+              kind: "words" as const,
+              variantId,
+              dependsOn: voice,
+            },
+          ]
+        : []),
+      ...Array.from({ length: pieces[part] }, (_, index) => ({
+        step: translationSteps.lipsync(variantId, part, index + 1),
+        kind: "lipsync" as const,
+        variantId,
+        dependsOn: null,
+      })),
+    ];
+  });
+}
+
+/** The steps of a translation that exist as jobs (its piece counts were fixed when ordered). */
+export const translationStepsOf = (variantId: string, steps: Iterable<string>) =>
+  [...steps].filter((step) => readTranslationStep(step)?.variantId === variantId).sort();
 
 /** Steps an ad doesn't wait to succeed (only to end): the caption word timings. */
 export const isOptionalStep = (step: string) => step.endsWith(":words");
@@ -77,6 +147,12 @@ export function planSteps(
 /** The step whose output a step needs, or null. */
 export function dependencyOf(step: string): string | null {
   if (step === stepNames.bodyAvatar || step === stepNames.bodyWords) return stepNames.bodyVoice;
+  const translation = readTranslationStep(step);
+  if (translation) {
+    return translation.kind === "words"
+      ? translationSteps.voice(translation.variantId, translation.part)
+      : null;
+  }
   const hook = /^hook:(.+):(avatar|words)$/.exec(step);
   return hook ? stepNames.hookVoice(hook[1]) : null;
 }
@@ -166,6 +242,8 @@ export type TimelineJob = {
 };
 
 export type TimelineRender = {
+  /** 'render' (assembly) or 'lipsync_prep' (a translation's cut, part of its presenter). */
+  kind?: string;
   status: JobStatus;
   created_at: string;
   started_at: string | null;
@@ -209,12 +287,16 @@ const firstStart = (items: { started_at: string | null }[]) =>
     .filter((value): value is string => Boolean(value))
     .sort()[0] ?? null;
 
-/** Voice / Presenter / B-roll / Assembly of one ad, from its jobs and render tasks. */
+/**
+ * Voice / Presenter / B-roll / Assembly of one ad, from its jobs and render tasks. For a
+ * translation the presenter is the worker's cut + the lip-sync pieces.
+ */
 export function variantTimeline(options: {
   variantId: string;
   jobs: TimelineJob[];
   renders: TimelineRender[];
   brollClips: number;
+  translation?: boolean;
 }): TimelineStage[] {
   const latest = latestJobs(options.jobs);
   const pick = (steps: string[]) =>
@@ -222,15 +304,34 @@ export function variantTimeline(options: {
       const job = latest.get(step);
       return job ? [job] : [];
     });
-  const groups: Record<Exclude<GenerationStageId, "assembly">, string[]> = {
-    voice: [stepNames.bodyVoice, stepNames.hookVoice(options.variantId)],
-    presenter: [stepNames.bodyAvatar, stepNames.hookAvatar(options.variantId)],
-    broll: Array.from({ length: options.brollClips }, (_, index) => stepNames.broll(index + 1)),
-  };
+  const { variantId } = options;
+  const lipsync = translationStepsOf(variantId, latest.keys()).filter(isLipsyncStep);
+  const groups: Record<Exclude<GenerationStageId, "assembly">, string[]> = options.translation
+    ? {
+        voice: translationParts.map((part) => translationSteps.voice(variantId, part)),
+        presenter: lipsync,
+        broll: Array.from({ length: options.brollClips }, (_, index) => stepNames.broll(index + 1)),
+      }
+    : {
+        voice: [stepNames.bodyVoice, stepNames.hookVoice(variantId)],
+        presenter: [stepNames.bodyAvatar, stepNames.hookAvatar(variantId)],
+        broll: Array.from({ length: options.brollClips }, (_, index) => stepNames.broll(index + 1)),
+      };
+  const prep = options.renders.filter((task) => task.kind === "lipsync_prep");
 
   return generationStages.map((stage) => {
+    if (stage.id === "presenter" && options.translation) {
+      // the cut (1 task) + every piece's lip-sync
+      const items = [...prep.map((task) => ({ ...task, waiting: false })), ...pick(lipsync)];
+      return {
+        id: stage.id,
+        label: "Lip-sync",
+        state: stageOf(items, lipsync.length + 1),
+        startedAt: firstStart(items),
+      };
+    }
     if (stage.id === "assembly") {
-      const renders = options.renders;
+      const renders = options.renders.filter((task) => task.kind !== "lipsync_prep");
       return {
         id: stage.id,
         label: stage.label,
@@ -256,12 +357,21 @@ export function variantTimeline(options: {
  * About how many seconds are left: voice → presenter runs alongside B-roll, then assembly.
  * null when a stage failed (it waits for Retry); 0 when everything is done.
  */
-export function secondsLeft(stages: TimelineStage[], tier: AdTier, now: number): number | null {
+export function secondsLeft(
+  stages: TimelineStage[],
+  tier: AdTier,
+  now: number,
+  translation = false,
+): number | null {
   if (stages.some((stage) => stage.state === "failed")) return null;
   const left = (id: GenerationStageId) => {
     const stage = stages.find((item) => item.id === id);
     const typical =
-      id === "presenter" ? typicalStageSeconds.presenter[tier] : typicalStageSeconds[id];
+      id !== "presenter"
+        ? typicalStageSeconds[id]
+        : translation
+          ? typicalStageSeconds.lipsync
+          : typicalStageSeconds.presenter[tier];
     if (!stage || stage.state === "done" || stage.state === "off") return 0;
     if (stage.state === "running" && stage.startedAt) {
       const elapsed = (now - new Date(stage.startedAt).getTime()) / 1000;

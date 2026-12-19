@@ -54,6 +54,19 @@ export function createQueue(env: WorkerEnv) {
       return data?.[0] ?? null;
     },
 
+    /** A translation's pieces are cut: `outputKey` = their list (JSON) in R2. */
+    async succeedPrep(taskId: string, result: { outputKey: string; seconds: number }) {
+      const { data, error } = await db.rpc("finish_render_task", {
+        p_task_id: taskId,
+        p_worker_id: worker,
+        p_ok: true,
+        p_output_key: result.outputKey,
+        p_duration_seconds: Math.round(result.seconds * 100) / 100,
+      });
+      if (error) fail("Couldn't save the result", error);
+      return data?.[0] ?? null;
+    },
+
     /** A failed attempt: queued again (up to 2 retries) or failed for good (`will_retry`). */
     async fail(taskId: string, message: string) {
       const { data, error } = await db.rpc("finish_render_task", {

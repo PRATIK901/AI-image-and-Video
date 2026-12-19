@@ -54,7 +54,9 @@ async function loadAd(workspaceId: string, projectId: string) {
       .from("ad_variants")
       .select("hook_text")
       .eq("project_id", projectId)
-      .eq("workspace_id", workspaceId),
+      .eq("workspace_id", workspaceId)
+      // translations don't count as hook versions (they have their own limit)
+      .neq("kind", "translation"),
   ]);
   if (!project || project.status === "draft") {
     throw new VariationError("NOT_FOUND", "This ad doesn't exist.");

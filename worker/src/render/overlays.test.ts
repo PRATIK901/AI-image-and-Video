@@ -9,7 +9,7 @@ const measure: Measure = (text, _face, size) => text.length * size * 0.5;
 
 const asset = (key: string) => ({ key, url: key, seconds: null });
 const input = (extra: Partial<RenderTaskInput> = {}): RenderTaskInput => ({
-  version: 2,
+  version: 3,
   projectId: "p",
   variantId: "v",
   format: "9:16",

@@ -45,6 +45,27 @@ export const scriptLanguageIds = scriptLanguages.map((language) => language.id) 
 export const languageById = (id: ScriptLanguageId) =>
   scriptLanguages.find((language) => language.id === id)!;
 
+/** Every language the database knows (ad_language), with its name. */
+export type AdLanguageId =
+  "english" | "hindi" | "hinglish" | "tamil" | "telugu" | "bengali" | "marathi";
+
+export const adLanguageNames: Record<AdLanguageId, string> = {
+  english: "English",
+  hindi: "Hindi",
+  hinglish: "Hinglish",
+  tamil: "Tamil",
+  telugu: "Telugu",
+  bengali: "Bengali",
+  marathi: "Marathi",
+};
+
+/** Shown in "Translate this ad" as "coming soon" (no voices or script rules for them yet). */
+export const upcomingLanguages: AdLanguageId[] = ["tamil", "telugu", "bengali", "marathi"];
+
+/** The script language of an ad language, or null when we can't write it yet. */
+export const scriptLanguageOf = (language: string) =>
+  scriptLanguages.find((item) => item.adLanguage === language) ?? null;
+
 /** Ad lengths in seconds. */
 export const scriptDurations = [15, 20, 30] as const;
 export type ScriptDuration = (typeof scriptDurations)[number];

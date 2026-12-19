@@ -45,7 +45,15 @@ const errors = vi.hoisted(() => {
       super(message);
     }
   }
-  return { CreditError, OrchestratorError, CaptionEditError, VariationError, AdActionError };
+  class TranslationError extends AdActionError {}
+  return {
+    CreditError,
+    OrchestratorError,
+    CaptionEditError,
+    VariationError,
+    AdActionError,
+    TranslationError,
+  };
 });
 vi.mock("@/server/captions", () => ({
   CaptionEditError: errors.CaptionEditError,
@@ -81,6 +89,27 @@ vi.mock("@/server/ads", () => ({
   },
 }));
 vi.mock("@/server/script-request", () => ({ writerProblem: () => "The writer is busy." }));
+vi.mock("@/server/translations", () => ({
+  TranslationError: errors.TranslationError,
+  translateAdScript: async (...args: unknown[]) => {
+    state.calls.push(["translate", ...args]);
+    if (state.outcome === "boom") throw new Error("model down");
+    return {
+      hook: "Rukhi skin?",
+      body: "Yeh serum try karo.",
+      cta: "Abhi kharido.",
+      timing: { total: 6 },
+      moderation: { allowed: true, reasons: [] },
+    };
+  },
+  orderTranslation: async (...args: unknown[]) => {
+    state.calls.push(["order", ...args]);
+    if (state.outcome === "no-credits") {
+      throw new errors.TranslationError("NO_CREDITS", "A translation needs 50 credits.");
+    }
+    return { variantId: "t1" };
+  },
+}));
 vi.mock("@/server/variations", () => ({
   VariationError: errors.VariationError,
   writeVariationHook: async (...args: unknown[]) => {
@@ -111,12 +140,14 @@ vi.mock("@/server/orchestrator", () => ({
 const {
   duplicate,
   editCaptions,
+  makeTranslation,
   makeVariations,
   remove,
   rename,
   retryAd,
   shareLink,
   stopSharing,
+  translateScript,
   writeHook,
 } = await import("./actions");
 const VARIANT = "00000000-0000-4000-8000-000000000123";
@@ -232,6 +263,48 @@ describe("share / rename / duplicate / remove", () => {
     state.outcome = "boom";
     expect(await remove(PROJECT)).toMatchObject({
       error: expect.stringContaining("Couldn't delete"),
+    });
+  });
+});
+
+describe("translate / makeTranslation", () => {
+  const PROJECT = "00000000-0000-4000-8000-000000000456";
+  const VARIANT = "00000000-0000-4000-8000-000000000457";
+  const VOICE = "00000000-0000-4000-8000-000000000458";
+
+  it("returns the text model's translation for the user to edit", async () => {
+    expect(await translateScript(PROJECT, VARIANT, "hinglish")).toMatchObject({
+      hook: "Rukhi skin?",
+    });
+    expect(state.calls).toContainEqual(["translate", "ws-1", PROJECT, VARIANT, "hinglish"]);
+    expect(await translateScript(PROJECT, VARIANT, "tamil")).toEqual({
+      error: "Pick a language to translate into.",
+    });
+    state.outcome = "boom";
+    expect(await translateScript(PROJECT, VARIANT, "hi")).toMatchObject({
+      error: expect.any(String),
+    });
+  });
+
+  it("starts the translated version, or says what's missing", async () => {
+    const order = {
+      projectId: PROJECT,
+      variantId: VARIANT,
+      language: "hi" as const,
+      voiceId: VOICE,
+      hook: "Hook",
+      body: "Body",
+      cta: "CTA",
+    };
+    expect(await makeTranslation(order)).toEqual({ ok: true });
+    expect(state.calls).toContainEqual(["order", { workspaceId: "ws-1", userId: "user-1" }, order]);
+    expect(await makeTranslation({ ...order, voiceId: "nope" })).toMatchObject({
+      error: expect.any(String),
+    });
+    state.outcome = "no-credits";
+    expect(await makeTranslation(order)).toEqual({
+      error: "A translation needs 50 credits.",
+      needsCredits: true,
     });
   });
 });

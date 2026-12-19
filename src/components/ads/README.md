@@ -26,5 +26,8 @@
   focus, state badge, "Shared"). Client.
 - `library-filters.tsx` — `LibraryFilters`: search + product / language / tier / date / sort,
   written to the address with `adFiltersQuery()`. Client.
+- `translate-ad.tsx` — `TranslateAd`: the Translate button + dialog on a finished version
+  (language + voice → the text model's translation, free → edit with live timing → make it,
+  the lip-sync price). Actions `translateScript` / `makeTranslation`. Client.
 - `library-live.tsx` — `LibraryLive`: while an ad renders, reloads the library on Realtime
   changes to the workspace's ads. Client.

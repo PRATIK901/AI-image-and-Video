@@ -3,19 +3,27 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { brandKitDefaults } from "@config/brand-kit";
 import { siteConfig } from "@config/site";
-import { languageById } from "@config/scripts";
+import { languageById, scriptLanguageOf, type ScriptLanguageId } from "@config/scripts";
 import type { LanguageBoost } from "@config/voices";
 import { readAdDraft, selectedHooks, type AdDraft } from "@/lib/ad-draft";
 import {
   creditsPerStep,
   dependencyOf,
+  isLipsyncStep,
   isOptionalStep,
   latestJobs,
   modelCostUsd,
   planSteps,
+  planTranslationSteps,
+  readTranslationStep,
+  splitCredits,
   stepNames,
   stepsForVariant,
+  translationParts,
+  translationSteps,
+  translationStepsOf,
   type PlannedStep,
+  type TranslationPart,
 } from "@/lib/ad-plan";
 import {
   asJson,
@@ -24,11 +32,21 @@ import {
   jobFile,
   jobSeconds,
   jobWords,
+  lipsyncInput,
+  prepJson,
+  readLipsyncManifest,
   transcriptInput,
+  type LipsyncPrepInput,
   type RenderAsset,
   type RenderTaskInput,
 } from "@/lib/generation-inputs";
-import { getPublicUrl } from "@/lib/r2";
+import {
+  billedLipsyncSeconds,
+  lipsyncLimits,
+  lipsyncPieceCount,
+  splitLipsyncPieces,
+} from "@/lib/lipsync";
+import { getObject, getPublicUrl } from "@/lib/r2";
 import { speakingSeconds } from "@/lib/script-timing";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
@@ -52,6 +70,10 @@ import { speechInput } from "@/server/tts";
 //   addHookVariations()  ("Make more variations")  new hook variations of a finished ad: only
 //                        each new hook's voice + presenter clip is made (the tier's extra-hook
 //                        price); the body, B-roll and settings already made are reused.
+//   addTranslation()     ("Translate this ad")  a finished version in another language: new
+//                        voice-overs, the original presenter clips cut into 2–10 s pieces by the
+//                        worker and re-voiced with lip-sync, the same B-roll and settings (the
+//                        lip-sync model's price, e.g. 50 credits).
 //
 // Steps (src/lib/ad-plan.ts): the body (body + CTA) is voiced and presented ONCE for all hook
 // variations and the B-roll is shared; each ad adds only its own hook's voice + presenter clip.
@@ -65,7 +87,16 @@ type VariantRow = Database["public"]["Tables"]["ad_variants"]["Row"];
 type JobKind = Database["public"]["Enums"]["job_kind"];
 type Variant = Pick<
   VariantRow,
-  "id" | "kind" | "hook_text" | "language" | "formats" | "watermarked" | "status"
+  | "id"
+  | "kind"
+  | "hook_text"
+  | "language"
+  | "formats"
+  | "watermarked"
+  | "status"
+  | "parent_variant_id"
+  | "script"
+  | "voice_id"
 >;
 
 export type AdGenerationOrder = {
@@ -80,7 +111,13 @@ export type AdGenerationOrder = {
 };
 
 export type OrchestratorErrorCode =
-  "NOT_READY" | "ALREADY_STARTED" | "SAVE_FAILED" | "NOT_FOUND" | "NOTHING_TO_RETRY" | "LIMIT";
+  | "NOT_READY"
+  | "ALREADY_STARTED"
+  | "SAVE_FAILED"
+  | "NOT_FOUND"
+  | "NOTHING_TO_RETRY"
+  | "LIMIT"
+  | "DUPLICATE";
 
 export class OrchestratorError extends Error {
   constructor(
@@ -103,6 +140,7 @@ const kindOf: Record<PlannedStep["kind"], JobKind> = {
   avatar: "avatar",
   broll: "broll",
   words: "transcript",
+  lipsync: "lipsync",
 };
 
 // ---------------------------------------------------------------------------
@@ -209,7 +247,9 @@ async function loadProject(projectId: string): Promise<Project> {
       .maybeSingle(),
     db()
       .from("ad_variants")
-      .select("id, kind, hook_text, language, formats, watermarked, status")
+      .select(
+        "id, kind, hook_text, language, formats, watermarked, status, parent_variant_id, script, voice_id",
+      )
       .eq("project_id", projectId)
       .order("created_at"),
   ]);
@@ -280,8 +320,11 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
   const brollClips = draft.broll && product && photos.length > 0 ? preset.brollClips : 0;
   // caption word timings: the first switched-on speech-to-text model (none = estimated timing)
   const [transcriber] = await getEnabledModels("transcription");
+  // translations have their own plan (buildTranslationPlan)
   const planned = planSteps(
-    project.variants.map((variant) => variant.id),
+    project.variants
+      .filter((variant) => variant.kind !== "translation")
+      .map((variant) => variant.id),
     brollClips,
     Boolean(transcriber),
   );
@@ -454,6 +497,8 @@ export async function advanceAd(projectId: string) {
   let changed = false;
   for (const job of latest.values()) {
     if (!job.waiting || job.status !== "queued" || !job.step) continue;
+    // lip-sync pieces wait for the worker's cut instead (advanceTranslation)
+    if (isLipsyncStep(job.step)) continue;
     const dependency = dependencyOf(job.step);
     const before = dependency ? latest.get(dependency) : undefined;
     if (dependency && (!before || before.status === "queued" || before.status === "running")) {
@@ -484,14 +529,27 @@ export async function advanceAd(projectId: string) {
   // 2. each ad: a failed part → needs retry; every part ready → render tasks
   const [project, { data: renders }] = await Promise.all([
     loadProject(projectId),
-    db().from("render_tasks").select("ad_variant_id").eq("ad_project_id", projectId),
+    db()
+      .from("render_tasks")
+      .select("ad_variant_id, kind, status, output_key")
+      .eq("ad_project_id", projectId),
   ]);
-  const assembling = new Set((renders ?? []).map((task) => task.ad_variant_id));
+  const tasks = renders ?? [];
+  const assembling = new Set(
+    tasks.filter((task) => task.kind === "render").map((task) => task.ad_variant_id),
+  );
   const clips = brollCount(jobs);
 
   for (const variant of project.variants) {
     // once its render tasks exist, a database trigger keeps the ad's status
     if (assembling.has(variant.id)) continue;
+    if (variant.kind === "translation") {
+      const prep = tasks.find(
+        (task) => task.kind === "lipsync_prep" && task.ad_variant_id === variant.id,
+      );
+      await advanceTranslation(project, variant, latest, prep ?? null, clips);
+      continue;
+    }
     const steps = stepsForVariant(variant.id, clips, true);
     const parts = steps.filter((step) => !isOptionalStep(step)).map((step) => latest.get(step));
     // optional steps that were never set up (no speech-to-text model at the time) aren't
@@ -542,7 +600,21 @@ async function loadBrandKit(brandKitId: string | null): Promise<RenderTaskInput[
   };
 }
 
-/** One render task per format of the ad, with every file the worker needs. */
+/** A finished step's file (+ length), for the worker. Throws when it has none. */
+const assetOf = (latest: Map<string, ProjectJob>, step: string): RenderAsset => {
+  const job = latest.get(step);
+  const file = job?.status === "succeeded" ? jobFile(job.output) : null;
+  if (!job || !file) throw new Error(`Step ${step} has no file.`);
+  return { ...file, seconds: jobSeconds(job.output) };
+};
+
+/** What the speech-to-text heard (null: that step failed or wasn't planned → estimated timing). */
+const wordsOf = (latest: Map<string, ProjectJob>, step: string) => {
+  const job = latest.get(step);
+  return job?.status === "succeeded" ? jobWords(job.output) : null;
+};
+
+/** One render task per format of an original-language ad (its hook + the shared body). */
 async function createRenderTasks(
   project: Project,
   variant: Variant,
@@ -551,40 +623,44 @@ async function createRenderTasks(
 ) {
   const script = project.draft.script;
   if (!script) return;
-  const asset = (step: string): RenderAsset => {
-    const job = latest.get(step);
-    const file = job ? jobFile(job.output) : null;
-    if (!job || !file) throw new Error(`Step ${step} has no file.`);
-    return { ...file, seconds: jobSeconds(job.output) };
-  };
-  // what the speech-to-text heard (null: that step failed or wasn't planned → estimated timing)
-  const words = (step: string) => {
-    const job = latest.get(step);
-    return job?.status === "succeeded" ? jobWords(job.output) : null;
-  };
-
-  const { draft } = project;
-  const input: Omit<RenderTaskInput, "format"> = {
-    version: 2,
-    projectId: project.id,
-    variantId: variant.id,
-    formats: variant.formats,
-    segments: {
+  const asset = (step: string) => assetOf(latest, step);
+  await saveRenderTasks(
+    project,
+    variant,
+    {
       hook: {
         voice: asset(stepNames.hookVoice(variant.id)),
         presenter: asset(stepNames.hookAvatar(variant.id)),
         text: variant.hook_text ?? "",
-        words: words(stepNames.hookWords(variant.id)),
+        words: wordsOf(latest, stepNames.hookWords(variant.id)),
       },
       body: {
         voice: asset(stepNames.bodyVoice),
         presenter: asset(stepNames.bodyAvatar),
         text: script.body.trim(),
         cta: script.cta.trim(),
-        words: words(stepNames.bodyWords),
+        words: wordsOf(latest, stepNames.bodyWords),
       },
     },
-    broll: Array.from({ length: brollClips }, (_, index) => asset(stepNames.broll(index + 1))),
+    Array.from({ length: brollClips }, (_, index) => asset(stepNames.broll(index + 1))),
+  );
+}
+
+/** Saves one render task per format of the ad, with every file the worker needs. */
+async function saveRenderTasks(
+  project: Project,
+  variant: Variant,
+  segments: RenderTaskInput["segments"],
+  broll: RenderAsset[],
+) {
+  const { draft } = project;
+  const input: Omit<RenderTaskInput, "format"> = {
+    version: 3,
+    projectId: project.id,
+    variantId: variant.id,
+    formats: variant.formats,
+    segments,
+    broll,
     language: variant.language,
     captions: { style: draft.captionStyle },
     music: draft.music,
@@ -602,11 +678,12 @@ async function createRenderTasks(
         workspace_id: project.workspaceId,
         ad_project_id: project.id,
         ad_variant_id: variant.id,
+        kind: "render",
         format,
         input: asJson({ ...input, format }),
       })),
       // a second advanceAd() at the same moment changes nothing
-      { onConflict: "ad_variant_id,format", ignoreDuplicates: true },
+      { onConflict: "ad_variant_id,kind,format", ignoreDuplicates: true },
     );
   if (error) throw new Error(`Couldn't create the render tasks: ${error.message}`);
 }
@@ -647,7 +724,7 @@ export async function advanceActiveAds(limit = 50) {
 export async function retryVariant(workspaceId: string, variantId: string) {
   const { data: variant } = await db()
     .from("ad_variants")
-    .select("id, project_id, status")
+    .select("id, project_id, status, kind")
     .eq("id", variantId)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -655,25 +732,11 @@ export async function retryVariant(workspaceId: string, variantId: string) {
   if (variant.status !== "failed") {
     throw new OrchestratorError("This ad doesn't need a retry.", "NOTHING_TO_RETRY");
   }
+  if (variant.kind === "translation") return retryTranslation(variant);
 
   // putting the video together failed: back to the worker (the trigger shows "rendering")
-  const { data: renders, error: renderError } = await db()
-    .from("render_tasks")
-    .update({
-      status: "queued",
-      error: null,
-      worker_id: null,
-      attempts: 0,
-      retry_at: null,
-      heartbeat_at: null,
-      started_at: null,
-      finished_at: null,
-    })
-    .eq("ad_variant_id", variantId)
-    .eq("status", "failed")
-    .select("id");
-  if (renderError) throw new Error(`Couldn't retry the assembly: ${renderError.message}`);
-  if (renders.length > 0) return { retried: renders.length };
+  const renders = await requeueTasks(variantId, "render");
+  if (renders > 0) return { retried: renders };
 
   const project = await loadProject(variant.project_id);
   const jobs = await loadJobs(project.id);
@@ -700,6 +763,28 @@ export async function retryVariant(workspaceId: string, variantId: string) {
   // "generating"
   await advanceAd(project.id);
   return { retried: redo.length };
+}
+
+/** Puts an ad's failed worker tasks of one kind back in the queue. Returns how many. */
+async function requeueTasks(variantId: string, kind: "render" | "lipsync_prep") {
+  const { data, error } = await db()
+    .from("render_tasks")
+    .update({
+      status: "queued",
+      error: null,
+      worker_id: null,
+      attempts: 0,
+      retry_at: null,
+      heartbeat_at: null,
+      started_at: null,
+      finished_at: null,
+    })
+    .eq("ad_variant_id", variantId)
+    .eq("kind", kind)
+    .eq("status", "failed")
+    .select("id");
+  if (error) throw new Error(`Couldn't put the worker's task back in the queue: ${error.message}`);
+  return data.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -732,7 +817,8 @@ export async function addHookVariations(order: HookVariationOrder) {
   if (main?.status !== "ready" || !draft.presenterId || !draft.voiceId) {
     throw new OrchestratorError("Wait until the main ad is ready.", "NOT_READY");
   }
-  if (project.variants.length + order.hooks.length > order.maxAds) {
+  const versions = project.variants.filter((variant) => variant.kind !== "translation");
+  if (versions.length + order.hooks.length > order.maxAds) {
     throw new OrchestratorError(`An ad can have at most ${order.maxAds} versions.`, "LIMIT");
   }
 
@@ -779,4 +865,452 @@ export async function addHookVariations(order: HookVariationOrder) {
   }
   await advanceAd(project.id);
   return { variantIds: [...added] };
+}
+
+// ---------------------------------------------------------------------------
+// translations
+// ---------------------------------------------------------------------------
+
+export type TranslationOrder = {
+  workspaceId: string;
+  userId: string;
+  projectId: string;
+  /** The finished version to translate (the main ad or a hook variation). */
+  sourceVariantId: string;
+  language: ScriptLanguageId;
+  /** An enabled voice of that language. */
+  voiceId: string;
+  /** The translated script (checked by the caller: moderated, within the limits). */
+  hook: string;
+  body: string;
+  cta: string;
+  /** Most translations the project may have (config/ad-style.ts translations.maxPerAd). */
+  maxTranslations: number;
+};
+
+/** A translation's body and CTA (saved as `script` = "body\n\ncta", each on one line). */
+function translationText(variant: Pick<Variant, "script" | "hook_text">) {
+  const script = variant.script ?? "";
+  const split = script.lastIndexOf("\n\n");
+  return {
+    hook: variant.hook_text?.trim() ?? "",
+    body: (split === -1 ? script : script.slice(0, split)).trim(),
+    cta: split === -1 ? "" : script.slice(split + 2).trim(),
+  };
+}
+
+/** Lip-sync pieces per part: from the translation's jobs, else planned from the text. */
+function pieceCounts(
+  variant: Variant,
+  language: ScriptLanguageId,
+  speed: number,
+  steps: string[],
+): Record<TranslationPart, number> {
+  const text = translationText(variant);
+  const planned = {
+    hook: lipsyncPieceCount(speakingSeconds(text.hook, language, speed)),
+    body: lipsyncPieceCount(speakingSeconds(`${text.body} ${text.cta}`, language, speed)),
+  };
+  const counted = (part: TranslationPart) =>
+    steps.filter((step) => {
+      const read = readTranslationStep(step);
+      return read?.kind === "lipsync" && read.part === part;
+    }).length;
+  return {
+    hook: counted("hook") || planned.hook,
+    body: counted("body") || planned.body,
+  };
+}
+
+/**
+ * Every step of one translation: which model, what it is sent, the credits it holds (the
+ * lip-sync model's price, split by what each step costs us).
+ */
+async function buildTranslationPlan(project: Project, variant: Variant, existing: string[]) {
+  const language = scriptLanguageOf(variant.language)?.id;
+  if (!language)
+    throw new OrchestratorError("We can't make ads in this language yet.", "NOT_READY");
+  const [preset, [lipsync], [transcriber], { data: voice }] = await Promise.all([
+    getTierPreset(project.draft.tier),
+    getEnabledModels("lipsync"),
+    getEnabledModels("transcription"),
+    db()
+      .from("voices")
+      .select("provider_voice_id, language_boost, model_id")
+      .eq("id", variant.voice_id ?? "")
+      .maybeSingle(),
+  ]);
+  if (!lipsync)
+    throw new OrchestratorError("Translations are switched off right now.", "NOT_READY");
+  if (!voice) throw new OrchestratorError("The voice is gone. Pick another one.", "NOT_READY");
+
+  const voiceModelId = voice.model_id ?? preset.voice.id;
+  const { data: models, error } = await db()
+    .from("models")
+    .select("id, endpoint_id, cost_usd_per_unit, unit_size")
+    .in("id", [voiceModelId, lipsync.id, ...(transcriber ? [transcriber.id] : [])]);
+  if (error) throw new Error(`Couldn't load the models: ${error.message}`);
+  const model = (id: string) => {
+    const found = models.find((item) => item.id === id);
+    if (!found) throw new Error(`Model ${id} is missing.`);
+    return found;
+  };
+
+  const { speed } = project.draft;
+  const text = translationText(variant);
+  const spoken = { hook: text.hook, body: `${text.body}\n\n${text.cta}` };
+  const pieces = pieceCounts(variant, language, speed, existing);
+  const planned = planTranslationSteps(variant.id, pieces, Boolean(transcriber));
+
+  const costs: number[] = [];
+  const requests = planned.map((item) => {
+    const read = readTranslationStep(item.step)!;
+    const said = spoken[read.part];
+    const seconds = speakingSeconds(said, language, speed);
+    let modelId: string;
+    let input: Record<string, unknown>;
+    if (item.kind === "voice") {
+      modelId = voiceModelId;
+      input = speechInput(
+        said,
+        { voiceId: voice.provider_voice_id, languageBoost: voice.language_boost as LanguageBoost },
+        speed,
+      );
+      costs.push(modelCostUsd(model(voiceModelId), said.length));
+    } else if (item.kind === "words" && transcriber) {
+      modelId = transcriber.id;
+      // the audio URL is added when the voice-over is ready (advanceAd)
+      input = transcriptInput(transcriber.endpoint_id, {
+        language: languageById(language).adLanguage,
+      });
+      costs.push(modelCostUsd(model(transcriber.id), seconds));
+    } else {
+      modelId = lipsync.id;
+      // the piece's video + audio URLs are added when the worker has cut them (advanceAd)
+      input = lipsyncInput(model(lipsync.id).endpoint_id);
+      const lengths = splitLipsyncPieces(seconds, pieces[read.part]);
+      const piece = lengths?.[(read.index ?? 1) - 1] ?? lipsyncLimits.maxSeconds;
+      costs.push(modelCostUsd(model(lipsync.id), billedLipsyncSeconds([piece])));
+    }
+    return { item, modelId, input };
+  });
+
+  const credits = splitCredits(lipsync.credits, costs);
+  const steps = requests.map(({ item, modelId, input }, index): StepRequest => ({
+    step: item.step,
+    kind: kindOf[item.kind],
+    modelId,
+    variantId: variant.id,
+    input,
+    credits: credits[index] ?? 0,
+  }));
+  return { steps, pieces, price: lipsync.credits };
+}
+
+/**
+ * Translates a finished version: a new ad (kind 'translation', linked to it) with new
+ * voice-overs, its presenter clips re-voiced piece by piece, and the same B-roll and settings.
+ * Holds the lip-sync model's price (throws CreditError without the credits; nothing is left
+ * behind then). Returns the new ad's id.
+ */
+export async function addTranslation(order: TranslationOrder) {
+  const project = await loadProject(order.projectId);
+  if (project.workspaceId !== order.workspaceId) {
+    throw new OrchestratorError("This ad doesn't exist.", "NOT_FOUND");
+  }
+  const { draft } = project;
+  const source = project.variants.find((variant) => variant.id === order.sourceVariantId);
+  if (!source || source.kind === "translation") {
+    throw new OrchestratorError("This version can't be translated.", "NOT_FOUND");
+  }
+  if (source.status !== "ready" || !draft.presenterId) {
+    throw new OrchestratorError("Wait until this version is ready.", "NOT_READY");
+  }
+  const language = languageById(order.language).adLanguage;
+  const translations = project.variants.filter((variant) => variant.kind === "translation");
+  if (
+    source.language === language ||
+    translations.some(
+      (variant) => variant.parent_variant_id === source.id && variant.language === language,
+    )
+  ) {
+    throw new OrchestratorError("This version is already in that language.", "DUPLICATE");
+  }
+  if (translations.length >= order.maxTranslations) {
+    throw new OrchestratorError(
+      `An ad can have at most ${order.maxTranslations} translations.`,
+      "LIMIT",
+    );
+  }
+
+  // the clips it re-voices must still be there
+  const latest = latestJobs(await loadJobs(project.id));
+  for (const step of [stepNames.hookAvatar(source.id), stepNames.bodyAvatar]) {
+    if (!jobFile(latest.get(step)?.output ?? null)) {
+      throw new OrchestratorError("This version's presenter clips are missing.", "NOT_READY");
+    }
+  }
+  const { data: voice } = await db()
+    .from("voices")
+    .select("id, language, enabled")
+    .eq("id", order.voiceId)
+    .maybeSingle();
+  if (!voice?.enabled || voice.language !== language) {
+    throw new OrchestratorError("Pick a voice that speaks this language.", "NOT_READY");
+  }
+
+  const variant = {
+    id: randomUUID(),
+    workspace_id: project.workspaceId,
+    project_id: project.id,
+    parent_variant_id: source.id,
+    kind: "translation" as const,
+    hook_text: order.hook.trim(),
+    script: `${order.body.trim()}\n\n${order.cta.trim()}`,
+    language,
+    presenter_id: draft.presenterId,
+    voice_id: voice.id,
+    tier: draft.tier,
+    formats: source.formats,
+    status: "queued" as const,
+    watermarked: source.watermarked,
+    created_by: order.userId,
+  };
+  const { error: insertError } = await db().from("ad_variants").insert(variant);
+  if (insertError) {
+    // the database allows one translation per version and language (a double click)
+    if (insertError.code === "23505") {
+      throw new OrchestratorError("This version is already in that language.", "DUPLICATE");
+    }
+    throw new OrchestratorError(insertError.message, "SAVE_FAILED");
+  }
+
+  const held: string[] = [];
+  try {
+    const plan = await buildTranslationPlan(project, variant, []);
+    await prepareSteps(project, plan.steps, held);
+  } catch (error) {
+    // e.g. not enough credits: give back what was held and remove the new ad again
+    await cancelJobs(held);
+    await db().from("ad_variants").delete().eq("id", variant.id);
+    throw error;
+  }
+  await advanceAd(project.id);
+  return { variantId: variant.id };
+}
+
+type PrepTask = { kind: string; status: JobStatus; output_key: string | null };
+type JobStatus = Database["public"]["Enums"]["job_status"];
+
+/** Fails (refunds) a translation's lip-sync pieces that were never sent. */
+async function failWaitingPieces(jobs: (ProjectJob | undefined)[], reason: string) {
+  for (const job of jobs) {
+    if (job?.waiting && job.status === "queued") await failJob(job.id, reason);
+  }
+}
+
+/** The pieces the worker cut (its JSON list in R2), or null. */
+async function readManifest(key: string | null) {
+  if (!key) return null;
+  try {
+    const { stream } = await getObject(key);
+    return readLipsyncManifest(JSON.parse(await new Response(stream).text()));
+  } catch (error) {
+    console.error(`Couldn't read the lip-sync pieces ${key}`, error);
+    return null;
+  }
+}
+
+/**
+ * Moves one translation forward: voice-overs → the worker cuts the pieces → each piece is
+ * lip-synced → render tasks. A failed part refunds itself and the ad shows "Needs retry".
+ */
+async function advanceTranslation(
+  project: Project,
+  variant: Variant,
+  latest: Map<string, ProjectJob>,
+  prep: PrepTask | null,
+  brollClips: number,
+) {
+  const steps = translationStepsOf(variant.id, latest.keys());
+  // just ordered: its jobs are being saved (addTranslation moves it on afterwards)
+  if (steps.length === 0) return;
+  const voices = translationParts.map((part) =>
+    latest.get(translationSteps.voice(variant.id, part)),
+  );
+  const pieces = steps.filter(isLipsyncStep).map((step) => ({
+    step,
+    job: latest.get(step)!,
+    ...readTranslationStep(step)!,
+  }));
+  const words = steps.filter(isOptionalStep).flatMap((step) => latest.get(step) ?? []);
+  const needsRetry = async () => {
+    if (variant.status !== "failed") await setVariant(variant.id, "failed", NEEDS_RETRY);
+  };
+
+  if (voices.some((job) => job?.status === "failed")) {
+    await failWaitingPieces(
+      pieces.map((piece) => piece.job),
+      "Not started: its voice-over failed.",
+    );
+    return needsRetry();
+  }
+  if (prep?.status === "failed") {
+    await failWaitingPieces(
+      pieces.map((piece) => piece.job),
+      "Not started: cutting the clips into pieces failed.",
+    );
+    return needsRetry();
+  }
+  if (pieces.some((piece) => piece.job.status === "failed")) return needsRetry();
+
+  // both voice-overs ready: the worker cuts the clips and voice-overs into pieces (once)
+  if (!prep && voices.every((job) => job?.status === "succeeded")) {
+    await createPrepTask(project, variant, latest, pieces);
+  }
+
+  // pieces cut: send each waiting piece to lip-sync
+  const waiting = pieces.filter((piece) => piece.job.waiting && piece.job.status === "queued");
+  if (prep?.status === "succeeded" && waiting.length > 0) {
+    const manifest = await readManifest(prep.output_key);
+    for (const piece of waiting) {
+      const cut = manifest?.parts.find((part) => part.part === piece.part)?.pieces[
+        (piece.index ?? 1) - 1
+      ];
+      if (!cut) {
+        await failJob(piece.job.id, "Not started: its piece of the clip is missing.");
+        continue;
+      }
+      try {
+        await submitJob(piece.job.id, {
+          video_url: getPublicUrl(cut.video),
+          audio_url: getPublicUrl(cut.audio),
+        });
+      } catch (error) {
+        // the provider refused: that piece is failed + refunded, the ad shows "Needs retry"
+        if (!(error instanceof JobError)) throw error;
+      }
+    }
+    return;
+  }
+
+  const made = [...voices, ...pieces.map((piece) => piece.job)];
+  if (made.every((job) => job?.status === "succeeded") && words.every(ended)) {
+    await createTranslationRenderTasks(project, variant, latest, pieces, brollClips);
+  } else if (variant.status !== "generating") {
+    await setVariant(variant.id, "generating", null);
+  }
+}
+
+/** The worker's task that cuts the original clips and the new voice-overs into pieces. */
+async function createPrepTask(
+  project: Project,
+  variant: Variant,
+  latest: Map<string, ProjectJob>,
+  pieces: { part: TranslationPart }[],
+) {
+  const source = variant.parent_variant_id ?? "";
+  const clips: Record<TranslationPart, string> = {
+    hook: stepNames.hookAvatar(source),
+    body: stepNames.bodyAvatar,
+  };
+  const input: LipsyncPrepInput = {
+    version: 1,
+    projectId: project.id,
+    variantId: variant.id,
+    parts: translationParts.map((part) => ({
+      part,
+      video: assetOf(latest, clips[part]),
+      audio: assetOf(latest, translationSteps.voice(variant.id, part)),
+      pieces: pieces.filter((piece) => piece.part === part).length,
+    })),
+  };
+  const { error } = await db()
+    .from("render_tasks")
+    .upsert(
+      {
+        workspace_id: project.workspaceId,
+        ad_project_id: project.id,
+        ad_variant_id: variant.id,
+        kind: "lipsync_prep",
+        // one per translation (the format column is required; the cut doesn't depend on it)
+        format: variant.formats[0],
+        input: prepJson(input),
+      },
+      { onConflict: "ad_variant_id,kind,format", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(`Couldn't create the lip-sync prep task: ${error.message}`);
+  if (variant.status !== "generating") await setVariant(variant.id, "generating", null);
+}
+
+/** Render tasks of a translation: its voice-overs over the lip-synced pieces, same B-roll. */
+async function createTranslationRenderTasks(
+  project: Project,
+  variant: Variant,
+  latest: Map<string, ProjectJob>,
+  pieces: { part: TranslationPart; index: number | null; step: string }[],
+  brollClips: number,
+) {
+  const text = translationText(variant);
+  const source = variant.parent_variant_id ?? "";
+  const asset = (step: string) => assetOf(latest, step);
+  const parts = (part: TranslationPart) =>
+    pieces
+      .filter((piece) => piece.part === part)
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+      .map((piece) => asset(piece.step));
+  await saveRenderTasks(
+    project,
+    variant,
+    {
+      hook: {
+        voice: asset(translationSteps.voice(variant.id, "hook")),
+        presenter: asset(stepNames.hookAvatar(source)),
+        parts: parts("hook"),
+        text: text.hook,
+        words: wordsOf(latest, translationSteps.words(variant.id, "hook")),
+      },
+      body: {
+        voice: asset(translationSteps.voice(variant.id, "body")),
+        presenter: asset(stepNames.bodyAvatar),
+        parts: parts("body"),
+        text: text.body,
+        cta: text.cta,
+        words: wordsOf(latest, translationSteps.words(variant.id, "body")),
+      },
+    },
+    Array.from({ length: brollClips }, (_, index) => asset(stepNames.broll(index + 1))),
+  );
+}
+
+/**
+ * Retry of a translation: its failed assembly goes back to the worker; else its failed (or
+ * missing) steps are made again (credits held again) and a failed cut goes back in the queue.
+ */
+async function retryTranslation(variant: { id: string; project_id: string }) {
+  const renders = await requeueTasks(variant.id, "render");
+  if (renders > 0) return { retried: renders };
+
+  const project = await loadProject(variant.project_id);
+  const row = project.variants.find((item) => item.id === variant.id);
+  if (!row) throw new OrchestratorError("This ad doesn't exist.", "NOT_FOUND");
+  const latest = latestJobs(await loadJobs(project.id));
+  const plan = await buildTranslationPlan(project, row, translationStepsOf(row.id, latest.keys()));
+  const redo = plan.steps.filter((request) => {
+    const job = latest.get(request.step);
+    return !job || job.status === "failed";
+  });
+  if (redo.length > 0) {
+    const held: string[] = [];
+    try {
+      await prepareSteps(project, redo, held);
+    } catch (error) {
+      await cancelJobs(held);
+      throw error;
+    }
+  }
+  const cut = await requeueTasks(row.id, "lipsync_prep");
+  if (cut > 0 || redo.length > 0) await setVariant(row.id, "generating", null);
+  await advanceAd(project.id);
+  return { retried: redo.length + cut };
 }

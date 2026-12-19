@@ -64,7 +64,7 @@ const make: [string, string[]][] = [
 const input = (format: RenderTaskInput["format"], captionStyle: string): RenderTaskInput => {
   const asset = (key: string) => ({ key, url: key, seconds: null });
   return {
-    version: 2,
+    version: 3,
     projectId: "sample",
     variantId: "sample",
     format,
@@ -127,9 +127,9 @@ async function main() {
       input: input(format, captionStyle),
       files: {
         hookVoice: "hook-voice.mp3",
-        hookPresenter: "hook-presenter.mp4",
+        hookPresenter: ["hook-presenter.mp4"],
         bodyVoice: "body-voice.mp3",
-        bodyPresenter: "body-presenter.mp4",
+        bodyPresenter: ["body-presenter.mp4"],
         broll: ["broll-1.mp4", "broll-2.mp4"],
         cornerLogo: "logo.png",
         endCardLogo: "logo.png",

@@ -28,6 +28,11 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
+const advanced = vi.hoisted(() => [] as string[]);
+vi.mock("@/server/orchestrator", () => ({
+  advanceAd: async (projectId: string) => void advanced.push(projectId),
+}));
+
 const { handleRenderCallback } = await import("./renders");
 
 const task = (id: string, format: string, extra: Row = {}): Row => ({
@@ -88,5 +93,23 @@ describe("handleRenderCallback", () => {
     expect(await handleRenderCallback("nope")).toMatchObject({ result: "ignored" });
     expect(await handleRenderCallback("t-run")).toMatchObject({ result: "ignored" });
     expect(variant().ai_label_embedded).toBe(false);
+  });
+});
+
+describe("a translation's lip-sync prep task", () => {
+  it("moves the translation on when the cut ended, and saves nothing on the ad", async () => {
+    fake.tables.render_tasks!.push(
+      task("prep", "9:16", { kind: "lipsync_prep", ad_project_id: "p1", poster_key: null }),
+      task("prep-running", "9:16", {
+        kind: "lipsync_prep",
+        ad_project_id: "p1",
+        status: "running",
+      }),
+    );
+    const before = JSON.stringify(fake.tables.ad_variants);
+    expect(await handleRenderCallback("prep")).toEqual({ result: "saved", status: "succeeded" });
+    expect(await handleRenderCallback("prep-running")).toMatchObject({ result: "ignored" });
+    expect(advanced).toEqual(["p1"]);
+    expect(JSON.stringify(fake.tables.ad_variants)).toBe(before);
   });
 });

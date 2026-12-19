@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endCardArgs, finalArgs, pipBox, posterArgs, segmentArgs } from "./filters";
+import { endCardArgs, finalArgs, joinArgs, pipBox, posterArgs, segmentArgs } from "./filters";
 
 const size = { width: 1080, height: 1920 };
 const graphOf = (args: string[]) => args[args.indexOf("-filter_complex") + 1];
@@ -142,5 +142,21 @@ describe("finalArgs / posterArgs", () => {
       "1",
       "p.jpg",
     ]);
+  });
+});
+
+describe("joinArgs", () => {
+  it("joins a translation's lip-synced pieces into one silent clip of the frame size", () => {
+    const args = joinArgs({
+      parts: ["hook-presenter-1.mp4", "hook-presenter-2.mp4"],
+      size: { width: 1080, height: 1920 },
+      out: "hook-presenter.mp4",
+    });
+    expect(args.slice(0, 4)).toEqual(["-i", "hook-presenter-1.mp4", "-i", "hook-presenter-2.mp4"]);
+    const graph = args[args.indexOf("-filter_complex") + 1];
+    expect(graph).toContain("[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase");
+    expect(graph).toMatch(/\[p0\]\[p1\]concat=n=2:v=1:a=0\[v\]$/);
+    expect(args).toContain("-an");
+    expect(args.at(-1)).toBe("hook-presenter.mp4");
   });
 });

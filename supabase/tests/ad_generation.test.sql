@@ -96,7 +96,7 @@ select pg_temp.check((select status = 'rendering' from public.ad_variants where 
 
 select pg_temp.check_error($$insert into public.render_tasks (workspace_id, ad_project_id, ad_variant_id, format) values
   ('00000000-0000-4000-8000-0000000000a8', '00000000-0000-4000-8000-000000000181', '00000000-0000-4000-8000-000000000191', '9:16')$$,
-  'render_tasks_variant_format_key', 'one render task per ad and format');
+  'render_tasks_variant_kind_format_key', 'one render task per ad and format');
 
 update public.render_tasks set status = 'succeeded', output_key = 'r/916.mp4'
   where ad_variant_id = '00000000-0000-4000-8000-000000000191' and format = '9:16';

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { captionEdits, moreVariations } from "@config/ad-style";
 import { hookStyleIds } from "@config/hooks";
 import { appHref, createAdHref } from "@config/app";
-import { scriptLimits } from "@config/scripts";
+import { scriptLanguageIds, scriptLimits } from "@config/scripts";
 import {
   AD_NAME_MAX,
   AdActionError,
@@ -21,6 +21,12 @@ import { getAppContext } from "@/server/dashboard";
 import { OrchestratorError, retryVariant } from "@/server/orchestrator";
 import { writerProblem } from "@/server/script-request";
 import type { ScriptCheck } from "@/server/scripts";
+import {
+  orderTranslation,
+  TranslationError,
+  translateAdScript,
+  type TranslationDraft,
+} from "@/server/translations";
 import { orderHookVariations, VariationError, writeVariationHook } from "@/server/variations";
 
 // Server actions of the ad status page (/app/ads/<id>):
@@ -29,6 +35,8 @@ import { orderHookVariations, VariationError, writeVariationHook } from "@/serve
 //   editCaptions  saves edited caption lines and re-makes only the video (free, limited).
 //   writeHook     "Write a new hook" in the Make more variations dialog (the script writer).
 //   makeVariations  new hook variations of a finished ad (the extra-hook price each).
+//   translateScript / makeTranslation   "Translate this ad": the text model's translation (to
+//                 edit), then the translated version (the lip-sync price, src/server/translations.ts).
 //   shareLink / stopSharing   the public view-only link (/v/<id>).
 //   rename / duplicate / remove   the ad as a whole (src/server/ads.ts).
 
@@ -146,6 +154,63 @@ export async function makeVariations(
     }
     console.error("More variations failed:", error);
     return { error: "Couldn't start the new variations. Please try again in a minute." };
+  }
+}
+
+export type TranslateScriptResult = TranslationDraft | { error: string };
+
+const translateSchema = z.object({
+  projectId: z.uuid(),
+  variantId: z.uuid(),
+  language: z.enum(scriptLanguageIds),
+});
+
+export async function translateScript(
+  projectId: string,
+  variantId: string,
+  language: string,
+): Promise<TranslateScriptResult> {
+  const parsed = translateSchema.safeParse({ projectId, variantId, language });
+  if (!parsed.success) return { error: "Pick a language to translate into." };
+  const { workspace } = await getAppContext();
+  try {
+    return await translateAdScript(
+      workspace.id,
+      parsed.data.projectId,
+      parsed.data.variantId,
+      parsed.data.language,
+    );
+  } catch (error) {
+    if (error instanceof TranslationError) return { error: error.message };
+    return { error: writerProblem(error) };
+  }
+}
+
+export type MakeTranslationResult = { ok: true } | { error: string; needsCredits?: boolean };
+
+const makeTranslationSchema = translateSchema.extend({
+  voiceId: z.uuid(),
+  // generous here: orderTranslation() checks the exact limits
+  hook: z.string().max(scriptLimits.hookChars * 2),
+  body: z.string().max(scriptLimits.bodyChars * 2),
+  cta: z.string().max(scriptLimits.ctaChars * 2),
+});
+
+export async function makeTranslation(
+  order: z.input<typeof makeTranslationSchema>,
+): Promise<MakeTranslationResult> {
+  const parsed = makeTranslationSchema.safeParse(order);
+  if (!parsed.success) return { error: "Check the language, the voice and the text." };
+  const { user, workspace } = await getAppContext();
+  try {
+    await orderTranslation({ workspaceId: workspace.id, userId: user.id }, parsed.data);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof TranslationError) {
+      return { error: error.message, needsCredits: error.code === "NO_CREDITS" || undefined };
+    }
+    console.error("Translation failed:", error);
+    return { error: "Couldn't start the translation. Please try again in a minute." };
   }
 }
 

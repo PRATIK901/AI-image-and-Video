@@ -62,6 +62,12 @@ export const moreVariations = {
   maxPerOrder: hookVariations.max,
 } as const;
 
+/** "Translate this ad" on a finished version (src/server/translations.ts). */
+export const translations = {
+  /** Most translations one ad project may have (every version, every language). */
+  maxPerAd: 12,
+} as const;
+
 /** Sample ad (config/samples.ts) shown as the example of each tier. Replace with real ads. */
 export const tierExamples = {
   standard: "sample-03",

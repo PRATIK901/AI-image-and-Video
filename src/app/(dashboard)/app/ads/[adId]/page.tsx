@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { adFormats, captionStyles, musicMoods } from "@config/ad-style";
+import { adFormats, captionStyles, musicMoods, translations } from "@config/ad-style";
 import { appHref, appTitle, createAdHref } from "@config/app";
 import { labelOf } from "@config/labels";
-import { languageById } from "@config/scripts";
+import { adLanguageNames, languageById, scriptLanguages, upcomingLanguages } from "@config/scripts";
 import { AdActions } from "@/components/ads/ad-actions";
 import { AdStatus } from "@/components/ads/ad-status";
 import { PageContainer } from "@/components/dashboard/page-header";
@@ -18,6 +18,7 @@ import {
   getAppContext,
   listProjectProgress,
   listProjectVariants,
+  listVoices,
 } from "@/server/dashboard";
 import { shareUrl } from "@/server/ads";
 import { getCreditPrices } from "@/server/credits";
@@ -33,11 +34,12 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
   // Not sent off yet: continue it in the wizard.
   if (project.status === "draft") redirect(createAdHref({ draft: project.id }));
 
-  const [variants, progress, presets, prices] = await Promise.all([
+  const [variants, progress, presets, prices, voices] = await Promise.all([
     listProjectVariants(workspace.id, project.id),
     listProjectProgress(workspace.id, project.id),
     getTierPresets(),
     getCreditPrices(),
+    listVoices(),
   ]);
   const settings = readAdDraft(project.settings);
   // "Make more variations": the script's hooks and the tier's extra-hook price (models table)
@@ -45,6 +47,24 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
     savedHooks: settings.script.hooks,
     pricePerHook: prices.hook[settings.tier],
     defaultStyle: settings.scriptSettings.hookStyles[0] ?? settings.script.hooks[0].style,
+  };
+  // "Translate": languages we write scripts in, with their voices; the lip-sync model's price
+  const translationOptions = settings.script && {
+    price: prices.language,
+    languages: scriptLanguages.map((language) => ({
+      id: language.id,
+      adLanguage: language.adLanguage,
+      name: language.name,
+      voices: voices
+        .filter((voice) => voice.language === language.adLanguage)
+        .map((voice) => ({ id: voice.id, name: voice.name, gender: voice.gender })),
+    })),
+    upcoming: upcomingLanguages.map((language) => adLanguageNames[language]),
+    // the most an ad may have; the page subtracts the translations it already has
+    left: translations.maxPerAd,
+    duration: settings.scriptSettings.duration,
+    speed: settings.speed,
+    gender: voices.find((voice) => voice.id === settings.voiceId)?.gender ?? null,
   };
   // B-roll clips per ad: the ones actually set up, else what the tier makes
   const brollSteps = new Set(
@@ -80,11 +100,13 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
         projectId={project.id}
         brollClips={brollClips}
         variations={variations}
+        translations={translationOptions}
         mediaBase={mediaBaseOrNull()}
         initial={{
           variants: variants.map((variant) => ({
             id: variant.id,
             kind: variant.kind,
+            parent_variant_id: variant.parent_variant_id,
             hook_text: variant.hook_text,
             language: variant.language,
             tier: variant.tier,

@@ -21,6 +21,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       const query = {
         select: () => query,
         eq: () => query,
+        neq: () => query,
         maybeSingle: async () => ({ data: fake.project, error: null }),
         then: (resolve: (value: unknown) => void) =>
           resolve({

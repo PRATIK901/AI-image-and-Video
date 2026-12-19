@@ -17,6 +17,7 @@ export type LiveVariant = Pick<
   Tables["ad_variants"]["Row"],
   | "id"
   | "kind"
+  | "parent_variant_id"
   | "hook_text"
   | "language"
   | "tier"
@@ -37,7 +38,7 @@ export type LiveStepJob = Pick<
 >;
 export type LiveRender = Pick<
   Tables["render_tasks"]["Row"],
-  "id" | "ad_variant_id" | "format" | "status" | "created_at" | "started_at"
+  "id" | "ad_variant_id" | "kind" | "format" | "status" | "created_at" | "started_at"
 >;
 
 export type AdProgress = { variants: LiveVariant[]; jobs: LiveStepJob[]; renders: LiveRender[] };
@@ -45,6 +46,7 @@ export type AdProgress = { variants: LiveVariant[]; jobs: LiveStepJob[]; renders
 const pickVariant = (row: Tables["ad_variants"]["Row"]): LiveVariant => ({
   id: row.id,
   kind: row.kind,
+  parent_variant_id: row.parent_variant_id,
   hook_text: row.hook_text,
   language: row.language,
   tier: row.tier,
@@ -70,6 +72,7 @@ const pickJob = (row: Tables["jobs"]["Row"]): LiveStepJob => ({
 const pickRender = (row: Tables["render_tasks"]["Row"]): LiveRender => ({
   id: row.id,
   ad_variant_id: row.ad_variant_id,
+  kind: row.kind,
   format: row.format,
   status: row.status,
   created_at: row.created_at,

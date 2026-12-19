@@ -5,6 +5,8 @@ import {
   jobFile,
   jobSeconds,
   jobWords,
+  lipsyncInput,
+  readLipsyncManifest,
   transcriptInput,
 } from "./generation-inputs";
 
@@ -104,5 +106,30 @@ describe("transcriptInput / jobWords", () => {
     ]);
     expect(jobWords({ files: [], result: { words: [] } })).toBeNull();
     expect(jobWords(null)).toBeNull();
+  });
+});
+
+describe("lip-sync", () => {
+  it("sends the piece's video and audio (added once the worker cut them)", () => {
+    const endpoint = "fal-ai/kling-video/lipsync/audio-to-video";
+    expect(lipsyncInput(endpoint)).toEqual({});
+    expect(
+      lipsyncInput(endpoint, { videoUrl: "https://cdn/v.mp4", audioUrl: "https://cdn/a.m4a" }),
+    ).toEqual({
+      video_url: "https://cdn/v.mp4",
+      audio_url: "https://cdn/a.m4a",
+    });
+    expect(() => lipsyncInput("fal-ai/other")).toThrow(/No lip-sync input/);
+  });
+
+  it("reads back the worker's list of pieces, or refuses a broken one", () => {
+    const manifest = {
+      version: 1,
+      parts: [{ part: "hook", pieces: [{ video: "k/h-1.mp4", audio: "k/h-1.m4a", seconds: 4 }] }],
+    };
+    expect(readLipsyncManifest(manifest)).toEqual(manifest);
+    expect(readLipsyncManifest({ version: 2, parts: [] })).toBeNull();
+    expect(readLipsyncManifest({ version: 1, parts: [{ part: "hook", pieces: [] }] })).toBeNull();
+    expect(readLipsyncManifest(null)).toBeNull();
   });
 });

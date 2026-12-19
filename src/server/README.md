@@ -57,6 +57,10 @@ Never import anything from here into a client component (`"use client"`).
   user (RLS). Used by the A/B pack and single downloads.
 - `shared-ads.ts` — `getSharedAd(shareId)`: the public share page's data (service role; only
   finished videos and the product's name). Tests: `shared-ads.test.ts`.
+- `translations.ts` — "Translate this ad": `translateAdScript()` (the text model translates a
+  version's script naturally, moderated, rewritten once if flagged) and `orderTranslation()`
+  (checks the edited text, rules and credits, then `addTranslation()` in the orchestrator).
+  `TranslationError`. Tests: `translations.test.ts`.
 - `script-request.ts` — `buildScriptRequest(workspaceId, settings)`: the script writer's request
   (product + brand kit loaded for the user's own workspace) and `writerProblem()` (words for a
   writer failure). Used by the create-ad wizard and Make more variations.

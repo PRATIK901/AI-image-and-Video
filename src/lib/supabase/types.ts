@@ -1113,6 +1113,7 @@ export type Database = {
           heartbeat_at: string | null
           id: string
           input: NonNullable<Json>
+          kind: string
           output_key: string | null
           poster_key: string | null
           retry_at: string | null
@@ -1136,6 +1137,7 @@ export type Database = {
           heartbeat_at?: string | null
           id?: string
           input?: NonNullable<Json>
+          kind?: string
           output_key?: string | null
           poster_key?: string | null
           retry_at?: string | null
@@ -1158,6 +1160,7 @@ export type Database = {
           heartbeat_at?: string | null
           id?: string
           input?: NonNullable<Json>
+          kind?: string
           output_key?: string | null
           poster_key?: string | null
           retry_at?: string | null
@@ -1540,6 +1543,7 @@ export type Database = {
           heartbeat_at: string | null
           id: string
           input: NonNullable<Json>
+          kind: string
           output_key: string | null
           poster_key: string | null
           retry_at: string | null

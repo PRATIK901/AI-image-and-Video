@@ -16,6 +16,8 @@ const fake = vi.hoisted(() => ({
   /** prepareJob() throws this (e.g. not enough credits) for steps matching `failStep`. */
   failPrepare: null as { step: RegExp; error: Error } | null,
   failed: [] as string[],
+  /** The lip-sync pieces' list the worker saved (read from R2). */
+  manifest: "",
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -45,7 +47,10 @@ vi.mock("@/lib/supabase/admin", () => ({
         if (action?.kind === "upsert") {
           for (const row of action.rows) {
             const exists = fake.tables[table]!.some(
-              (old) => old.ad_variant_id === row.ad_variant_id && old.format === row.format,
+              (old) =>
+                old.ad_variant_id === row.ad_variant_id &&
+                old.kind === row.kind &&
+                old.format === row.format,
             );
             if (!exists)
               fake.tables[table]!.push({
@@ -69,13 +74,13 @@ vi.mock("@/lib/supabase/admin", () => ({
         limit: () => query,
         update: (values: Row) => ((action = { kind: "update", values }), query),
         delete: () => ((action = { kind: "delete" }), query),
-        insert: (list: Row[]) => {
+        insert: (list: Row[] | Row) => {
           if (fake.failInsert) return Promise.resolve({ error: { message: "insert failed" } });
-          (fake.tables[table] ??= []).push(...list.map((row) => ({ ...row })));
+          (fake.tables[table] ??= []).push(...[list].flat().map((row) => ({ ...row })));
           return Promise.resolve({ error: null });
         },
-        upsert: (list: Row[]) => {
-          action = { kind: "upsert", rows: list };
+        upsert: (list: Row[] | Row) => {
+          action = { kind: "upsert", rows: [list].flat() };
           return query;
         },
         maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
@@ -126,7 +131,12 @@ vi.mock("@/server/jobs", () => {
   };
 });
 vi.mock("@/server/models", () => ({
-  getEnabledModels: async () => (fake.transcriber ? [fake.transcriber] : []),
+  getEnabledModels: async (type: string) =>
+    type === "lipsync"
+      ? [{ id: "m-lipsync", credits: 50 }]
+      : fake.transcriber
+        ? [fake.transcriber]
+        : [],
   getTierPreset: async () => ({
     tier: "standard",
     avatar: { id: "m-avatar", credits: 200, credits_per_hook: 50 },
@@ -140,15 +150,20 @@ vi.mock("@/server/tts", () => ({ speechInput: (text: string) => ({ prompt: text 
 vi.mock("@/server/broll-prompts", () => ({
   writeBrollPrompts: async () => ["new prompt 1", "new prompt 2"],
 }));
-vi.mock("@/lib/r2", () => ({ getPublicUrl: (key: string) => `https://cdn/${key}` }));
+vi.mock("@/lib/r2", () => ({
+  getPublicUrl: (key: string) => `https://cdn/${key}`,
+  getObject: async () => ({ stream: new Blob([fake.manifest]).stream() }),
+}));
 
-const { addHookVariations, advanceAd, retryVariant, NEEDS_RETRY } = await import("./orchestrator");
+const { addHookVariations, addTranslation, advanceAd, retryVariant, NEEDS_RETRY } =
+  await import("./orchestrator");
 type RenderInput = import("@/lib/generation-inputs").RenderTaskInput;
 
 const P = "project-1";
 const PRODUCT = "00000000-0000-4000-8000-0000000000a1";
 const PRESENTER = "00000000-0000-4000-8000-0000000000a2";
 const VOICE = "00000000-0000-4000-8000-0000000000a3";
+const HINDI_VOICE = "00000000-0000-4000-8000-0000000000a4";
 const MAIN = "variant-main";
 const WS = "ws-1";
 
@@ -193,6 +208,7 @@ beforeEach(() => {
   fake.failInsert = false;
   fake.failPrepare = null;
   fake.failed = [];
+  fake.manifest = "";
   fake.tables = {
     ad_projects: [
       { id: P, workspace_id: WS, settings: draft, product_id: PRODUCT, brand_kit_id: null },
@@ -212,7 +228,24 @@ beforeEach(() => {
     ],
     render_tasks: [],
     presenters: [{ id: PRESENTER, source_image_key: "presenters/a.png" }],
-    voices: [{ id: VOICE, provider_voice_id: "v1", language_boost: "English", model_id: null }],
+    voices: [
+      {
+        id: VOICE,
+        provider_voice_id: "v1",
+        language_boost: "English",
+        model_id: null,
+        language: "english",
+        enabled: true,
+      },
+      {
+        id: HINDI_VOICE,
+        provider_voice_id: "hi1",
+        language_boost: "Hindi",
+        model_id: null,
+        language: "hindi",
+        enabled: true,
+      },
+    ],
     products: [{ id: PRODUCT, name: "Serum", brand: null, description: null, benefits: [] }],
     product_images: [],
     models: [
@@ -227,6 +260,12 @@ beforeEach(() => {
         id: "m-broll",
         endpoint_id: "fal-ai/kling-video/v3/standard/image-to-video",
         cost_usd_per_unit: 0.084,
+        unit_size: 1,
+      },
+      {
+        id: "m-lipsync",
+        endpoint_id: "fal-ai/kling-video/lipsync/audio-to-video",
+        cost_usd_per_unit: 0.014,
         unit_size: 1,
       },
       {
@@ -284,7 +323,7 @@ describe("advanceAd", () => {
     expect(fake.tables.render_tasks!.map((task) => task.format)).toEqual(["9:16", "1:1"]);
     const input = fake.tables.render_tasks![0]!.input as Row;
     expect(input).toMatchObject({
-      version: 2,
+      version: 3,
       format: "9:16",
       watermark: false,
       watermarkText: null,
@@ -376,7 +415,14 @@ describe("retryVariant", () => {
   it("puts a failed assembly back in the worker's queue", async () => {
     variant().status = "failed";
     fake.tables.render_tasks = [
-      { id: "r1", ad_variant_id: MAIN, format: "9:16", status: "failed", error: "ffmpeg" },
+      {
+        id: "r1",
+        ad_variant_id: MAIN,
+        kind: "render",
+        format: "9:16",
+        status: "failed",
+        error: "ffmpeg",
+      },
     ];
     expect(await retryVariant(WS, MAIN)).toEqual({ retried: 1 });
     expect(fake.tables.render_tasks[0]).toMatchObject({
@@ -409,7 +455,14 @@ describe("addHookVariations", () => {
       job(`hook:${MAIN}:avatar`, "succeeded"),
     );
     fake.tables.render_tasks = [
-      { id: "r1", ad_variant_id: MAIN, ad_project_id: P, format: "9:16", status: "succeeded" },
+      {
+        id: "r1",
+        ad_variant_id: MAIN,
+        ad_project_id: P,
+        kind: "render",
+        format: "9:16",
+        status: "succeeded",
+      },
     ];
   };
 
@@ -462,5 +515,194 @@ describe("addHookVariations", () => {
     // the voice-over's held credits were given back
     expect(fake.failed).toEqual(["job-new-0"]);
     expect(fake.submitted).toEqual([]);
+  });
+});
+
+describe("translations", () => {
+  const order = (extra: Row = {}) =>
+    ({
+      workspaceId: WS,
+      userId: "user-1",
+      projectId: P,
+      sourceVariantId: MAIN,
+      language: "hi",
+      voiceId: HINDI_VOICE,
+      hook: "रूखी त्वचा?",
+      body: "यह सीरम आज़माइए।",
+      cta: "अभी खरीदें।",
+      maxTranslations: 12,
+      ...extra,
+    }) as Parameters<typeof addTranslation>[0];
+  const finished = () => {
+    variant().status = "ready";
+    setJobs(
+      job("body:voice", "succeeded"),
+      job("body:avatar", "succeeded"),
+      job(`hook:${MAIN}:voice`, "succeeded"),
+      job(`hook:${MAIN}:avatar`, "succeeded"),
+    );
+    fake.tables.render_tasks = [
+      { id: "r1", ad_variant_id: MAIN, ad_project_id: P, kind: "render", format: "9:16" },
+    ];
+  };
+  const jobOf = (step: string) => fake.tables.jobs!.findLast((row) => row.step === step)!;
+  const succeed = (step: string) =>
+    Object.assign(jobOf(step), { status: "succeeded", waiting: false, output: file(step) });
+  const prep = () => fake.tables.render_tasks!.find((task) => task.kind === "lipsync_prep");
+
+  it("holds the lip-sync price over its steps and starts both voice-overs", async () => {
+    finished();
+    const { variantId: T } = await addTranslation(order());
+    expect(fake.tables.ad_variants!.find((row) => row.id === T)).toMatchObject({
+      kind: "translation",
+      parent_variant_id: MAIN,
+      language: "hindi",
+      hook_text: "रूखी त्वचा?",
+      script: "यह सीरम आज़माइए।\n\nअभी खरीदें।",
+      voice_id: HINDI_VOICE,
+      formats: ["9:16", "1:1"],
+      status: "generating",
+    });
+    expect(fake.prepared.map((request) => [request.step, request.kind])).toEqual([
+      [`tr:${T}:hook:voice`, "voice"],
+      [`tr:${T}:hook:lipsync:1`, "lipsync"],
+      [`tr:${T}:body:voice`, "voice"],
+      [`tr:${T}:body:lipsync:1`, "lipsync"],
+    ]);
+    const credits = fake.prepared.map((request) => request.credits as number);
+    expect(credits.reduce((sum, value) => sum + value, 0)).toBe(50);
+    // lip-sync costs us most: it holds most of the price
+    expect(credits[1]).toBeGreaterThan(credits[0]!);
+    expect(fake.prepared[0]).toMatchObject({ modelId: "m-voice", input: { prompt: "रूखी त्वचा?" } });
+    expect(fake.submitted.map(([id]) => jobOf(`tr:${T}:hook:voice`).id === id || id)).toContain(
+      true,
+    );
+    expect(fake.submitted).toHaveLength(2);
+    // nothing else changed: the main ad's render task stays, no new render tasks yet
+    expect(fake.tables.render_tasks).toHaveLength(1);
+  });
+
+  it("has the pieces cut, lip-syncs each one, then assembles with them", async () => {
+    finished();
+    const { variantId: T } = await addTranslation(order());
+    succeed(`tr:${T}:hook:voice`);
+    succeed(`tr:${T}:body:voice`);
+    await advanceAd(P);
+    expect(prep()).toMatchObject({
+      ad_variant_id: T,
+      kind: "lipsync_prep",
+      format: "9:16",
+      status: "queued",
+      input: {
+        version: 1,
+        variantId: T,
+        parts: [
+          {
+            part: "hook",
+            video: { key: `k/hook:${MAIN}:avatar` },
+            audio: { key: `k/tr:${T}:hook:voice` },
+            pieces: 1,
+          },
+          { part: "body", video: { key: "k/body:avatar" }, audio: { key: `k/tr:${T}:body:voice` } },
+        ],
+      },
+    });
+
+    // the worker cut the pieces: each piece goes to lip-sync with its own video + audio
+    fake.submitted = [];
+    Object.assign(prep()!, { status: "succeeded", output_key: "pieces.json" });
+    fake.manifest = JSON.stringify({
+      version: 1,
+      parts: [
+        { part: "hook", pieces: [{ video: "c/hook-1.mp4", audio: "c/hook-1.m4a", seconds: 2 }] },
+        { part: "body", pieces: [{ video: "c/body-1.mp4", audio: "c/body-1.m4a", seconds: 3 }] },
+      ],
+    });
+    await advanceAd(P);
+    expect(fake.submitted).toEqual([
+      [
+        jobOf(`tr:${T}:body:lipsync:1`).id,
+        { video_url: "https://cdn/c/body-1.mp4", audio_url: "https://cdn/c/body-1.m4a" },
+      ],
+      [
+        jobOf(`tr:${T}:hook:lipsync:1`).id,
+        { video_url: "https://cdn/c/hook-1.mp4", audio_url: "https://cdn/c/hook-1.m4a" },
+      ],
+    ]);
+
+    succeed(`tr:${T}:hook:lipsync:1`);
+    succeed(`tr:${T}:body:lipsync:1`);
+    await advanceAd(P);
+    const renders = fake.tables.render_tasks!.filter(
+      (task) => task.ad_variant_id === T && task.kind === "render",
+    );
+    expect(renders.map((task) => task.format)).toEqual(["9:16", "1:1"]);
+    const input = renders[0]!.input as RenderInput;
+    expect(input.segments.hook).toMatchObject({
+      voice: { key: `k/tr:${T}:hook:voice` },
+      presenter: { key: `k/hook:${MAIN}:avatar` },
+      parts: [{ key: `k/tr:${T}:hook:lipsync:1` }],
+      text: "रूखी त्वचा?",
+    });
+    expect(input.segments.body).toMatchObject({
+      parts: [{ key: `k/tr:${T}:body:lipsync:1` }],
+      text: "यह सीरम आज़माइए।",
+      cta: "अभी खरीदें।",
+    });
+    expect(input.language).toBe("hindi");
+  });
+
+  it("refunds the waiting pieces when the cut failed, and Retry cuts again", async () => {
+    finished();
+    const { variantId: T } = await addTranslation(order());
+    succeed(`tr:${T}:hook:voice`);
+    succeed(`tr:${T}:body:voice`);
+    await advanceAd(P);
+    Object.assign(prep()!, { status: "failed", error: "ffmpeg" });
+    await advanceAd(P);
+    expect(fake.failed).toEqual([
+      jobOf(`tr:${T}:body:lipsync:1`).id,
+      jobOf(`tr:${T}:hook:lipsync:1`).id,
+    ]);
+    const translation = fake.tables.ad_variants!.find((row) => row.id === T)!;
+    expect(translation).toMatchObject({ status: "failed", error: NEEDS_RETRY });
+
+    // (the fake's job times keep counting up, like the database's)
+    const before = fake.prepared.length;
+    expect(await retryVariant(WS, T)).toEqual({ retried: 3 });
+    // only the refunded pieces are held again; the voice-overs are kept
+    expect(fake.prepared.slice(before).map((request) => request.step)).toEqual([
+      `tr:${T}:hook:lipsync:1`,
+      `tr:${T}:body:lipsync:1`,
+    ]);
+    expect(prep()).toMatchObject({ status: "queued", error: null, attempts: 0 });
+    expect(translation.status).toBe("generating");
+  });
+
+  it("refuses repeats, unfinished versions, wrong voices and full ads", async () => {
+    finished();
+    await addTranslation(order());
+    await expect(addTranslation(order())).rejects.toMatchObject({ code: "DUPLICATE" });
+    await expect(addTranslation(order({ language: "en" }))).rejects.toMatchObject({
+      code: "DUPLICATE",
+    });
+    await expect(
+      addTranslation(order({ language: "hinglish", voiceId: VOICE })),
+    ).rejects.toMatchObject({ code: "NOT_READY" });
+    await expect(
+      addTranslation(order({ language: "hinglish", maxTranslations: 1 })),
+    ).rejects.toMatchObject({ code: "LIMIT" });
+    variant().status = "generating";
+    await expect(addTranslation(order({ language: "hinglish" }))).rejects.toMatchObject({
+      code: "NOT_READY",
+    });
+  });
+
+  it("leaves nothing behind when the credits run out", async () => {
+    finished();
+    fake.failPrepare = { step: /lipsync/, error: new Error("INSUFFICIENT_CREDITS") };
+    await expect(addTranslation(order())).rejects.toThrow("INSUFFICIENT_CREDITS");
+    expect(fake.tables.ad_variants).toHaveLength(1);
+    expect(fake.failed).toEqual([fake.tables.jobs!.at(-1)!.id]);
   });
 });

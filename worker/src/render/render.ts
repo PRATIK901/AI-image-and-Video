@@ -3,12 +3,13 @@ import { join } from "node:path";
 import type { CaptionCue, RenderTaskInput } from "@/lib/generation-inputs";
 import { ffmpeg, probeSeconds, type Tools } from "../ffmpeg";
 import { seconds, type Logger } from "../log";
-import { endCardArgs, finalArgs, FONTS_DIR, posterArgs, segmentArgs } from "./filters";
+import { endCardArgs, finalArgs, FONTS_DIR, joinArgs, posterArgs, segmentArgs } from "./filters";
 import type { Measure } from "./fonts";
 import { adOverlay, endCardOverlay } from "./overlays";
 import { frameSizes, planTimeline } from "./timeline";
 
 // Makes one ad in one format from files already in the task's folder:
+//   (a translation: its lip-synced presenter pieces are joined into one clip first)
 //   hook part + body part (B-roll cutaways) + end card → joined with logo, captions, labels,
 //   emoji pictures and ducked music → MP4 + poster JPG.
 // `assetsDir` holds the bundled fonts and emoji pictures (worker/assets).
@@ -16,9 +17,10 @@ import { frameSizes, planTimeline } from "./timeline";
 /** The task's files, by name inside its folder. */
 export type LocalFiles = {
   hookVoice: string;
-  hookPresenter: string;
+  /** The presenter clip, or a translation's lip-synced pieces in order. */
+  hookPresenter: string[];
   bodyVoice: string;
-  bodyPresenter: string;
+  bodyPresenter: string[];
   broll: string[];
   cornerLogo: string | null;
   endCardLogo: string | null;
@@ -84,11 +86,19 @@ export async function renderAd(options: {
     emojis: overlay.emojis.length,
   });
 
-  // 3. the parts
+  // 3. the parts (a translation's presenter pieces joined first)
+  const presenter = async (part: "hook" | "body", clips: string[]) => {
+    if (clips.length === 1) return clips[0]!;
+    const out = `${part}-presenter-joined.mp4`;
+    await run(`Join ${part} pieces`, joinArgs({ parts: clips, size, out }));
+    return out;
+  };
+  const hookPresenter = await presenter("hook", files.hookPresenter);
+  const bodyPresenter = await presenter("body", files.bodyPresenter);
   await run(
     "Hook part",
     segmentArgs({
-      presenter: files.hookPresenter,
+      presenter: hookPresenter,
       voice: files.hookVoice,
       duration: hook,
       size,
@@ -98,7 +108,7 @@ export async function renderAd(options: {
   await run(
     "Body part",
     segmentArgs({
-      presenter: files.bodyPresenter,
+      presenter: bodyPresenter,
       voice: files.bodyVoice,
       duration: body,
       size,

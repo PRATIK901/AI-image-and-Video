@@ -15,6 +15,7 @@ import { FPS, type Cutaway } from "./timeline";
 // Text is drawn with the fonts in FONTS_DIR (copied into the task's folder): the same look on
 // every machine. The logo, the PiP box and the labels stay inside the safe zone.
 //   posterArgs()   one JPG frame for the thumbnail
+//   joinArgs()     a translation's lip-synced presenter pieces → one clip (before segmentArgs)
 
 type Size = { width: number; height: number };
 
@@ -119,6 +120,35 @@ export function segmentArgs(options: {
     "-t",
     n(duration),
     ...PART_ENCODE,
+    options.out,
+  ];
+}
+
+/** Joins lip-synced pieces into one silent presenter clip, each cover-cropped to the frame. */
+export function joinArgs(options: { parts: string[]; size: Size; out: string }) {
+  const { parts, size } = options;
+  const graph = [
+    ...parts.map(
+      (_, index) =>
+        `[${index}:v]fps=${FPS},${cover(size, 0.3)},format=yuv420p,setpts=PTS-STARTPTS[p${index}]`,
+    ),
+    `${parts.map((_, index) => `[p${index}]`).join("")}concat=n=${parts.length}:v=1:a=0[v]`,
+  ];
+  return [
+    ...parts.flatMap((part) => ["-i", part]),
+    "-filter_complex",
+    graph.join(";"),
+    "-map",
+    "[v]",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "16",
+    "-pix_fmt",
+    "yuv420p",
     options.out,
   ];
 }

@@ -60,7 +60,7 @@ All via **fal.ai** unless noted.
   - `fal-ai/kling-video/ai-avatar/v2/standard` — $0.0562/s
   - `fal-ai/kling-video/ai-avatar/v2/pro` — $0.115/s
   - `fal-ai/bytedance/omnihuman/v1.5` — $0.16/s
-- **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per input-video second, rounded up to 5 s; clips of 2–10 s only (checked 2026-12-17; the old note said per 5 s)
+- **Lip-sync re-voice:** `fal-ai/kling-video/lipsync/audio-to-video` — $0.014 per input-video second, rounded up to 5 s; video clips of 2–10 s (720–1920 px), audio 2–60 s; about 12 min per request; what it does when audio and video lengths differ is not documented (checked 2026-12-19; the old note said per 5 s)
 - **Voice:** MiniMax Speech 2.8 Turbo on fal — $0.06 per 1,000 characters
 - **Speech-to-text (caption word timings):** `fal-ai/elevenlabs/speech-to-text/scribe-v2` — $0.008 per audio minute, word start/end times (checked 2026-12-18; Hindi language code not listed on fal: unverified)
 - **B-roll video:** Kling 3.0 (fal; Standard $0.084/s for Standard + HD ads, Pro $0.112/s for Premium, audio off). Seedance 2.0 Fast (`bytedance/seedance-2.0/fast/image-to-video`, $0.2419/s at 720p) was dropped on 2026-12-17: too expensive. Costs in §4 updated the same day (at ~₹88/$).
@@ -212,7 +212,15 @@ All via **fal.ai** unless noted.
 - `/app/ads` lists ad projects through `listLibraryAds()` (`src/server/ad-library.ts`); its filters live in the address and are read only with `readAdFilters()` / written with `adFiltersQuery()` (`src/lib/ad-library.ts`, choices in `config/ad-library.ts`). Search text goes through `likePattern()` / `filterValue()`, never straight into a filter string.
 - Share, rename, duplicate and delete a started ad only through `src/server/ads.ts`. Share ids come only from `newShareId()` (checked by the database too). Delete refuses while anything is being made, deletes the rows first, then the ad's R2 folders with `deletePrefix()`; jobs stay for the credit history.
 - The public `/v/[shareId]` page reads only through `getSharedAd()` (`src/server/shared-ads.ts`, service role): finished videos and the product's name, never the team's ad name, script or costs. It stays `noindex` and out of the sitemap.
+- Number and name an ad's versions only with `orderVersions()` / `versionLabel()` (`src/lib/versions.ts`): the ad page, A/B pack and share page must agree.
 - Play videos with `AdPlayer` (`src/components/ads/ad-player.tsx`); build file addresses in the browser with `mediaUrl()` / `outputUrls()` (`src/lib/media-url.ts`) from the `mediaBaseOrNull()` the page passes down. Single downloads go through `/api/ads/[adId]/download` (`videoDownloadHref()`), named like the A/B pack (`src/server/ad-files.ts`).
+
+**Translation rules (built in Prompt 33):**
+
+- Translate a version only through `translateAdScript()` / `orderTranslation()` (`src/server/translations.ts`: moderation, limits, credits) → `addTranslation()` in the orchestrator. A translation is an `ad_variants` row (`kind = 'translation'`, `parent_variant_id` = its version, one per language: checked by the database) whose `script` is `"body\n\ncta"`. Its price is the enabled `lipsync` model's `credits`, held per step like an ad.
+- Its steps are `tr:<id>:hook|body:voice|words|lipsync:<n>` (`translationSteps`, `src/lib/ad-plan.ts`); piece counts are fixed when it is ordered (`lipsyncPieceCount`). Lip-sync pieces wait for the worker's `lipsync_prep` render task (its output is the `pieces.json` list), never for another job. Every piece sent to fal has a video and an audio of exactly the same length (fal doesn't document mismatches): change piece rules only in `src/lib/lipsync.ts` and `worker/src/render/lipsync.ts`, and check them with real FFmpeg.
+- `render_tasks.kind`: only `render` tasks drive an ad's status and caption re-renders; filter by kind wherever render tasks are read. Translations reuse the original's presenter clips and B-roll; never re-make the shared steps for one.
+- Script languages come from `config/scripts.ts` (`scriptLanguages`; Tamil / Telugu / Bengali / Marathi are `upcomingLanguages`, shown as "coming soon" until they have voices and writing rules).
 
 ---
 

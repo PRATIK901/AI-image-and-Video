@@ -36,6 +36,9 @@ beforeEach(() => {
   fake.variants = [
     {
       id: "v2",
+      created_at: "2",
+      parent_variant_id: null,
+      language: "english",
       kind: "hook",
       hook_text: "Look",
       status: "ready",
@@ -45,6 +48,9 @@ beforeEach(() => {
     },
     {
       id: "v1",
+      created_at: "1",
+      parent_variant_id: null,
+      language: "english",
       kind: "original",
       hook_text: "Dry skin?",
       status: "ready",
@@ -54,6 +60,9 @@ beforeEach(() => {
     },
     {
       id: "v3",
+      created_at: "3",
+      parent_variant_id: null,
+      language: "english",
       kind: "hook",
       hook_text: "Not yet",
       status: "rendering",
