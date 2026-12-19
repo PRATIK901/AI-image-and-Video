@@ -51,6 +51,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Safety: text checks (product import / save, script offer & festival, hooks, image notes, creatives, captions, translations, Generate, every image / video job prompt) with polite reasons; output safety check (NSFW checker on fal) on studio images, a frame of studio videos and each finished ad's poster frame before they are shown; AI note inside every download (PNG / JPEG / MP4) + visible "AI-generated" label switch in the wizard (on by default for India); "Report this ad" on share pages (reports table + email to the admin); every block logged in `audit_log`; custom presenters "Coming soon with consent verification" | Done — 15 SQL checks + 37 new app tests + 4 worker tests; MP4 tagging checked with real FFmpeg; the fal check and the email need `FAL_KEY`, `RESEND_API_KEY`, `ADMIN_EMAIL`            |
 | Billing (provider-agnostic, "manual" for now): `PaymentProvider` interface + a manual provider (the admin records UPI payments at `/admin/billing`: activate / renew a plan, top-up packs, bonus credits, cancel); plan renewals add the plan's credits; credits expire by rule (plan credits roll over 1 month, top-ups 12 months, trial 14 days) with a daily cron; top-up packs 500 / 1,500 / 4,000 in INR and USD; `/app/billing` (plan, balance, next expiry, filtered credit history, invoices list, "Payments coming soon" contact box); low-credit banner under 200                                                                   | Done — 43 SQL checks + 39 new app tests; real online payments wait for the payment company                                                                                             |
 | Emails (Resend + React Email): dark branded templates — welcome (with the free ads), ad ready (poster + link), ad needs a retry (credits refunded), low credits, plan activated, monthly usage summary; queue-safe outbox (never breaks the main flow, sent after the response, retried by cron, each email once); email preferences in `/app/settings` + one-click unsubscribe; admin preview `/admin/emails`                                                                                                                                                                                                                                | Done — 26 SQL checks + 44 new app tests; real sending needs `RESEND_API_KEY` (+ a verified domain in `EMAIL_FROM`)                                                                     |
+| Admin panel `/admin` (only `ADMIN_EMAILS`): overview (signups, active workspaces, ads made today / 7 / 30 days, revenue, provider cost in ₹, gross margin, failure rate per model, daily charts); users & workspaces (search, credit history, credits ± with a note, plan by hand, suspend); jobs (failed / stuck filters, input / output, ask again, stop + refund, retry, refund a finished job); models (on / off, credits, cost, order, badge; tier presets); reports + blocked-content log; audit log of every admin action                                                                                                              | Done — 18 SQL checks + 23 new app tests; checked against the real database                                                                                                             |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -148,15 +149,19 @@ I am rich/
     │   │                    #   showcase/page.tsx ("/showcase"), pricing/page.tsx ("/pricing"),
     │   │                    #   about/, contact/, terms/, privacy/, refunds/, acceptable-use/,
     │   │                    #   ai-content-policy/, grievance/, use-cases/ (+ [slug]), blog/ (+ [slug]),
-    │   │                    #   email/unsubscribe/ (the "Unsubscribe" link of our emails, noindex)
+    │   │                    #   email/unsubscribe/ (the "Unsubscribe" link of our emails, noindex),
+    │   │                    #   account-suspended/ (where suspended people land, noindex)
     │   ├── (auth)/          # layout.tsx (split: form + video wall), actions.ts (sign-in server actions),
     │   │                    #   login/, signup/, onboarding/ (+ actions.ts), auth/callback/route.ts (Google)
     │   ├── (dashboard)/     # Signed-in app: app/layout.tsx (sidebar + top bar + phone tab bar), app/page.tsx ("/app" home),
     │   │                    #   app/actions.ts (switch workspace), create/ (wizard + actions.ts, draft-actions.ts), ads/ (+ [adId]/ live status + actions.ts: Retry),
     │   │                    #   products/ (+ [productId]/), presenters/, brand-kit/,
     │   │                    #   images/ (image studio + actions.ts; [imageId]/ ad creative maker), templates/, billing/, settings/
-    │   ├── admin/           # Admin panel at /admin: billing/ (record UPI payments, top-ups, bonus credits; ADMIN_EMAIL only) + actions.ts + test,
-    │   │                    #   emails/ (every email template with sample data, "send me a test", latest emails)
+    │   ├── admin/           # Admin panel at /admin (ADMIN_EMAILS only): layout.tsx (menu), page.tsx (overview + charts),
+    │   │                    #   users/ (people, workspaces, credits, plan, suspend), jobs/ (filters, input / output, fixes),
+    │   │                    #   models/ (models + tier presets), reports/ (reports + blocked content), audit/ (audit log),
+    │   │                    #   billing/ (record UPI payments, top-ups, bonus credits), emails/ (templates, test send,
+    │   │                    #   latest emails); each with actions.ts; admin-actions.test.ts
     │   ├── api/             # Server endpoints: uploads/ (signed upload links), webhooks/fal + webhooks/prodia
     │   │                    #   (job results), webhooks/billing (payment company, 404 while manual),
     │   │                    #   cron/sync-jobs (stuck jobs + waiting emails), cron/billing (daily: plans ended, credits expired),
@@ -241,6 +246,8 @@ I am rich/
     │   ├── email-rules.ts   # Disposable email check, normalizeEmail for trials (+ test)
     │   ├── email.ts         # Resend email (sendEmail: idempotency key, headers, reply-to; emailConfigured)
     │   ├── email-dates.ts   # India-time dates of scheduled emails (last month, day of month) (+ test)
+    │   ├── admin-stats.ts   # Overview maths: revenue / cost in ₹, margin, failure rate, today / 7 / 30 days (+ test)
+    │   ├── admin-format.ts  # Admin pages: India dates, numbers, page links
     │   ├── billing.ts       # Billing rules without network: periods, expiry dates, creditSchedule, history filters (+ test)
     │   ├── use-live-credits.ts # Live credit balance (Realtime), used by the credit pill and the low-credit banner
     │   └── providers/       # AI providers (server-only): types.ts (AIProvider), fal.ts, prodia.ts,
@@ -266,8 +273,12 @@ I am rich/
     │                        #   rate-limit.ts (slowDown / slowDownFor / signInSlowDown: Upstash limits per user + IP) + tests,
     │                        #   visitor.ts (requestIp, keyedHash: IPs and emails as keyed hashes),
     │                        #   billing/ (types.ts PaymentProvider, records.ts database functions, manual.ts UPI by hand,
-    │                        #   index.ts getPaymentProvider) + tests, admin.ts (requireAdmin: ADMIN_EMAIL) + test,
-    │                        #   admin-billing.ts (/admin/billing data), cron-auth.ts (Bearer CRON_SECRET check),
+    │                        #   index.ts getPaymentProvider) + tests, admin.ts (requireAdmin: ADMIN_EMAILS) + test,
+    │                        #   admin-billing.ts (/admin/billing data), admin-overview.ts, admin-users.ts (search,
+    │                        #   suspend), admin-jobs.ts (list, ask again, stop, retry, refund), admin-models.ts,
+    │                        #   admin-reports.ts, admin-audit.ts (logAdminAction, listAuditLog), admin-panel.test.ts,
+    │                        #   account.ts (requireOnboardedUser: suspended → /account-suspended) + test,
+    │                        #   cron-auth.ts (Bearer CRON_SECRET check),
     │                        #   email-queue.ts (queueEmail / deliverEmail / drainEmails: the outbox), notifications.ts
     │                        #   (when each email goes out), email-unsubscribe.ts (signed one-click links) + tests,
     │                        #   output-safety.ts (NSFW check of finished images / video frames on fal) + tests,
@@ -301,22 +312,22 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 **Other useful commands:**
 
-| Command                    | What it does                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run build`            | Makes a production build (catches errors before deploying)                              |
-| `npm run start`            | Runs the production build locally (after `npm run build`)                               |
-| `npm run lint`             | Checks code for common mistakes (ESLint)                                                |
-| `npm run typecheck`        | Checks TypeScript types                                                                 |
-| `npm run format`           | Auto-formats all files with Prettier                                                    |
-| `npm run format:check`     | Checks formatting without changing files                                                |
-| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports                                        |
-| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems                            |
-| `npm run db:push`          | Applies new database migrations to the linked Supabase project                          |
-| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database                          |
-| `npm test`                 | Runs the unit tests (Vitest)                                                            |
-| `npm run db:test`          | Runs the SQL tests (credits, catalog) on the linked database (rolls back)               |
-| `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat)                             |
-| `npm run providers:test`   | One cheap REAL call to fal, Prodia and OpenRouter (costs < $0.01); add `-- fal` for one |
+| Command                    | What it does                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`            | Makes a production build (catches errors before deploying)                                                                               |
+| `npm run start`            | Runs the production build locally (after `npm run build`)                                                                                |
+| `npm run lint`             | Checks code for common mistakes (ESLint)                                                                                                 |
+| `npm run typecheck`        | Checks TypeScript types                                                                                                                  |
+| `npm run format`           | Auto-formats all files with Prettier                                                                                                     |
+| `npm run format:check`     | Checks formatting without changing files                                                                                                 |
+| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports                                                                                         |
+| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems                                                                             |
+| `npm run db:push`          | Applies new database migrations to the linked Supabase project                                                                           |
+| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database                                                                           |
+| `npm test`                 | Runs the unit tests (Vitest)                                                                                                             |
+| `npm run db:test`          | Runs the SQL tests (credits, catalog) on the linked database (rolls back)                                                                |
+| `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat; stops if `/admin/models` changed something — `-- --overwrite` to undo those) |
+| `npm run providers:test`   | One cheap REAL call to fal, Prodia and OpenRouter (costs < $0.01); add `-- fal` for one                                                  |
 
 ### Database setup (Supabase CLI) — step by step
 
@@ -481,7 +492,8 @@ Each variable is checked (with zod) the first time it is used. If it is missing 
 | `UPSTASH_REDIS_REST_TOKEN`       | Secret | Yes                                                                          | Rate limits                                                                                                                                      | Same section (normal token, not read-only)                                                                  |
 | `RESEND_API_KEY`                 | Secret | Yes (for any email)                                                          | Sending email: reports, welcome, ad ready / failed, low credits, plan activated, monthly summary. Empty = emails are queued and marked "skipped" | resend.com/api-keys → Create API Key                                                                        |
 | `EMAIL_FROM`                     | Secret | No (Resend's test sender if empty) — needed before real customers get emails | Who our emails come from (replies go to `siteConfig.supportEmail`)                                                                               | A sender on a domain verified at resend.com/domains, e.g. `YourBrand <hello@yourbrand.com>`                 |
-| `ADMIN_EMAIL`                    | Secret | Yes (reports + admin)                                                        | Where abuse reports are emailed, **and the admin's sign-in email**: only this account can open `/admin/billing`                                  | Your own inbox (while `EMAIL_FROM` is empty: your Resend account's email)                                   |
+| `ADMIN_EMAIL`                    | Secret | Yes (reports)                                                                | Where abuse reports are emailed. Also the admin while `ADMIN_EMAILS` is empty                                                                    | Your own inbox (while `EMAIL_FROM` is empty: your Resend account's email)                                   |
+| `ADMIN_EMAILS`                   | Secret | No (empty = only `ADMIN_EMAIL`)                                              | Who may open the admin panel `/admin`: sign-in emails separated by commas. Admins can't be suspended                                             | Your own list, e.g. `you@yourbrand.com,partner@yourbrand.com`                                               |
 | `NEXT_PUBLIC_SENTRY_DSN`         | Public | No (off if empty)                                                            | Error tracking                                                                                                                                   | sentry.io → project → Settings → Client Keys (DSN)                                                          |
 | `NEXT_PUBLIC_POSTHOG_KEY`        | Public | No (off if empty)                                                            | Analytics                                                                                                                                        | PostHog → Settings → Project → Project API key (`phc_…`)                                                    |
 | `NEXT_PUBLIC_POSTHOG_HOST`       | Public | No (default US)                                                              | Analytics server                                                                                                                                 | `https://us.i.posthog.com` or `https://eu.i.posthog.com`                                                    |
@@ -606,9 +618,22 @@ No payment company is chosen yet, so billing is built to work with any of them. 
 
 - **`/app/billing`**: balance ("about X standard ads", "N of them expire on …"), current plan (Free trial / plan with "paid until", "Cancelled: ends on …", "Payment due"), plan cards and top-up packs with **Upgrade / Renew / Switch / Buy** (→ the contact box), the plan rollover rule, **Credit history** (filters "Show" — everything / credits added / spent / refunds / bonus / expired — and "When" — 30 days / 90 days / 12 months / all time, in the address; 25 rows a page with Newer / Older; each row says what it was, e.g. "Held for a job: AI presenter video", and "Valid until …" for credits that expire), **Invoices** (payments so far; invoice PDFs come with the payment company).
 - **Low-credit banner**: under the top bar on every app page while the balance is below 200 (`lowCreditThreshold` = one standard ad), live, with "Get more credits"; × hides it until the next page load.
-- **`/admin/billing`** (only for the person signed in with `ADMIN_EMAIL`; everyone else gets "page not found"): search a workspace by owner email, name or id → its balance, plan, latest credits and payments, and forms to **record a plan payment** (plan, currency, amount received — the plan price is filled in, UPI reference / UTR), **record a top-up**, **give bonus credits** (or a negative correction, with a note the customer sees) and **cancel** (end with its month / now). Every change is in `audit_log` with you as the actor.
+- **`/admin/billing`** (only for admins: `ADMIN_EMAILS`; everyone else gets "page not found"): search a workspace by owner email, name or id → its balance, plan, latest credits and payments, and forms to **record a plan payment** (plan, currency, amount received — the plan price is filled in, UPI reference / UTR), **record a top-up**, **give bonus credits** (or a negative correction, with a note the customer sees) and **cancel** (end with its month / now). Every change is in `audit_log` with you as the actor.
 - **Contact details** for the coming-soon box: `siteConfig.supportEmail` and `siteConfig.whatsappNumber` in `config/site.ts` (WhatsApp is shown only when the number is filled in).
 - **Adding a payment company later:** write `src/server/billing/<name>.ts` implementing `PaymentProvider` (its checkout opens the company's payment page; its webhook — `POST /api/webhooks/billing` — checks the signature and calls `recordPlanPayment` / `recordTopUpPayment`), add it to `index.ts`, switch `paymentProviderId`. Ask before adding the paid service.
+
+### Admin panel (`/admin`)
+
+Only people signed in with an email in **`ADMIN_EMAILS`** (comma-separated; empty = `ADMIN_EMAIL`) can open it; everyone else gets "page not found". Every page calls `requireAdmin()` and so does every action. A menu on top links the sections (`adminNav` in `config/admin.ts`).
+
+- **Overview** `/admin`: signups, active workspaces (made a job in 7 / 30 days, how many pay), ads made (today / 7 / 30 days), job failure rate, **revenue** (succeeded payments), **provider cost** (sum of `jobs.cost_usd`) both in ₹, **gross margin %** = (revenue − cost) / revenue, reports and stuck jobs waiting for you, **failure rate per model** (links to its failed jobs), and three simple charts (signups, ads, revenue vs cost per day; hover for numbers, "Show as table" for the figures). USD is converted at `adminConfig.usdToInr` (88) in `config/admin.ts` — change it there. Days are India days.
+- **Our cost per job:** fal never sends its price, so every job now saves `cost_estimate_usd` when it is made (the model's `cost_usd_per_unit` × how much it uses: seconds, characters, images). When it succeeds, `cost_usd` = the provider's price if it gave one (Prodia), else the estimate. Failed jobs cost 0. Jobs made before 19 Dec 2026 have no estimate.
+- **Users** `/admin/users`: search people (email, name, id) and workspaces; a person shows their workspaces with balances, last sign-in and **Suspend** (reason + note) / **Lift the suspension**; a workspace shows balance, plan, members, its jobs, the **full credit history** (paged) and the billing forms: **record a plan payment** (sets the plan by hand; amount 0 for a free plan), **top-up**, **bonus credits / correction** (± credits with a note the customer sees), **cancel**.
+- **Suspending** blocks the person's sign-in (Supabase ban) and sends any open session to `/account-suspended` (every app page and action goes through `requireOnboardedUser()`). Admins can't be suspended; you can't suspend yourself. Their workspace's other members keep working.
+- **Jobs** `/admin/jobs`: every job, newest first; filters **Failed / Stuck / Running / Done**, kind, model, workspace. A job shows its input and output JSON, error, provider request id, credits and cost, and the fixes: **Ask the provider again** and **Stop and refund** (unfinished jobs), **Retry the ad** (failed ad jobs: same as the customer's Retry, holds the credits again), **Refund its credits** (a finished job whose result was bad: once per job, with a note; database function `admin_refund_job`). Studio jobs can't be retried here (they were refunded; the customer makes them again).
+- **Models** `/admin/models`: switch a model on / off, change its credits, our cost per unit, order and badge; pick each ad tier's presenter, voice and B-roll models and clip count / length. Warns when a price differs from `config/pricing.ts` (the pricing pages). A model a tier uses can't be switched off. `npm run db:seed-models` now **stops** when the database differs from its file (prints the differences): copy the change into `scripts/seed-models.ts`, or run it with `-- --overwrite`.
+- **Reports** `/admin/reports`: "Report this ad" reports (to review first), with **I'm on it / Resolve / Dismiss** (a note is needed to close) and **Turn the link off**; tab **Blocked content** = every text or picture our safety checks stopped.
+- **Audit log** `/admin/audit`: every admin action (`admin.*`, with the admin, the workspace and before / after values), blocked content, credit changes and payments. Filters by kind, workspace and person. Rows can't be changed or deleted.
 
 ### Emails (Resend + React Email)
 
@@ -1465,6 +1490,17 @@ npm run format:check
 3. **Real run** (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`, the tunnel): fill `worker/.env`, start the app, then `cd worker && npm run dev`. Generate an ad; when its steps are ✓, the worker log shows `Claimed … Done`, the status page's Assembly turns ✓ and the ad is **Ready**; R2 has `workspaces/<id>/renders/<ad>/ad-9x16.mp4`. In Supabase `render_tasks`: `status succeeded`, `output_key`, `poster_key`; in `ad_variants`: `thumbnail_key` and `ai_label_embedded = true`.
 4. **Retries:** stop the worker mid-render with Ctrl+C → the task is `queued` again. Delete a voice file from R2 and run → `Failed: Missing file…`, retried twice, then the ad shows Needs retry.
 
+**Admin panel**
+
+1. Put your sign-in email in `ADMIN_EMAILS` in `.env.local` (several: separate with commas) and restart `npm run dev`. Open `/admin` → the menu and the overview (numbers, three charts, failure rate per model). Sign in with another account → `/admin` says "page not found".
+2. Hover a chart bar → that day's numbers; open "Show as table".
+3. `/admin/users` → newest people; search an email → the person → their workspace → credit history; give **+50** bonus credits with a note → toast + new row; `/admin/audit` → "Credits changed by an admin" with your email.
+4. Suspend a test account (not yours) → sign in with it → "This account is suspended…"; if it was already signed in, any `/app` page shows "Your account is suspended". Lift the suspension → it works again.
+5. Make an ad, then `/admin/jobs` → its jobs with cost; open one → input / output. Filter **Failed** → open one → **Retry the ad**. On a finished job → **Refund its credits** with a note → the workspace's credit history shows it; a second refund says "already given back".
+6. `/admin/models` → change a badge → Save → toast; `/admin/audit` shows "Model changed" with the values before and after; change it back. Try switching off the Standard presenter → "The standard tier uses this model…". Then `npm run db:seed-models` → it lists any difference and stops.
+7. Report a shared ad from its `/v/…` page → `/admin/reports` → **Turn the link off** (the page now says not found) → **Resolve** with a note. Tab **Blocked content** lists blocked texts.
+8. `npm test` and `npm run db:test` → `all_admin_tests_passed: 18`.
+
 **Emails**
 
 1. Put your Resend key in `RESEND_API_KEY` and, while `EMAIL_FROM` is empty, use your Resend account's own email as `ADMIN_EMAIL` and to sign in (Resend's test sender delivers only to you). Restart `npm run dev`.
@@ -1646,6 +1682,10 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 8. Good to know (gotchas)
 
+- **Changing models now happens in `/admin/models`**, and `npm run db:seed-models` refuses to undo those changes: when it says the database differs, copy the values into `scripts/seed-models.ts` (so the file stays the record) or run `npm run db:seed-models -- --overwrite`. Keep the presenter / lip-sync / image credits equal to `config/pricing.ts` (the page warns you).
+- **Provider cost is an estimate for fal jobs** (fal doesn't report prices): it is right when "Our cost" in `/admin/models` matches fal's price page. Check fal's invoice now and then. Gross margin compares a period's payments with that period's costs (credits bought this month may be used next month).
+- **Suspension takes effect on the next page or action;** a page already open keeps showing until it reloads. Supabase stops their sign-in token from renewing (within an hour).
+
 - **Emails need a verified domain before launch.** With `EMAIL_FROM` empty, Resend's test sender only delivers to your own Resend account — customers get nothing (their emails show as `failed` in `/admin/emails`, then give up after 5 tries). Verify your domain at resend.com/domains and set `EMAIL_FROM`.
 - **Email never blocks the app:** if Resend or the outbox is down, the action still succeeds and the problem is only logged. Check `/admin/emails` → Latest emails for `failed` rows and their errors.
 - **The monthly summary depends on the daily email cron** (`/api/cron/emails`, Hobby-friendly). If it doesn't run on days 1–3 of a month, that month's summaries are skipped. Summaries and other bulk emails go out about 8 a second (Resend's limit is 10 a second per team).
@@ -1680,7 +1720,7 @@ There is no page for these yet, so they are tested in the terminal:
 - **FlashTalk (our Standard presenter) is deprecated on fal** ("This endpoint is deprecated … no longer supported", checked 2026-12-17). It still has a price ($0.02/s), but choose a replacement Standard model before building ad generation: change the `flashtalk` row in a new migration (endpoint, cost) and keep its credits at 200.
 - **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad is lip-synced in 2–3 parts (built in Prompt 33, see "Translations cost us more" below for the real numbers).
 - **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
-- **Changing a model or preset:** edit `scripts/seed-models.ts` and run `npm run db:seed-models` (not the Supabase dashboard), so the script stays the record of what's in the database. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
+- **Changing a model or preset:** in `/admin/models` (logged), then copy the change into `scripts/seed-models.ts`; never in the Supabase dashboard. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
 - **Change a job's status only through `finish_job` / `start_job`** (via `src/server/jobs.ts`), never with a plain update: they keep status and credits in step and make repeats harmless.
 - **Vercel Hobby can't run the 5-minute cron.** Deploying `vercel.json` with `*/5 * * * *` fails on the free plan ("Hobby accounts are limited to daily cron jobs"). Upgrade to Pro, or change the schedule to daily and call `/api/cron/sync-jobs` from another scheduler with the `CRON_SECRET` header. Vercel runs crons only on production deployments, never retries a failed run, and reads `CRON_SECRET` at build time (redeploy after changing it).
 - **Webhooks need a public https address.** fal drops `localhost` webhooks; jobs created while developing without a tunnel only finish through the cron route (call it by hand). See "Webhooks on your computer".
@@ -1780,6 +1820,24 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 40 — 2026-12-19 — Admin panel
+
+- **Request:** Build `/admin` (only for emails listed in `ADMIN_EMAILS`): overview (signups, active workspaces, ads made today / 7d / 30d, revenue from payments, provider cost = sum of `jobs.cost_usd` in ₹ at a configurable rate, gross margin %, failure rate per model); users & workspaces (search, ledger, grant / remove credits with a note, set plan manually, suspend); jobs (failed / stuck filters, input / output, retry, refund); models (enabled, credits, cost, sort order, badges; tier presets editor); reports & moderation log; simple charts; every admin action in `audit_log`. Update the documentation.
+- **Found:** `jobs.cost_usd` was empty for fal jobs (fal's result has no price), so the provider cost would have read ₹0. Fixed with a cost estimate saved on every new job (see below). The seed script overwrote every model field, so it would have silently undone admin changes: it now stops and lists the differences.
+- **Done:**
+  - Migration `20261219190000_admin.sql` (pushed, types regenerated): `profiles.suspended_at` / `suspended_reason`; `jobs.cost_estimate_usd` + trigger `jobs_fill_cost` (a succeeded job without a provider price gets the estimate); `admin_refund_job()` (refund a finished job once, ledger row + audit row with the admin); `admin_daily_stats`, `admin_totals`, `admin_model_stats` (overview numbers, India days); audit-log indexes. SQL tests `supabase/tests/admin.test.sql` (18), added to `npm run db:test`.
+  - `ADMIN_EMAILS` (comma list; empty = `ADMIN_EMAIL`), `requireAdmin()` uses it; `config/admin.ts` (₹ rate, stuck minutes, page size, menu, suspend reasons).
+  - Jobs save `cost_estimate_usd` (`prepareJob` `units`: the orchestrator and image studio pass seconds / characters / images).
+  - Pages `/admin` (overview + `DailyChart`), `/admin/users`, `/admin/jobs`, `/admin/models`, `/admin/reports`, `/admin/audit`, an admin menu on every admin page, `/account-suspended`; suspended people are stopped by `requireOnboardedUser()` and a Supabase ban; the sign-in form explains a ban.
+  - Every admin action writes `audit_log` (`logAdminAction`), including bonus credits on `/admin/billing`.
+  - `--chart-2` is a slightly darker cyan (the brand cyan failed the chart-colour check on our dark cards); checked with the dataviz palette validator.
+- **Files:**
+  - New: `config/admin.ts`, `src/lib/admin-stats.ts` (+ test), `src/lib/admin-format.ts`, `src/server/admin-overview.ts`, `admin-users.ts`, `admin-jobs.ts`, `admin-models.ts`, `admin-reports.ts`, `admin-audit.ts`, `admin-panel.test.ts`, `account.test.ts`, `src/app/admin/layout.tsx`, `page.tsx`, `users/`, `jobs/`, `models/`, `reports/`, `audit/` (pages + actions), `admin-actions.test.ts`, `src/app/(marketing)/account-suspended/page.tsx`, `src/components/admin/` (`admin-nav.tsx`, `daily-chart.tsx`, `pager.tsx`, `suspend-controls.tsx`, `job-actions.tsx`, `model-editor.tsx`, `report-actions.tsx`, `audit-list.tsx`, `use-admin-action.ts`), `supabase/migrations/20261219190000_admin.sql`, `supabase/tests/admin.test.sql`
+  - Changed: `src/server/admin.ts` (+ test), `account.ts`, `jobs.ts` (+ test), `orchestrator.ts` (+ test), `images.ts`, `src/app/admin/billing/actions.ts` (+ test), `src/app/(auth)/actions.ts`, `src/lib/env.ts`, `src/lib/supabase/types.ts`, `src/app/globals.css`, `config/site.ts`, `scripts/seed-models.ts`, `package.json`, `.env.example`, `CLAUDE.md`, `DOCUMENTATION.md`, READMEs
+- **New env variables:** `ADMIN_EMAILS` (optional).
+- **Verified:** format, lint, typecheck, build, 638 app tests, `npm run db:test` (all 19 files). Every admin query run once against the real database. In the built app every `/admin` page asks for sign-in and `/account-suspended` renders; `npm run db:seed-models` found no differences and wrote as before.
+- **Not done yet:** looking at the pages signed in as you (I can't sign in as you here; follow "How to test → Admin panel"); suspending a whole workspace (today: its people); CSV export of the numbers.
 
 ### Prompt 39 — 2026-12-19 — Emails: Resend + React Email templates, queue-safe sending, preferences
 

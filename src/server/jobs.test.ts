@@ -170,6 +170,8 @@ beforeEach(() => {
       endpoint_id: "fal-ai/flashtalk",
       credits: 200,
       enabled: true,
+      cost_usd_per_unit: 0.02,
+      unit_size: 1,
     },
     "m-off": { id: "m-off", provider: "fal", endpoint_id: "x", credits: 200, enabled: false },
     "m-text": { id: "m-text", provider: "openrouter", endpoint_id: "x", credits: 0, enabled: true },
@@ -210,6 +212,18 @@ describe("webhook token", () => {
 });
 
 describe("prepareJob / submitJob", () => {
+  it("saves our cost estimate from the units the job uses", async () => {
+    const { jobId } = await prepareJob({
+      workspaceId: WS,
+      kind: "avatar",
+      modelId: "m-fal",
+      input: {},
+      credits: 120,
+      units: 18.5,
+    });
+    expect(fake.jobs[jobId]!.cost_estimate_usd).toBeCloseTo(0.37);
+  });
+
   const request = {
     workspaceId: WS,
     kind: "avatar" as const,
@@ -226,6 +240,8 @@ describe("prepareJob / submitJob", () => {
       waiting: true,
       step: "body:avatar",
       ad_project_id: "project-1",
+      // no units given: one block of the model's unit ($0.02 per second)
+      cost_estimate_usd: 0.02,
     });
     expect(fake.reserve).toHaveBeenCalledWith({ workspaceId: WS, amount: 120, jobId });
     // the balance after the hold goes to the low-credit check

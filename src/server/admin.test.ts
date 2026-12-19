@@ -9,9 +9,13 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { isAdminEmail, requireAdmin } = await import("./admin");
+const { AdminError, adminEmails, adminProblem, isAdminEmail, requireAdmin } =
+  await import("./admin");
 
-beforeEach(() => vi.stubEnv("ADMIN_EMAIL", "Owner@Example.com"));
+beforeEach(() => {
+  vi.stubEnv("ADMIN_EMAIL", "Owner@Example.com");
+  vi.stubEnv("ADMIN_EMAILS", "");
+});
 afterEach(() => vi.unstubAllEnvs());
 
 describe("isAdminEmail", () => {
@@ -38,5 +42,39 @@ describe("requireAdmin", () => {
     await expect(requireAdmin()).rejects.toThrow("NOT_FOUND");
     state.user = { id: "a", email: "owner@example.com" };
     await expect(requireAdmin()).resolves.toEqual({ id: "a", email: "owner@example.com" });
+  });
+});
+
+describe("ADMIN_EMAILS", () => {
+  it("lets in everyone listed (and only them), ignoring case and spaces", () => {
+    vi.stubEnv("ADMIN_EMAILS", " Partner@Example.com, ops@example.com ,");
+    expect(adminEmails()).toEqual(["partner@example.com", "ops@example.com"]);
+    expect(isAdminEmail("OPS@example.com")).toBe(true);
+    expect(isAdminEmail("partner@example.com")).toBe(true);
+    // the list replaces ADMIN_EMAIL (that stays the reports inbox)
+    expect(isAdminEmail("owner@example.com")).toBe(false);
+  });
+
+  it("falls back to ADMIN_EMAIL when empty or broken", () => {
+    expect(adminEmails()).toEqual(["owner@example.com"]);
+    vi.stubEnv("ADMIN_EMAILS", "ops@example.com, not-an-email");
+    expect(adminEmails()).toEqual(["owner@example.com"]);
+    vi.stubEnv("ADMIN_EMAIL", "");
+    expect(adminEmails()).toEqual([]);
+  });
+});
+
+describe("adminProblem", () => {
+  it("shows refusals as they are and hides other errors", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(adminProblem(new AdminError("Pick a reason."), "x")).toEqual({
+      error: "Pick a reason.",
+    });
+    expect(adminProblem(new Error("db down"), "x")).toEqual({
+      error: "That didn't work. Please try again.",
+    });
+    expect(adminProblem(new Error("Done, but the audit log row wasn't saved: x"), "x")).toEqual({
+      error: "Done, but the audit log row wasn't saved: x",
+    });
   });
 });

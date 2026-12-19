@@ -5,7 +5,9 @@ Developer scripts run from the terminal (never deployed). They run with Node.js 
 
 - `check-env.ts` — `npm run env:check`: lists missing / invalid env variables.
 - `seed-models.ts` — `npm run db:seed-models`: writes the AI model catalog (ids, our USD cost,
-  credit prices) and the ad tier presets into the database. Safe to run again.
+  credit prices) and the ad tier presets into the database. Safe to run again. Stops (writes
+  nothing) when `/admin/models` changed on / off, credits, cost, order, badge or a preset: copy
+  the change into the file, or `npm run db:seed-models -- --overwrite`.
 - `generate-presenters.ts` — `npm run presenters:generate -- [--dry-run] [--videos] [--only=a,b]
 [--force] [--publish]`: AI presenter portraits (and idle clips) from `presenter-roster.ts` on
   fal → R2 + `presenters` table. Prints the cost and asks "yes" first. Details in DOCUMENTATION.md.

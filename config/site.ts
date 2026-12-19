@@ -80,6 +80,8 @@ export const siteConfig = {
     // Signed-in pages (protected by src/proxy.ts)
     app: { label: "Dashboard", href: "/app" },
     onboarding: { label: "Set up your workspace", href: "/onboarding" },
+    // Where suspended people land (set by an admin in /admin/users)
+    suspended: { label: "Account suspended", href: "/account-suspended" },
     // Where Google sends people back after signing in (src/app/(auth)/auth/callback)
     callback: { label: "Signing you in", href: "/auth/callback" },
   },

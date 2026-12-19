@@ -51,6 +51,18 @@ const serverSchema = {
   EMAIL_FROM: z.string().min(3).optional(),
   // Where abuse reports ("Report this ad" on share pages) are emailed.
   ADMIN_EMAIL: z.email(),
+  // Who may open the admin panel (/admin): sign-in emails, separated by commas.
+  // Empty = only ADMIN_EMAIL.
+  ADMIN_EMAILS: z
+    .string()
+    .transform((value) =>
+      value
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.email("every ADMIN_EMAILS entry must be an email address")))
+    .optional(),
   WEBHOOK_SECRET: secret,
   // Optional: public address providers send webhooks to (a tunnel while testing locally).
   // Empty = NEXT_PUBLIC_APP_URL.

@@ -22,6 +22,8 @@ Plain settings files that are not secrets.
 - `billing.ts` — billing screens and rules: payment provider in use (`"manual"`), low-credit
   threshold, renewal grace days, the "Payments coming soon" texts, credit-history filters and labels.
   Prices, top-up packs and how long credits last (`topUpPacks`, `creditValidity`) are in `pricing.ts`.
+- `admin.ts` — admin panel: ₹ per $ for the overview (`usdToInr`), when a job counts as stuck,
+  page size, chart days, the menu (`adminNav`, `adminHref()`) and suspend reasons.
 - `emails.ts` — email switches people can turn off (`emailCategories`, also columns of the database
   table `email_preferences`), sending rules (tries, batch sizes, low-credit email once a week,
   monthly summary days) and the preferences / unsubscribe texts.

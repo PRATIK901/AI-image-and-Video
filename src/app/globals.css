@@ -46,7 +46,9 @@
   --input: rgb(255 255 255 / 0.1);
   --ring: var(--brand-violet);
   --chart-1: var(--brand-violet);
-  --chart-2: var(--brand-cyan);
+  /* the brand cyan one step darker: the bright one is too light for bars on our dark cards
+     (checked with the dataviz palette validator, 2026-12-19) */
+  --chart-2: #0ea5c4;
   --chart-3: var(--success);
   --chart-4: var(--warning);
   --chart-5: var(--danger);

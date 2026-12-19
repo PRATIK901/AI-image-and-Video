@@ -399,6 +399,12 @@ describe("retryVariant", () => {
       [`hook:${MAIN}:voice`, expect.any(Number)],
       [`hook:${MAIN}:avatar`, expect.any(Number)],
     ]);
+    // each job says how much of its model it uses (our cost estimate in /admin):
+    // the voice-over in characters, the presenter clip in seconds
+    const [voice, avatar] = fake.prepared;
+    expect(Number.isInteger(voice!.units)).toBe(true);
+    expect(voice!.units as number).toBeGreaterThan(0);
+    expect(avatar!.units as number).toBeGreaterThan(0);
     // the new voice-over is sent now; its presenter clip waits for it
     expect(fake.submitted.map(([id]) => id)).toEqual(["job-new-0"]);
     expect(variant().status).toBe("generating");

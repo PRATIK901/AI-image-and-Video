@@ -1,5 +1,11 @@
 // Writes the AI model catalog (CLAUDE.md §5) and the ad tier presets into the database.
 // Usage: npm run db:seed-models   (safe to run again: rows are matched by slug / tier and updated)
+//        npm run db:seed-models -- --overwrite   (also undo changes made in /admin/models)
+//
+// The admin panel (/admin/models) can change a model's on / off, credits, cost, order and badge
+// and the tier presets. If the database differs from this file on those, the script lists the
+// differences and stops (nothing is written): copy the admin's changes into this file, or pass
+// --overwrite to put this file's values back.
 //
 // What each column means:
 // - endpoint_id: the provider's model id (fal endpoint, Prodia job type, OpenRouter model)
@@ -435,6 +441,69 @@ const supabase = createClient<Database>(
   serverEnv.SUPABASE_SERVICE_ROLE_KEY,
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
+
+// ---------- stop before undoing changes made in /admin/models ----------
+
+const overwrite = process.argv.includes("--overwrite");
+const adminFields = ["enabled", "credits", "cost_usd_per_unit", "sort_order", "badge"] as const;
+const [liveModels, livePresets] = await Promise.all([
+  supabase
+    .from("models")
+    .select("id, slug, enabled, credits, cost_usd_per_unit, sort_order, badge"),
+  supabase
+    .from("ad_tier_presets")
+    .select(
+      "tier, avatar_model_id, voice_model_id, broll_model_id, broll_clips, broll_clip_seconds",
+    ),
+]);
+if (liveModels.error) throw new Error(`Reading models failed: ${liveModels.error.message}`);
+if (livePresets.error) throw new Error(`Reading presets failed: ${livePresets.error.message}`);
+
+const differences: string[] = [];
+const same = (a: unknown, b: unknown) =>
+  typeof a === "number" || typeof b === "number"
+    ? Number(a) === Number(b)
+    : (a ?? null) === (b ?? null);
+for (const model of models) {
+  const live = liveModels.data.find((row) => row.slug === model.slug);
+  if (!live) continue;
+  const wanted = { enabled: true, sort_order: 0, badge: null, ...model };
+  for (const field of adminFields) {
+    if (!same(live[field], wanted[field])) {
+      differences.push(
+        `  ${model.slug}.${field}: database ${live[field]}, this file ${wanted[field]}`,
+      );
+    }
+  }
+}
+const slugOf = new Map(liveModels.data.map((row) => [row.id, row.slug]));
+for (const preset of presets) {
+  const live = livePresets.data.find((row) => row.tier === preset.tier);
+  if (!live) continue;
+  const pairs: [string, unknown, unknown][] = [
+    ["presenter", slugOf.get(live.avatar_model_id), preset.avatar],
+    ["voice", slugOf.get(live.voice_model_id), preset.voice],
+    ["B-roll", slugOf.get(live.broll_model_id), preset.broll],
+    ["B-roll clips", live.broll_clips, preset.brollClips],
+    ["clip seconds", live.broll_clip_seconds, preset.brollClipSeconds],
+  ];
+  for (const [label, inDatabase, inFile] of pairs) {
+    if (!same(inDatabase, inFile)) {
+      differences.push(
+        `  ${preset.tier} tier ${label}: database ${inDatabase}, this file ${inFile}`,
+      );
+    }
+  }
+}
+if (differences.length > 0 && !overwrite) {
+  console.error(
+    "The database differs from this file (probably changed in /admin/models):\n" +
+      differences.join("\n") +
+      "\nNothing was written. Copy those values into scripts/seed-models.ts, or run\n" +
+      "  npm run db:seed-models -- --overwrite\nto put this file's values back.",
+  );
+  process.exit(1);
+}
 
 const saved = await supabase
   .from("models")

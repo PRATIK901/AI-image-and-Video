@@ -697,6 +697,7 @@ export type Database = {
         Row: {
           ad_project_id: string | null
           ad_variant_id: string | null
+          cost_estimate_usd: number | null
           cost_usd: number | null
           created_at: string
           credits_reserved: number
@@ -720,6 +721,7 @@ export type Database = {
         Insert: {
           ad_project_id?: string | null
           ad_variant_id?: string | null
+          cost_estimate_usd?: number | null
           cost_usd?: number | null
           created_at?: string
           credits_reserved?: number
@@ -742,6 +744,7 @@ export type Database = {
         Update: {
           ad_project_id?: string | null
           ad_variant_id?: string | null
+          cost_estimate_usd?: number | null
           cost_usd?: number | null
           created_at?: string
           credits_reserved?: number
@@ -1224,6 +1227,8 @@ export type Database = {
           id: string
           job_role: Database["public"]["Enums"]["job_role"] | null
           onboarded_at: string | null
+          suspended_at: string | null
+          suspended_reason: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1236,6 +1241,8 @@ export type Database = {
           id: string
           job_role?: Database["public"]["Enums"]["job_role"] | null
           onboarded_at?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
         }
         Update: {
@@ -1247,6 +1254,8 @@ export type Database = {
           id?: string
           job_role?: Database["public"]["Enums"]["job_role"] | null
           onboarded_at?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1846,6 +1855,52 @@ export type Database = {
       }
     }
     Functions: {
+      admin_daily_stats: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          ads_ready: number
+          day: string
+          jobs_failed: number
+          jobs_finished: number
+          provider_cost_usd: number
+          revenue_inr_minor: number
+          revenue_usd_minor: number
+          signups: number
+        }[]
+      }
+      admin_model_stats: {
+        Args: { p_since: string }
+        Returns: {
+          cost_usd: number
+          failed: number
+          finished: number
+          model_id: string
+          name: string
+          slug: string
+          type: Database["public"]["Enums"]["model_type"]
+        }[]
+      }
+      admin_refund_job: {
+        Args: { p_actor_id: string; p_job_id: string; p_note: string }
+        Returns: {
+          balance: number
+          ledger_id: string
+          refunded: number
+        }[]
+      }
+      admin_totals: {
+        Args: { p_now: string; p_stuck_minutes?: number }
+        Returns: {
+          active_workspaces_30d: number
+          active_workspaces_7d: number
+          open_reports: number
+          paying_workspaces: number
+          stuck_jobs: number
+          suspended_users: number
+          users: number
+          workspaces: number
+        }[]
+      }
       cancel_subscription: {
         Args: {
           p_actor?: string

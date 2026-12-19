@@ -18,10 +18,15 @@ const record = (name: string, result: unknown) => async (input: unknown) => {
   if (state.failure) throw state.failure;
   return result;
 };
+vi.mock("@/server/admin-audit", () => ({
+  logAdminAction: async (entry: unknown) => {
+    state.calls.push(["audit", entry]);
+  },
+}));
 vi.mock("@/server/billing/manual", () => ({
   activatePlan: record("plan", { balance: 5500, alreadyRecorded: false }),
   addTopUp: record("topup", { balance: 1000, alreadyRecorded: true }),
-  grantBonus: record("bonus", { balance: 700 }),
+  grantBonus: record("bonus", { balance: 700, ledgerId: "ledger-1" }),
 }));
 vi.mock("@/server/billing", () => ({
   getPaymentProvider: () => ({
@@ -139,6 +144,22 @@ describe("admin billing actions", () => {
     expect(state.calls).toEqual([
       ["cancel", { workspaceId: WS, options: { immediately: false, actorId: "admin-1" } }],
       ["cancel", { workspaceId: WS, options: { immediately: true, actorId: "admin-1" } }],
+    ]);
+  });
+
+  it("name the admin in the audit log when credits are given or taken", async () => {
+    expect(
+      await actions.adminGrantBonus({ workspaceId: WS, credits: -50, note: "Wrong top-up" }),
+    ).toEqual({ ok: "Done. New balance: 700 credits." });
+    expect(state.calls.at(-1)).toEqual([
+      "audit",
+      {
+        actorId: "admin-1",
+        action: "admin.credits_changed",
+        workspaceId: WS,
+        target: { table: "credit_ledger", id: "ledger-1" },
+        details: { credits: -50, note: "Wrong top-up" },
+      },
     ]);
   });
 });

@@ -129,6 +129,8 @@ async function startStudioJob(job: {
   model: CatalogModel;
   input: Record<string, unknown>;
   credits: number;
+  /** How much of the model's unit it uses (images, seconds), for our cost estimate. */
+  units?: number;
   items: Omit<ItemInsert, "workspace_id" | "job_id">[];
 }) {
   let jobId: string;
@@ -139,6 +141,7 @@ async function startStudioJob(job: {
       modelId: job.model.id,
       input: job.input,
       credits: job.credits,
+      units: job.units,
     }));
   } catch (cause) {
     throw asImageError(cause);
@@ -251,6 +254,7 @@ export async function orderImageSet(order: ImageSetOrder) {
         kind: "image",
         model,
         credits: credits[index]!,
+        units: count,
         input: imageSetInput(model.endpoint_id, {
           prompt: scenePrompt(preset, product, notes),
           imageUrls,
@@ -339,6 +343,7 @@ export async function animateImage(request: {
     kind: "broll",
     model,
     credits: animateCredits(model.credits, request.seconds),
+    units: request.seconds,
     input: brollInput(model.endpoint_id, {
       imageUrl: getPublicUrl(item.storage_key!),
       prompt: animateOptions.prompt,

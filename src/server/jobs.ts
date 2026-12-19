@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { modelCostUsd } from "@/lib/ad-plan";
 import { publicEnv, serverEnv } from "@/lib/env";
 import { getProvider, type JobProviderName, type ResultFile } from "@/lib/providers";
 import type { FalWebhookEvent } from "@/lib/providers/fal";
@@ -82,6 +83,11 @@ export type CreateJobInput = {
    * The ad orchestrator passes each step's share of the ad's price.
    */
   credits?: number;
+  /**
+   * How much of the model's unit the job uses (seconds, characters, images…), for our cost
+   * estimate (`cost_estimate_usd`, shown in /admin). Default: one block of the model's unit.
+   */
+  units?: number;
   adVariantId?: string | null;
   /** Ad project + step (e.g. "body:voice"): at most one live job per step. */
   adProjectId?: string;
@@ -109,7 +115,7 @@ export async function prepareJob(request: CreateJobInput): Promise<{ jobId: stri
 
   const { data: model } = await db()
     .from("models")
-    .select("id, provider, endpoint_id, credits, enabled")
+    .select("id, provider, endpoint_id, credits, enabled, cost_usd_per_unit, unit_size")
     .eq("id", request.modelId)
     .maybeSingle();
   if (!model) throw new JobError("MODEL_NOT_FOUND", "This AI model doesn't exist.");
@@ -130,6 +136,7 @@ export async function prepareJob(request: CreateJobInput): Promise<{ jobId: stri
       model_id: model.id,
       provider: model.provider,
       input: request.input as { [key: string]: Json },
+      cost_estimate_usd: modelCostUsd(model, request.units ?? model.unit_size),
     })
     .select("id")
     .single();

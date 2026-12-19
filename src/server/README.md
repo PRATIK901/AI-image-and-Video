@@ -115,7 +115,20 @@ Never import anything from here into a client component (`"use client"`).
   payments, cancel, daily maintenance; `BillingError`), `manual.ts` (the provider in use: "contact
   us" checkout; the admin's `activatePlan`, `addTopUp`, `grantBonus`), `index.ts`
   (`getPaymentProvider()`). Tests: `manual.test.ts`; SQL: `supabase/tests/billing.test.sql`.
-- `admin.ts` — `requireAdmin()` / `isAdminEmail()`: the admin is the account with `ADMIN_EMAIL`
-  (404 for everyone else). Tests: `admin.test.ts`.
+- `admin.ts` — `requireAdmin()` / `isAdminEmail()` / `adminEmails()`: admins are the emails in
+  `ADMIN_EMAILS` (else `ADMIN_EMAIL`; 404 for everyone else); `AdminError`, `AdminResult`,
+  `adminProblem()`. Tests: `admin.test.ts`.
+- `admin-overview.ts` — `/admin` numbers (`getAdminOverview`: daily rows, totals, per model).
+- `admin-users.ts` — people and workspaces: `searchPeople`, `getPerson`, `getWorkspaceDetail`,
+  `suspendUser` / `unsuspendUser` (Supabase ban + `profiles.suspended_at`).
+- `admin-jobs.ts` — `listJobs` (failed / stuck / …), `getJob`, `recheckJob`, `stopJob`,
+  `retryJob`, `refundJob` (`admin_refund_job()`).
+- `admin-models.ts` — `listAdminModels`, `listTierPresets`, `updateModel`, `updateTierPreset`,
+  `publishedCredits` (the price the pricing pages show).
+- `admin-reports.ts` — `listReports`, `updateReport`, `stopSharingReportedAd`.
+- `admin-audit.ts` — `logAdminAction()` (every admin action) and `listAuditLog()`.
+  Tests for these: `admin-panel.test.ts`; SQL: `supabase/tests/admin.test.sql`.
+- `account.ts` — who is signed in; `requireOnboardedUser()` (sign in → onboarding → not
+  suspended). Tests: `account.test.ts`.
 - `admin-billing.ts` — `/admin/billing` data with the admin client: `searchWorkspaces()`,
   `getWorkspaceBilling()`. Call only after `requireAdmin()`.

@@ -30,6 +30,8 @@ function authErrorMessage(error: AuthError): string {
       return "That code is wrong or has expired. Check the email or send a new code.";
     case "email_address_invalid":
       return "Please use a real email address.";
+    case "user_banned":
+      return `This account is suspended. Write to ${siteConfig.supportEmail} if you think this is a mistake.`;
     case "signup_disabled":
     case "email_provider_disabled":
       return "Email sign-in is switched off right now. Please try Google.";

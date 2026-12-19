@@ -121,7 +121,7 @@ All via **fal.ai** unless noted.
 
 **Model catalog rules (built in Prompt 17):**
 
-- The catalog and the tier presets live in `scripts/seed-models.ts` → `npm run db:seed-models` (re-runnable, matched by slug / tier). Change models there, not in the dashboard; document what was checked on the provider page and when.
+- The catalog and the tier presets live in `scripts/seed-models.ts` → `npm run db:seed-models` (re-runnable, matched by slug / tier). Day-to-day changes (on / off, credits, cost, order, badge, presets) happen in `/admin/models` (logged); copy them into the seed file, which stops instead of undoing them (`--overwrite` to force). Never change models in the Supabase dashboard; document what was checked on the provider page and when.
 - Read models only through `src/server/models.ts` (`getEnabledModels(type)`, `getTierPreset(tier)`); they never return our costs. A tier's price is its preset's presenter model `credits`.
 
 **Provider rules (built in Prompt 18):**
@@ -244,8 +244,16 @@ All via **fal.ai** unless noted.
 - Billing never names a payment company outside `src/server/billing/`: pages and actions use `getPaymentProvider()` (`createCheckout` / `handleWebhook` / `cancelSubscription` / `getPortalUrl`). A new company = a new `PaymentProvider` file + `paymentProviderId` in `config/billing.ts` (ask first: paid service). Today it is `"manual"`: buy buttons show the "Payments coming soon" contact box, and the admin records UPI payments at `/admin/billing`.
 - Payments, plans and paid credits are written only by `src/server/billing/records.ts` (Postgres functions `record_plan_payment`, `record_topup_payment`, `cancel_subscription`; idempotent per provider + payment reference). Plans come from `config/pricing.ts` (synced into `plans` on use); top-up packs and how long credits last (`topUpPacks`, `creditValidity`) live there too, and the Terms / Refund Policy / pricing FAQ read `creditValidity`: change the rule in one place.
 - Credit rows that add credits may carry `expires_at` (plan credits: period end + `planRolloverMonths`; top-ups: `topUpMonths`; trial: set by the database; admin bonuses: none). Expiry is only `expire_credits()` (oldest-expiring used first), run by the daily `/api/cron/billing` and before each payment; dates come from `src/lib/billing.ts`.
-- Admin pages call `requireAdmin()` (`src/server/admin.ts`: the account with `ADMIN_EMAIL`, 404 otherwise) inside `<Suspense>`, and every admin action calls it again. Cron routes check `isCronRequest()` (`src/server/cron-auth.ts`).
+- Admin pages call `requireAdmin()` (`src/server/admin.ts`: emails in `ADMIN_EMAILS`, else `ADMIN_EMAIL`; 404 otherwise) inside `<Suspense>`, and every admin action calls it again. Cron routes check `isCronRequest()` (`src/server/cron-auth.ts`).
 - The live balance in the browser comes from `useLiveCredits()` (give each user of it its own `name`); the low-credit threshold is `lowCreditThreshold` in `config/billing.ts`.
+
+**Admin panel rules (built in Prompt 40):**
+
+- `/admin` pages: `requireAdmin()` inside `<Suspense>`, data from `src/server/admin-*.ts` (admin client, columns by name), links with `adminHref()` and sections in `adminNav` (`config/admin.ts`, with the ₹ rate `usdToInr` and `stuckAfterMinutes`). Never hard-code an `/admin/...` link.
+- Every admin action: `requireAdmin()` first, zod, then the change through the existing server code (credits through Postgres functions, jobs through `syncJob` / `failJob` / `retryVariant`, refunds of finished jobs through `admin_refund_job()`), then `logAdminAction()` (`src/server/admin-audit.ts`, a new `AdminAction` name `admin.<thing>`) unless the database function already logs with the admin as actor. Return `AdminResult` via `adminProblem()`.
+- Suspension: `suspendUser()` / `unsuspendUser()` only (Supabase ban + `profiles.suspended_at`); `requireOnboardedUser()` sends suspended people to `siteConfig.auth.suspended`. Admins can't be suspended.
+- Every job saves `cost_estimate_usd` (`prepareJob` `units` = how much of the model's unit it uses); a new job type must pass its units. The overview's provider cost is `jobs.cost_usd` (provider price, else the estimate). Overview maths live in `src/lib/admin-stats.ts` (tested).
+- Charts: `DailyChart` (`src/components/admin/daily-chart.tsx`): one axis, at most two series of the same unit, colours `chart-1` / `chart-2` (validated on our dark surface), a table view.
 
 **Email rules (built in Prompt 39):**
 

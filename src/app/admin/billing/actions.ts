@@ -7,6 +7,7 @@ import { activatePlan, addTopUp, grantBonus } from "@/server/billing/manual";
 import { BillingError } from "@/server/billing/records";
 import { CreditError } from "@/server/credits";
 import { requireAdmin } from "@/server/admin";
+import { logAdminAction } from "@/server/admin-audit";
 
 // /admin/billing: record UPI payments by hand (the "manual" provider). Admin only: every
 // action checks requireAdmin() first (anyone can call a server action directly).
@@ -39,6 +40,8 @@ const bonusSchema = z.object({
 
 function problem(error: unknown): { error: string } {
   if (error instanceof BillingError || error instanceof CreditError)
+    return { error: error.message };
+  if (error instanceof Error && error.message.startsWith("Done, but"))
     return { error: error.message };
   console.error("Admin billing action failed:", error);
   return { error: "That didn't work. Please try again." };
@@ -81,11 +84,19 @@ export async function adminAddTopUp(input: z.input<typeof topUpSchema>): Promise
 }
 
 export async function adminGrantBonus(input: z.input<typeof bonusSchema>): Promise<AdminResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = bonusSchema.safeParse(input);
   if (!parsed.success) return firstIssue(parsed.error);
   try {
     const result = await grantBonus(parsed.data);
+    // grant_credits logs "credits.granted" without knowing who: this row names the admin
+    await logAdminAction({
+      actorId: admin.id,
+      action: "admin.credits_changed",
+      workspaceId: parsed.data.workspaceId,
+      target: { table: "credit_ledger", id: result.ledgerId },
+      details: { credits: parsed.data.credits, note: parsed.data.note },
+    });
     return { ok: `Done. New balance: ${result.balance.toLocaleString("en-IN")} credits.` };
   } catch (error) {
     return problem(error);

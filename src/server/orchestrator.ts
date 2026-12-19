@@ -270,6 +270,9 @@ async function loadProject(projectId: string): Promise<Project> {
   };
 }
 
+/** The price fields of a model row (what one job of it costs us). */
+type CostModel = Parameters<typeof modelCostUsd>[0];
+
 type StepRequest = {
   step: string;
   kind: JobKind;
@@ -278,6 +281,8 @@ type StepRequest = {
   variantId: string;
   input: Record<string, unknown>;
   credits: number;
+  /** How much of the model's unit it uses (for our cost estimate in /admin). */
+  units: number;
 };
 
 const brollIndex = (step: string) => Number(step.split(":")[1]) - 1;
@@ -377,6 +382,11 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
   }
 
   const costs: Record<string, number> = {};
+  const units: Record<string, number> = {};
+  const uses = (step: string, used: CostModel, quantity: number) => {
+    units[step] = quantity;
+    costs[step] = modelCostUsd(used, quantity);
+  };
   const requests = planned.map((item) => {
     const text = item.variantId ? hookText(item.variantId) : body;
     let modelId: string;
@@ -388,27 +398,21 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
         { voiceId: voice.provider_voice_id, languageBoost: voice.language_boost as LanguageBoost },
         draft.speed,
       );
-      costs[item.step] = modelCostUsd(voiceModel, text.length);
+      uses(item.step, voiceModel, text.length);
     } else if (item.kind === "words" && transcriber) {
       modelId = transcriber.id;
       // the audio URL is added when the voice-over is ready (advanceAd)
       input = transcriptInput(transcriber.endpoint_id, {
         language: languageById(draft.language).adLanguage,
       });
-      costs[item.step] = modelCostUsd(
-        model(transcriber.id),
-        speakingSeconds(text, draft.language, draft.speed),
-      );
+      uses(item.step, model(transcriber.id), speakingSeconds(text, draft.language, draft.speed));
     } else if (item.kind === "avatar") {
       modelId = avatarModel.id;
       // the audio URL is added when the voice-over is ready (advanceAd)
       input = avatarInput(avatarModel.endpoint_id, {
         imageUrl: getPublicUrl(presenter.source_image_key),
       });
-      costs[item.step] = modelCostUsd(
-        avatarModel,
-        speakingSeconds(text, draft.language, draft.speed),
-      );
+      uses(item.step, avatarModel, speakingSeconds(text, draft.language, draft.speed));
     } else {
       modelId = brollModel.id;
       input = brollInput(brollModel.endpoint_id, {
@@ -416,7 +420,7 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
         prompt: prompts.get(item.step) ?? "",
         seconds: preset.brollClipSeconds,
       });
-      costs[item.step] = modelCostUsd(brollModel, preset.brollClipSeconds);
+      uses(item.step, brollModel, preset.brollClipSeconds);
     }
     return { item, modelId, input };
   });
@@ -435,6 +439,7 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
     variantId: item.variantId ?? mainId,
     input,
     credits: credits[item.step] ?? 0,
+    units: units[item.step] ?? 0,
   }));
   return { steps, brollClips, transcripts: Boolean(transcriber) };
 }
@@ -449,6 +454,7 @@ async function prepareSteps(project: Project, steps: StepRequest[], held: string
         modelId: request.modelId,
         input: request.input,
         credits: request.credits,
+        units: request.units,
         adVariantId: request.variantId,
         adProjectId: project.id,
         step: request.step,
@@ -979,6 +985,11 @@ async function buildTranslationPlan(project: Project, variant: Variant, existing
   const planned = planTranslationSteps(variant.id, pieces, Boolean(transcriber));
 
   const costs: number[] = [];
+  const units: number[] = [];
+  const uses = (used: CostModel, quantity: number) => {
+    units.push(quantity);
+    costs.push(modelCostUsd(used, quantity));
+  };
   const requests = planned.map((item) => {
     const read = readTranslationStep(item.step)!;
     const said = spoken[read.part];
@@ -992,21 +1003,21 @@ async function buildTranslationPlan(project: Project, variant: Variant, existing
         { voiceId: voice.provider_voice_id, languageBoost: voice.language_boost as LanguageBoost },
         speed,
       );
-      costs.push(modelCostUsd(model(voiceModelId), said.length));
+      uses(model(voiceModelId), said.length);
     } else if (item.kind === "words" && transcriber) {
       modelId = transcriber.id;
       // the audio URL is added when the voice-over is ready (advanceAd)
       input = transcriptInput(transcriber.endpoint_id, {
         language: languageById(language).adLanguage,
       });
-      costs.push(modelCostUsd(model(transcriber.id), seconds));
+      uses(model(transcriber.id), seconds);
     } else {
       modelId = lipsync.id;
       // the piece's video + audio URLs are added when the worker has cut them (advanceAd)
       input = lipsyncInput(model(lipsync.id).endpoint_id);
       const lengths = splitLipsyncPieces(seconds, pieces[read.part]);
       const piece = lengths?.[(read.index ?? 1) - 1] ?? lipsyncLimits.maxSeconds;
-      costs.push(modelCostUsd(model(lipsync.id), billedLipsyncSeconds([piece])));
+      uses(model(lipsync.id), billedLipsyncSeconds([piece]));
     }
     return { item, modelId, input };
   });
@@ -1019,6 +1030,7 @@ async function buildTranslationPlan(project: Project, variant: Variant, existing
     variantId: variant.id,
     input,
     credits: credits[index] ?? 0,
+    units: units[index] ?? 0,
   }));
   return { steps, pieces, price: lipsync.credits };
 }

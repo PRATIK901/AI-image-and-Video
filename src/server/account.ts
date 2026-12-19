@@ -23,17 +23,21 @@ export const getProfile = cache(async (userId: string) => {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("profiles")
-    .select("full_name, onboarded_at, default_workspace_id")
+    .select("full_name, onboarded_at, default_workspace_id, suspended_at")
     .eq("id", userId)
     .maybeSingle();
   return data;
 });
 
-/** For pages that need a finished account: signs in / onboards first if needed. */
+/**
+ * For pages and actions that need a finished account: signs in / onboards first if needed.
+ * Suspended people (set in /admin/users) go to the "account suspended" page.
+ */
 export async function requireOnboardedUser() {
   const user = await getCurrentUser();
   if (!user) redirect(loginHref(siteConfig.auth.app.href));
   const profile = await getProfile(user.id);
+  if (profile?.suspended_at) redirect(siteConfig.auth.suspended.href);
   if (!profile?.onboarded_at || !profile.default_workspace_id) {
     redirect(onboardingHref(siteConfig.auth.app.href));
   }
