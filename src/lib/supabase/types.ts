@@ -1275,6 +1275,112 @@ export type Database = {
           },
         ]
       }
+      studio_images: {
+        Row: {
+          aspect: string | null
+          content_type: string | null
+          created_at: string
+          created_by: string | null
+          duration_seconds: number | null
+          error: string | null
+          height: number | null
+          id: string
+          job_id: string | null
+          kind: string
+          position: number
+          preset: string | null
+          product_id: string | null
+          ready_at: string | null
+          set_id: string | null
+          source_image_id: string | null
+          status: string
+          storage_key: string | null
+          width: number | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aspect?: string | null
+          content_type?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration_seconds?: number | null
+          error?: string | null
+          height?: number | null
+          id?: string
+          job_id?: string | null
+          kind: string
+          position?: number
+          preset?: string | null
+          product_id?: string | null
+          ready_at?: string | null
+          set_id?: string | null
+          source_image_id?: string | null
+          status?: string
+          storage_key?: string | null
+          width?: number | null
+          workspace_id: string
+        }
+        Update: {
+          aspect?: string | null
+          content_type?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration_seconds?: number | null
+          error?: string | null
+          height?: number | null
+          id?: string
+          job_id?: string | null
+          kind?: string
+          position?: number
+          preset?: string | null
+          product_id?: string | null
+          ready_at?: string | null
+          set_id?: string | null
+          source_image_id?: string | null
+          status?: string
+          storage_key?: string | null
+          width?: number | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "studio_images_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "studio_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "studio_images_source_image_id_fkey"
+            columns: ["source_image_id"]
+            isOneToOne: false
+            referencedRelation: "studio_images"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "studio_images_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "studio_images_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean
@@ -1680,6 +1786,7 @@ export type Database = {
           status: Database["public"]["Enums"]["job_status"]
         }[]
       }
+      studio_size: { Args: { value: Json }; Returns: number }
     }
     Enums: {
       ad_format: "9:16" | "4:5" | "1:1"
@@ -1718,6 +1825,9 @@ export type Database = {
         | "image"
         | "text"
         | "transcription"
+        | "background_removal"
+        | "upscale"
+        | "animation"
       model_unit: "second" | "character" | "image" | "request" | "token"
       payment_status: "pending" | "succeeded" | "failed" | "refunded"
       project_status: "draft" | "active" | "archived"
@@ -1910,6 +2020,9 @@ export const Constants = {
         "image",
         "text",
         "transcription",
+        "background_removal",
+        "upscale",
+        "animation",
       ],
       model_unit: ["second", "character", "image", "request", "token"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],

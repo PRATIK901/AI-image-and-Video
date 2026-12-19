@@ -2,7 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 import type { ChecklistId } from "@config/app";
+import { galleryPageSize } from "@config/images";
 import { siteConfig } from "@config/site";
+import type { StudioKind } from "@/lib/studio";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getProfile, requireOnboardedUser } from "@/server/account";
 
@@ -300,6 +302,50 @@ export async function getSubscription(workspaceId: string) {
     .select("plan_id, status, current_period_end, cancel_at_period_end")
     .eq("workspace_id", workspaceId)
     .in("status", ["trialing", "active", "past_due"])
+    .maybeSingle();
+  return data;
+}
+
+// ---------- image studio ----------
+
+const STUDIO_COLUMNS =
+  "id, kind, preset, aspect, status, storage_key, content_type, width, height, duration_seconds, error, created_at, product_id, source_image_id, products(name)";
+
+/**
+ * The image studio gallery, newest first, `galleryPageSize` at a time (`before` = the
+ * created_at of the last item shown). `hasMore` says if there is another page.
+ */
+export async function listStudioImages(
+  workspaceId: string,
+  options: { kinds: StudioKind[] | null; before?: string | null },
+) {
+  const supabase = await createSupabaseServerClient();
+  let query = supabase
+    .from("studio_images")
+    .select(STUDIO_COLUMNS)
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(galleryPageSize + 1);
+  if (options.kinds) query = query.in("kind", options.kinds);
+  if (options.before && !Number.isNaN(Date.parse(options.before))) {
+    query = query.lt("created_at", options.before);
+  }
+  const { data } = await query;
+  const rows = data ?? [];
+  return { items: rows.slice(0, galleryPageSize), hasMore: rows.length > galleryPageSize };
+}
+
+export type StudioRow = Awaited<ReturnType<typeof listStudioImages>>["items"][number];
+
+/** One gallery item of the workspace (for the creative editor), or null. */
+export async function getStudioImage(workspaceId: string, imageId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(imageId)) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("studio_images")
+    .select(STUDIO_COLUMNS)
+    .eq("id", imageId)
+    .eq("workspace_id", workspaceId)
     .maybeSingle();
   return data;
 }

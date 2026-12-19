@@ -93,6 +93,21 @@ function putFile(ticket: UploadTicket, file: File, onProgress: (percent: number)
   });
 }
 
+/**
+ * Uploads a file without the drop zone (e.g. a PNG the creative editor drew): signed URL, then
+ * PUT. Returns what `onUploaded` actions expect.
+ */
+export async function uploadToR2(
+  workspaceId: string,
+  kind: UploadKind,
+  file: File,
+  onProgress: (percent: number) => void = () => {},
+): Promise<UploadedFile> {
+  const ticket = await requestTicket(workspaceId, kind, file);
+  await putFile(ticket, file, onProgress);
+  return { kind, key: ticket.key, publicUrl: ticket.publicUrl };
+}
+
 export function Uploader({
   workspaceId,
   kind,

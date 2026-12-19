@@ -7,6 +7,7 @@ import { z } from "zod";
 // Bucket layout:
 //   workspaces/{workspaceId}/products/…            product photos (browser uploads)
 //   workspaces/{workspaceId}/logos/…               brand logos (browser uploads)
+//   workspaces/{workspaceId}/creatives/…           ad creatives from the image editor (browser)
 //   workspaces/{workspaceId}/renders/{variantId}/… finished ads (render worker)
 //   workspaces/{workspaceId}/jobs/{jobId}/…        AI outputs copied from providers (server)
 //   presenters/…                                   AI presenter faces and previews (admin)
@@ -24,6 +25,13 @@ export const uploadKinds = {
   },
   // No SVG: it can carry scripts, and the video renderer needs a plain image.
   logo: { label: "Logo", folder: "logos", contentTypes: IMAGE_TYPES, maxBytes: 2 * MB },
+  // PNG exported by the creative editor (/app/images/<id>), with its AI-generated note inside
+  creative: {
+    label: "Ad creative",
+    folder: "creatives",
+    contentTypes: ["image/png"],
+    maxBytes: 15 * MB,
+  },
 } as const;
 
 export type UploadKind = keyof typeof uploadKinds;

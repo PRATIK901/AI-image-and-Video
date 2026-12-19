@@ -8,7 +8,11 @@
 //     avatar  = one whole ad in that tier (presenter + voice + B-roll + script + render)
 //     lipsync = one video in one extra language
 //     image   = one product image set (4 images)
+//     background_removal / upscale = one image (image studio tools)
+//     animation = one 5-second product video ("Animate this image"; 10 s = twice)
 //     voice / video / text / transcription = 0, because they are parts of an ad and included in its price
+// The same endpoint may be listed once per type (e.g. Kling 3.0 Standard: ad B-roll = video,
+// "Animate this image" = animation, with its own price).
 // - credits_per_hook: avatar models only, one extra hook variation (new first 5 seconds)
 //
 // Checked 2026-12-17 on the providers' own pages. "CHECK" marks values to confirm by hand
@@ -265,6 +269,67 @@ const models: ModelInsert[] = [
     badge: null,
     description: "Precise product photo edits.",
     sort_order: 95,
+  },
+
+  // ---------- image studio tools (checked on fal's API pages 2026-12-19) ----------
+  {
+    // Bria RMBG 2.0: "$0.018 per image without a prompt" ($0.03 with one: we never send one).
+    // in: image_url  out: image (PNG). Chosen over BiRefNet / rembg: those are billed by GPU
+    // time and show no price per image.
+    slug: "bria-rmbg-2.0",
+    name: "Bria RMBG 2.0",
+    provider: "fal",
+    endpoint_id: "fal-ai/bria/background/remove",
+    type: "background_removal",
+    tier: null,
+    cost_usd_per_unit: 0.018,
+    unit: "image",
+    unit_size: 1,
+    credits: 5,
+    credits_per_hook: null,
+    badge: null,
+    description: "Removes the background, keeps the product (transparent PNG).",
+    sort_order: 100,
+  },
+  {
+    // SeedVR2: "$0.001 per megapixel". in: image_url, upscale_mode "factor", upscale_factor
+    // 1–10, output_format png|jpg|webp  out: image (url, width, height). Stored per image: a 2×
+    // upscale of a 2048 px square is ~16.8 MP ≈ $0.017 (we allow sources up to 2560 px: up to
+    // ~$0.026). Chosen over Recraft Crisp ($0.004, PNG input only), ESRGAN (billed per compute
+    // second) and Clarity ($0.03 per megapixel).
+    slug: "seedvr2-upscale",
+    name: "SeedVR2 Upscale",
+    provider: "fal",
+    endpoint_id: "fal-ai/seedvr/upscale/image",
+    type: "upscale",
+    tier: null,
+    cost_usd_per_unit: 0.02,
+    unit: "image",
+    unit_size: 1,
+    credits: 5,
+    credits_per_hook: null,
+    badge: null,
+    description: "Makes an image twice as big and sharper.",
+    sort_order: 105,
+  },
+  {
+    // "Animate this image": the B-roll model (Kling 3.0 Standard, $0.084/s with audio off,
+    // clips 3–15 s, start image ≥300 px, aspect 0.4–2.5), priced per 5 seconds: a 5 s
+    // video costs us ~$0.42 (~₹37).
+    slug: "kling-3.0-standard-animate",
+    name: "Kling 3.0 Standard",
+    provider: "fal",
+    endpoint_id: "fal-ai/kling-video/v3/standard/image-to-video",
+    type: "animation",
+    tier: null,
+    cost_usd_per_unit: 0.084,
+    unit: "second",
+    unit_size: 1,
+    credits: 75,
+    credits_per_hook: null,
+    badge: null,
+    description: "Turns one of your images into a short product video.",
+    sort_order: 110,
   },
 
   // ---------- text (scripts and hooks) ----------

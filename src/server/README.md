@@ -57,6 +57,10 @@ Never import anything from here into a client component (`"use client"`).
   user (RLS). Used by the A/B pack and single downloads.
 - `shared-ads.ts` — `getSharedAd(shareId)`: the public share page's data (service role; only
   finished videos and the product's name). Tests: `shared-ads.test.ts`.
+- `images.ts` — the image studio: `orderImageSet()` (4 images over 1–4 scenes), `runImageTool()`
+  (background remove / upscale), `animateImage()` (product video), `brollSource()` +
+  `copyToProductPhotos()` (Use as B-roll), `saveCreative()`, `deleteStudioImage()`,
+  `getStudioPrices()`. `ImageError`. Tests: `images.test.ts`.
 - `translations.ts` — "Translate this ad": `translateAdScript()` (the text model translates a
   version's script naturally, moderated, rewritten once if flagged) and `orderTranslation()`
   (checks the edited text, rules and credits, then `addTranslation()` in the orchestrator).

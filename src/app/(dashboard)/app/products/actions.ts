@@ -17,6 +17,7 @@ import {
   type ProductInput,
 } from "@/lib/validation/product";
 import { getAppContext } from "@/server/dashboard";
+import { brollSource, copyToProductPhotos, ImageError } from "@/server/images";
 import { summariseProduct } from "@/server/llm";
 import { copyImagesToR2, readProductPage } from "@/server/product-import";
 import { SafeFetchError } from "@/server/safe-fetch";
@@ -346,6 +347,53 @@ export async function addProductPhoto(
     .single();
   if (error || !photo) return { error: "Couldn't save the photo. Please try again." };
   return { photo: { id: photo.id, url: publicUrlOrNull(photo.storage_key) } };
+}
+
+/**
+ * "Use as B-roll" in the image studio: copies a gallery image into its product's photos (ads
+ * make their B-roll from product photos). Free. The copy is a separate file.
+ */
+export async function addPhotoFromGallery(
+  imageId: string,
+): Promise<{ productId: string } | { error: string }> {
+  if (!z.uuid().safeParse(imageId).success) return { error: "This image doesn't exist any more." };
+  const context = await getAppContext();
+  try {
+    const { item, productId } = await brollSource(context.workspace.id, imageId);
+    const found = await findProduct(productId);
+    if (!found) return { error: NOT_FOUND };
+    const { count } = await found.supabase
+      .from("product_images")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", productId);
+    if ((count ?? 0) >= productLimits.photos) {
+      return { error: `A product can have up to ${productLimits.photos} photos.` };
+    }
+    const key = await copyToProductPhotos(context.workspace.id, item);
+    const { data: last } = await found.supabase
+      .from("product_images")
+      .select("sort_order")
+      .eq("product_id", productId)
+      .order("sort_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { error } = await found.supabase.from("product_images").insert({
+      workspace_id: context.workspace.id,
+      product_id: productId,
+      storage_key: key,
+      source: "generated",
+      sort_order: (last?.sort_order ?? -1) + 1,
+    });
+    if (error) {
+      await deleteFiles([key]);
+      return { error: "Couldn't save the photo. Please try again." };
+    }
+    return { productId };
+  } catch (cause) {
+    if (cause instanceof ImageError) return { error: cause.message };
+    console.error("Gallery image not added to the product:", cause);
+    return { error: "Couldn't add the photo. Please try again." };
+  }
 }
 
 /** Deletes a product and its photo files. Ads made from it keep their files. */

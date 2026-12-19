@@ -48,6 +48,10 @@ export const brandKitHref = (kitId: string) =>
 export const productHref = (productId: string) =>
   `${appHref("products")}/${encodeURIComponent(productId)}`;
 
+/** The ad creative maker for one gallery image: /app/images/<id>. */
+export const creativeHref = (imageId: string) =>
+  `${appHref("images")}/${encodeURIComponent(imageId)}`;
+
 /** One ad (a project with its hook variations) and its live status: /app/ads/<id>. */
 export const adHref = (projectId: string) => `${appHref("ads")}/${encodeURIComponent(projectId)}`;
 

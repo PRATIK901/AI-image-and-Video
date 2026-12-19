@@ -65,6 +65,7 @@ All via **fal.ai** unless noted.
 - **Speech-to-text (caption word timings):** `fal-ai/elevenlabs/speech-to-text/scribe-v2` — $0.008 per audio minute, word start/end times (checked 2026-12-18; Hindi language code not listed on fal: unverified)
 - **B-roll video:** Kling 3.0 (fal; Standard $0.084/s for Standard + HD ads, Pro $0.112/s for Premium, audio off). Seedance 2.0 Fast (`bytedance/seedance-2.0/fast/image-to-video`, $0.2419/s at 720p) was dropped on 2026-12-17: too expensive. Costs in §4 updated the same day (at ~₹88/$).
 - **Images:** Seedream 4.5 (fal), FLUX family (fal)
+- **Image tools:** background remove `fal-ai/bria/background/remove` ($0.018/image without a prompt), upscale `fal-ai/seedvr/upscale/image` ($0.001/megapixel); "Animate this image" = Kling 3.0 Standard image-to-video (checked 2026-12-19)
 - **Cheap draft video:** Wan 2.2 Lightning (**Prodia**)
 - **Scripts / hooks:** a cheap text model via **OpenRouter** (OpenAI-compatible API)
 
@@ -221,6 +222,13 @@ All via **fal.ai** unless noted.
 - Its steps are `tr:<id>:hook|body:voice|words|lipsync:<n>` (`translationSteps`, `src/lib/ad-plan.ts`); piece counts are fixed when it is ordered (`lipsyncPieceCount`). Lip-sync pieces wait for the worker's `lipsync_prep` render task (its output is the `pieces.json` list), never for another job. Every piece sent to fal has a video and an audio of exactly the same length (fal doesn't document mismatches): change piece rules only in `src/lib/lipsync.ts` and `worker/src/render/lipsync.ts`, and check them with real FFmpeg.
 - `render_tasks.kind`: only `render` tasks drive an ad's status and caption re-renders; filter by kind wherever render tasks are read. Translations reuse the original's presenter clips and B-roll; never re-make the shared steps for one.
 - Script languages come from `config/scripts.ts` (`scriptLanguages`; Tamil / Telugu / Bengali / Marathi are `upcomingLanguages`, shown as "coming soon" until they have voices and writing rules).
+
+**Image studio rules (built in Prompt 34):**
+
+- Scene presets, shapes, set size, tool limits, animate lengths and the editor's formats live in `config/images.ts`; presets and shapes are checked by the database too: change both (new migration). Prompts only from `scenePrompt()` (`src/lib/image-prompts.ts`): keep the product as in the photos, no added text, the invented-person line, user notes quoted.
+- Start studio AI work only through `src/server/images.ts` (`orderImageSet`, `runImageTool`, `animateImage`): `prepareJob()` → save `studio_images` rows with the job id → `submitJob()`. Rows are filled in only by the `jobs` trigger (`sync_studio_images_from_job`): never update a studio item's status / file by hand. Prices are the models' `credits` (`getStudioPrices()`); a model's inputs live in `src/lib/generation-inputs.ts` (`studioEndpoints`).
+- One model row per endpoint and type: reuse an endpoint for a new purpose with its own type and price (e.g. `kling-3.0-standard-animate`, type `animation`).
+- "Use as B-roll" copies the image into the product's photos only through `addPhotoFromGallery` (products/actions.ts). Creatives are saved only through `saveCreative()` (upload kind `creative`, text moderated). Downloads go through `/api/images/[id]/download` (`imageDownloadHref()`), which writes the AI note into the file (`withAiMetadata()`); the creative editor always draws the "AI-generated" label. Link to the editor with `creativeHref(id)`.
 
 ---
 

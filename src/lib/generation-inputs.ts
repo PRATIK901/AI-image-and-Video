@@ -19,6 +19,15 @@ import type { Database, Json } from "@/lib/supabase/types";
 // Checked on fal's API page on 2026-12-19 (limits and price in src/lib/lipsync.ts):
 //   lip-sync (fal-ai/kling-video/lipsync/audio-to-video)  in: video_url, audio_url
 //            (enable_safety_checker left at its default)   out: video.url
+// Image studio, checked on fal's API pages on 2026-12-19:
+//   image set (fal-ai/bytedance/seedream/v4.5/edit)  in: prompt, image_urls (≤10 references),
+//             image_size {width, height}, num_images 1–6 (separate generations), max_images 1
+//             out: images[{ url, content_type, width?, height? }]  ($0.04 per image)
+//   background remove (fal-ai/bria/background/remove)  in: image_url (no prompt: $0.018)
+//             out: image (PNG)
+//   upscale (fal-ai/seedvr/upscale/image)  in: image_url, upscale_mode "factor",
+//             upscale_factor 1–10, output_format png | jpg | webp  out: image{ url, width, height }
+//   animate = brollInput() with the studio's prompt (same Kling image-to-video endpoint)
 
 type AdFormat = Database["public"]["Enums"]["ad_format"];
 
@@ -53,6 +62,56 @@ export function brollInput(
     duration: String(seconds),
     generate_audio: false,
     negative_prompt: brollNegativePrompt,
+  };
+}
+
+/** The image studio's models (the server picks the enabled model with this endpoint). */
+export const studioEndpoints = {
+  imageSet: "fal-ai/bytedance/seedream/v4.5/edit",
+  cutout: "fal-ai/bria/background/remove",
+  upscale: "fal-ai/seedvr/upscale/image",
+} as const;
+
+/** A product image set: `count` images of one scene, the product photos as references. */
+export function imageSetInput(
+  endpoint: string,
+  options: { prompt: string; imageUrls: string[]; count: number; width: number; height: number },
+) {
+  if (endpoint !== studioEndpoints.imageSet) {
+    throw new Error(`No image set input for the model ${endpoint}.`);
+  }
+  if (options.imageUrls.length === 0) throw new Error("An image set needs a product photo.");
+  return {
+    prompt: options.prompt,
+    image_urls: options.imageUrls.slice(0, 10),
+    image_size: { width: options.width, height: options.height },
+    num_images: Math.min(6, Math.max(1, options.count)),
+    max_images: 1,
+  };
+}
+
+/** Background removal: a transparent PNG of the main subject. */
+export function cutoutInput(endpoint: string, options: { imageUrl: string }) {
+  if (endpoint !== studioEndpoints.cutout) {
+    throw new Error(`No background removal input for the model ${endpoint}.`);
+  }
+  // no prompt: a prompt costs more ($0.03 instead of $0.018)
+  return { image_url: options.imageUrl };
+}
+
+/** Upscale by `factor`; PNG keeps transparency (cutouts), JPG keeps photos small. */
+export function upscaleInput(
+  endpoint: string,
+  options: { imageUrl: string; factor: number; png: boolean },
+) {
+  if (endpoint !== studioEndpoints.upscale) {
+    throw new Error(`No upscale input for the model ${endpoint}.`);
+  }
+  return {
+    image_url: options.imageUrl,
+    upscale_mode: "factor",
+    upscale_factor: options.factor,
+    output_format: options.png ? "png" : "jpg",
   };
 }
 

@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { newUploadKey, uploadRequestSchema, type UploadTicket } from "@/lib/uploads";
 
 // POST /api/uploads — step 1 of a browser upload (used by <Uploader>).
-// Body: { workspaceId, kind: "productPhoto" | "logo", contentType, size }.
+// Body: { workspaceId, kind: "productPhoto" | "logo" | "creative", contentType, size }.
 // Checks the user is signed in, belongs to the workspace and the file is allowed, then
 // answers with a 5-minute signed URL. The browser PUTs the file straight to R2 (step 2), and
 // the server action that saves the key checks the stored file again (step 3).

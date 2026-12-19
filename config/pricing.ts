@@ -31,6 +31,19 @@ export const creditCosts = {
     detail: "New voice, lip-synced",
     credits: 50,
   },
+  // Image studio tools (chosen 2026-12-19: our cost ~₹1.6 each, see scripts/seed-models.ts)
+  backgroundRemove: {
+    label: "Background remove",
+    detail: "One image, transparent PNG",
+    credits: 5,
+  },
+  upscale: { label: "Upscale", detail: "One image, twice the size", credits: 5 },
+  // per 5 seconds (our cost ~₹37 for 5 s): a 10 s video costs twice this
+  productVideo: {
+    label: "Product video (5s)",
+    detail: "One of your images brought to life",
+    credits: 75,
+  },
 } as const;
 
 export type CreditProduct = keyof typeof creditCosts;

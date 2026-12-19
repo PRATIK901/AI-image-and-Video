@@ -35,3 +35,15 @@ export const captionFontClass: Record<CaptionFontId, string> = {
   "rozha-one": rozhaOne.className,
   "playfair-display": playfairDisplay.className,
 };
+
+/** CSS font family by font id (for drawing on a canvas, e.g. the ad creative maker). */
+export const captionFontFamily: Record<CaptionFontId, string> = {
+  poppins: poppins.style.fontFamily,
+  montserrat: montserrat.style.fontFamily,
+  anton: anton.style.fontFamily,
+  "baloo-2": baloo2.style.fontFamily,
+  mukta: mukta.style.fontFamily,
+  hind: hind.style.fontFamily,
+  "rozha-one": rozhaOne.style.fontFamily,
+  "playfair-display": playfairDisplay.style.fontFamily,
+};
