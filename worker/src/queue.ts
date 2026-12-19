@@ -67,13 +67,17 @@ export function createQueue(env: WorkerEnv) {
       return data?.[0] ?? null;
     },
 
-    /** A failed attempt: queued again (up to 2 retries) or failed for good (`will_retry`). */
-    async fail(taskId: string, message: string) {
+    /**
+     * A failed attempt: queued again (up to 2 retries) or failed for good (`will_retry`).
+     * `final` = no retry (e.g. the safety check stopped it: a new try makes the same video).
+     */
+    async fail(taskId: string, message: string, final = false) {
       const { data, error } = await db.rpc("finish_render_task", {
         p_task_id: taskId,
         p_worker_id: worker,
         p_ok: false,
         p_error: message,
+        ...(final && { p_max_attempts: 0 }),
       });
       if (error) fail("Couldn't save the failure", error);
       return data?.[0] ?? null;

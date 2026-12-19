@@ -10,6 +10,8 @@ Built:
 - `api/webhooks/fal` also moves the job's ad forward after answering (`advanceAfterJob`, via `after()`).
 - `api/cron/sync-jobs` — GET every 5 minutes (Bearer `CRON_SECRET`): finishes Prodia and stuck jobs, then
   moves forward every ad still being made.
+- `api/worker/safety-check` — POST from the render worker (Bearer `WORKER_SECRET`, `{ taskId, key }`):
+  the output safety check of a finished ad's poster frame → `{ allowed }` (5xx = couldn't check).
 - `api/worker/callback` — POST from the render worker (`/worker`, Bearer `WORKER_SECRET`, `{ taskId }`):
   saves the finished ad's poster, length and AI label (`src/server/renders.ts`).
 - `api/ads/[adId]/ab-pack` — GET (signed-in user; reads through Row Level Security): "Download A/B

@@ -30,7 +30,9 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("@/server/llm", () => ({
   moderateText: async () =>
-    fake.allowed ? { allowed: true, reasons: [] } : { allowed: false, reasons: ["medical claim"] },
+    fake.allowed
+      ? { allowed: true, reasons: [] }
+      : { allowed: false, reasons: [{ category: "medical_claim", detail: "cures acne" }] },
 }));
 
 const { editAdCaptions, editedCues } = await import("./captions");

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // POST /api/worker/callback, with handleRenderCallback replaced by a stand-in.
 
 const state = vi.hoisted(() => ({ handled: [] as string[], fail: false }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ serverEnv: { WORKER_SECRET: "s".repeat(64) } }));
 vi.mock("@/server/renders", () => ({
   handleRenderCallback: async (taskId: string) => {

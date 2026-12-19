@@ -6,8 +6,8 @@ import { studioFileName } from "@/lib/studio";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // GET /api/images/<gallery item id>/download — one image studio file as a download, named
-// glow-serum_studio-white_3f9a1c2b.jpg. Images get an "AI-generated" note written into the
-// file (PNG text chunk / JPEG comment, src/lib/ai-metadata.ts); videos are streamed as they are.
+// glow-serum_studio-white_3f9a1c2b.jpg. Every file gets an "AI-generated" note written into it
+// (PNG text chunk / JPEG comment / MP4 comment, src/lib/ai-metadata.ts).
 // Reads run as the signed-in user: Row Level Security only shows their own workspaces' items.
 
 export const maxDuration = 120;
@@ -44,16 +44,9 @@ export async function GET(
     "Cache-Control": "private, no-store",
   };
   const object = await getObject(item.storage_key);
-  if (item.kind === "video") {
-    return new Response(object.stream, {
-      headers: {
-        ...headers,
-        ...(object.size !== null && { "Content-Length": String(object.size) }),
-      },
-    });
-  }
   const bytes = new Uint8Array(await new Response(object.stream).arrayBuffer());
-  const labelled = withAiMetadata(bytes, `AI-generated image, made with ${siteConfig.name}`);
+  const what = item.kind === "video" ? "video" : "image";
+  const labelled = withAiMetadata(bytes, `AI-generated ${what}, made with ${siteConfig.name}`);
   return new Response(new Blob([new Uint8Array(labelled)]), {
     headers: { ...headers, "Content-Length": String(labelled.byteLength) },
   });

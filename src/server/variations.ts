@@ -7,7 +7,7 @@ import { readAdDraft } from "@/lib/ad-draft";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hookKey } from "@/lib/variations";
 import { CreditError, getBalance, getCreditPrices } from "@/server/credits";
-import { moderateText } from "@/server/llm";
+import { checkText } from "@/server/moderation";
 import { addHookVariations, OrchestratorError } from "@/server/orchestrator";
 import { buildScriptRequest } from "@/server/script-request";
 import { regenerateHook, type ScriptCheck } from "@/server/scripts";
@@ -140,10 +140,17 @@ export async function orderHookVariations(
   }
 
   // Rule 6: hooks may come from anywhere (edited script, new writer run): check them again.
-  const check = await moderateText(hooks.join("\n\n"));
-  if (!check.allowed) {
-    throw new VariationError("BLOCKED", "A hook breaks our content rules. Pick or write another.");
-  }
+  const check = await checkText(
+    hooks.join("\n\n"),
+    {
+      surface: "hooks",
+      workspaceId: context.workspaceId,
+      userId: context.userId,
+      target: { table: "ad_projects", id: projectId },
+    },
+    "This hook",
+  );
+  if (!check.allowed) throw new VariationError("BLOCKED", check.message);
 
   const [prices, balance] = await Promise.all([getCreditPrices(), getBalance(context.workspaceId)]);
   const needed = prices.hook[draft.tier] * hooks.length;

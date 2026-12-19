@@ -25,7 +25,10 @@ R2. It runs on Railway; it is not part of the Next.js app and has its own `packa
      **AI-generated metadata** (`ai_generated=true`, comment, description) + a **poster JPG**.
 5. **Uploads** to `workspaces/<id>/renders/<ad id>/ad-9x16-<stamp>.mp4` and
    `poster-9x16-<stamp>.jpg` (new names every render: files are cached as immutable; the
-   previous render's files are deleted; R2 metadata `ai-generated: true`), **marks the task
+   previous render's files are deleted; R2 metadata `ai-generated: true`), **asks the app's safety
+   check** about the poster frame (`POST /api/worker/safety-check`, `src/safety.ts`: blocked →
+   the files are deleted and the task fails for good, no retries; the app can't answer → the
+   task is tried again), **marks the task
    done** (`finish_render_task`, with the caption lines it drew) — the database then marks the
    ad ready — and **calls the app** `POST /api/worker/callback` (`Authorization: Bearer
 WORKER_SECRET`), which saves the poster, length and caption lines on the ad.
@@ -87,6 +90,7 @@ Clear logs, one line per step:
 | `src/index.ts`                 | Start: reads the settings, runs the loop                                        |
 | `src/worker.ts`                | The loop: claim, heartbeat, download, render, upload, finish, callback, cleanup |
 | `src/queue.ts`                 | The Supabase queue functions                                                    |
+| `src/safety.ts`                | Asks the app's output safety check about a render's poster frame (+ tests)      |
 | `src/storage.ts`               | R2 download / upload                                                            |
 | `src/ffmpeg.ts`                | Runs FFmpeg / FFprobe (errors show FFmpeg's last lines)                         |
 | `src/render/timeline.ts`       | When each part plays, where the cutaways go (+ tests)                           |
@@ -95,7 +99,7 @@ Clear logs, one line per step:
 | `src/render/emoji.ts`          | Keywords → emoji for the Emoji style                                            |
 | `src/render/fonts.ts`          | The bundled fonts, which one for a text, measuring text                         |
 | `src/render/safe-zones.ts`     | Where text and logos may go (Reels safe zone)                                   |
-| `src/render/overlays.ts`       | Captions / watermark / AI label layer, end card layer, which logo (+ tests)     |
+| `src/render/overlays.ts`       | Captions / watermark / AI label (unless `visibleAiLabel` is false) / end card   |
 | `src/render/filters.ts`        | The FFmpeg commands (+ tests)                                                   |
 | `src/render/render.ts`         | One ad in one format: (joined pieces) → parts → final MP4 → poster              |
 | `src/render/lipsync.ts`        | A translation's pieces: lengths, how the clip fits, cut commands (+ tests)      |

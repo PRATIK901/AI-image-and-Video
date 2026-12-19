@@ -129,6 +129,7 @@ export function StepReview({
             ? `End card: “${draft.endCardText}”`
             : "End card"
           : "No end card",
+        draft.aiLabel ? "“AI-generated” label" : "No visible AI label",
       ]
         .filter(Boolean)
         .join(" · "),

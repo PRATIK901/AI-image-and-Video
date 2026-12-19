@@ -1,7 +1,9 @@
 import "server-only";
 
+import { moderationUnavailable } from "@/lib/moderation";
 import { ProviderError } from "@/lib/providers/types";
 import { getProduct, listBrandKits } from "@/server/dashboard";
+import { checkText } from "@/server/moderation";
 import type { ScriptRequest } from "@/server/scripts";
 
 // The script writer's request for one of the workspace's products: product details and brand
@@ -53,6 +55,35 @@ export async function buildScriptRequest(
     offer: settings.offer,
     festival: settings.festival,
   };
+}
+
+/**
+ * The user's own words in the script settings (offer, festival) are checked before the writer
+ * uses them (rule 6). Returns a polite problem, or null. Product details were checked when the
+ * product was saved.
+ */
+export async function scriptSettingsProblem(
+  settings: Pick<ScriptRequest, "offer" | "festival">,
+  context: { workspaceId: string; userId: string; productId: string },
+) {
+  const words = [settings.offer, settings.festival].map((text) => text?.trim()).filter(Boolean);
+  if (words.length === 0) return null;
+  try {
+    const check = await checkText(
+      words.join("\n"),
+      {
+        surface: "script_settings",
+        workspaceId: context.workspaceId,
+        userId: context.userId,
+        target: { table: "products", id: context.productId },
+      },
+      "The offer or festival you typed",
+    );
+    return check.allowed ? null : check.message;
+  } catch (error) {
+    console.error("Script settings check failed:", error);
+    return moderationUnavailable;
+  }
 }
 
 /** Words for the user when the text model fails. */

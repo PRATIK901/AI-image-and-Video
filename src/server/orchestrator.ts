@@ -677,6 +677,7 @@ async function saveRenderTasks(
     watermark: variant.watermarked,
     watermarkText: variant.watermarked ? `Made with ${siteConfig.name} · Free trial` : null,
     aiLabel: true,
+    visibleAiLabel: draft.aiLabel,
     targetSeconds: draft.scriptSettings.duration,
   };
   const { error } = await db()

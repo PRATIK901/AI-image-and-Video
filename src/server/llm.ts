@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { productLimits } from "@config/products";
+import { LLM_MAX_INPUT_CHARS } from "@/lib/moderation";
 import { serverEnv } from "@/lib/env";
 import { generateJson, type JsonRequest } from "@/lib/providers/openrouter";
 import { ProviderError } from "@/lib/providers/types";
@@ -18,8 +19,9 @@ import { ProviderError } from "@/lib/providers/types";
 // provider outage) are retried; other errors (bad key, no credits) are thrown at once.
 // The user's text is sent as a JSON string, so it can't pose as our instructions.
 
-/** Longest text we accept. Forms should limit input to this too. */
-export const LLM_MAX_INPUT_CHARS = 4000;
+// LLM_MAX_INPUT_CHARS (longest text we accept; forms limit input to it too) lives in the
+// pure src/lib/moderation.ts, so browser code and the moderation helpers can use it.
+export { LLM_MAX_INPUT_CHARS };
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500; // waits 0.5 s, then 1 s

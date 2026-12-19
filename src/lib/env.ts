@@ -44,6 +44,11 @@ const serverSchema = {
   UPSTASH_REDIS_REST_URL: z.url(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
   RESEND_API_KEY: z.string().startsWith("re_", "should start with re_"),
+  // Optional: sender of our emails, e.g. "YourBrand <hello@yourbrand.com>" (a domain verified in
+  // Resend). Empty = Resend's test sender (only delivers to your own Resend account).
+  EMAIL_FROM: z.string().min(3).optional(),
+  // Where abuse reports ("Report this ad" on share pages) are emailed.
+  ADMIN_EMAIL: z.email(),
   WEBHOOK_SECRET: secret,
   // Optional: public address providers send webhooks to (a tunnel while testing locally).
   // Empty = NEXT_PUBLIC_APP_URL.

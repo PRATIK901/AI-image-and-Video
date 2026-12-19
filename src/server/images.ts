@@ -25,7 +25,7 @@ import type { Database } from "@/lib/supabase/types";
 import { isUploadKeyOf, newUploadKey, sniffImageType, uploadKinds } from "@/lib/uploads";
 import { CreditError, getBalance } from "@/server/credits";
 import { failJob, JobError, prepareJob, submitJob } from "@/server/jobs";
-import { moderateText } from "@/server/llm";
+import { checkText } from "@/server/moderation";
 import { getEnabledModels, type CatalogModel } from "@/server/models";
 
 // The image studio (/app/images). Every AI item is a `studio_images` row tied to its job:
@@ -218,13 +218,17 @@ export async function orderImageSet(order: ImageSetOrder) {
   const { set: model } = await studioModels();
   if (!model) throw noModel();
   if (notes) {
-    const check = await moderateText(notes);
-    if (!check.allowed) {
-      throw new ImageError(
-        "BLOCKED",
-        `These notes can't be used: ${check.reasons.map((reason) => reason.detail).join(" ")}`,
-      );
-    }
+    const check = await checkText(
+      notes,
+      {
+        surface: "image_notes",
+        workspaceId: order.workspaceId,
+        userId: order.userId,
+        target: { table: "products", id: order.productId },
+      },
+      "These notes",
+    );
+    if (!check.allowed) throw new ImageError("BLOCKED", check.message);
   }
   if ((await getBalance(order.workspaceId)) < model.credits) {
     throw new ImageError("NO_CREDITS", "You don't have enough credits for this.");
@@ -426,15 +430,13 @@ export async function saveCreative(save: CreativeSave) {
     .filter(Boolean)
     .join("\n");
   if (words) {
-    const check = await moderateText(words);
-    if (!check.allowed) {
-      throw await fail(
-        new ImageError(
-          "BLOCKED",
-          `This text can't be used: ${check.reasons.map((reason) => reason.detail).join(" ")}`,
-        ),
-      );
-    }
+    const check = await checkText(words, {
+      surface: "creative_text",
+      workspaceId: save.workspaceId,
+      userId: save.userId,
+      target: { table: "studio_images", id: save.sourceImageId },
+    });
+    if (!check.allowed) throw await fail(new ImageError("BLOCKED", check.message));
   }
   const size = creativeFormats[save.shape];
   const { data, error } = await db()

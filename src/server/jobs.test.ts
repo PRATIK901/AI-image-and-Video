@@ -15,6 +15,9 @@ const fake = vi.hoisted(() => ({
   jobs: {} as Record<string, Job>,
   rpc: [] as [string, Record<string, unknown>][],
   uploads: [] as string[],
+  deleted: [] as string[],
+  safety: { allowed: true, checked: true } as
+    { allowed: true; checked: boolean } | { allowed: false; flagged: string[] } | Error,
   reserve: vi.fn(),
   moderation: { allowed: true } as { allowed: true } | { allowed: false; reason: string },
   providers: {} as Record<
@@ -105,6 +108,13 @@ vi.mock("@/lib/r2", () => ({
     { key, url: `https://cdn/${key}`, size: 10 }
   ),
   uploadBuffer: async (key: string) => (fake.uploads.push(key), { key, url: `https://cdn/${key}` }),
+  deleteObject: async (key: string) => void fake.deleted.push(key),
+}));
+vi.mock("@/server/output-safety", () => ({
+  checkJobOutputs: async () => {
+    if (fake.safety instanceof Error) throw fake.safety;
+    return fake.safety;
+  },
 }));
 vi.mock("@/server/credits", () => ({
   reserveCredits: (...args: unknown[]) => fake.reserve(...args),
@@ -147,6 +157,8 @@ function runningJob(overrides: Partial<Job> = {}): Job {
 }
 
 beforeEach(() => {
+  fake.deleted = [];
+  fake.safety = { allowed: true, checked: true };
   fake.models = {
     "m-fal": {
       id: "m-fal",
@@ -320,6 +332,31 @@ describe("handleFalWebhook", () => {
         files: [{ key: `workspaces/${WS}/jobs/job-9/output-1.mp4`, contentType: "video/mp4" }],
         result: { seed: 1 },
       },
+    });
+  });
+
+  it("fails a result the safety check stopped: files deleted, credits refunded", async () => {
+    runningJob({ kind: "image", ad_project_id: null });
+    fake.safety = { allowed: false, flagged: ["https://cdn/x"] };
+    expect(await handleFalWebhook("job-9", ok)).toMatchObject({ status: "failed" });
+    expect(fake.deleted).toEqual([`workspaces/${WS}/jobs/job-9/output-1.mp4`]);
+    expect(finishCalls()[0]).toMatchObject({
+      p_succeeded: false,
+      p_error: expect.stringMatching(/safety check stopped this result/),
+    });
+  });
+
+  it("tries again later when the safety check can't run, and gives up after 2 hours", async () => {
+    runningJob();
+    fake.safety = new Error("fal busy");
+    await expect(handleFalWebhook("job-9", ok)).rejects.toThrow("fal busy");
+    expect(finishCalls()).toEqual([]);
+
+    runningJob({ created_at: minutesAgo(200), started_at: minutesAgo(200) });
+    expect(await handleFalWebhook("job-9", ok)).toMatchObject({ status: "failed" });
+    expect(finishCalls()[0]).toMatchObject({
+      p_succeeded: false,
+      p_error: expect.stringMatching(/Couldn't run the safety check/),
     });
   });
 

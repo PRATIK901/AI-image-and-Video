@@ -184,7 +184,7 @@ describe("retryAd", () => {
 describe("editCaptions", () => {
   it("saves the lines for the user's workspace", async () => {
     expect(await editCaptions(VARIANT, ["Dry skin?", ""])).toEqual({ ok: true });
-    expect(state.calls).toEqual([["ws-1", VARIANT, ["Dry skin?", ""]]]);
+    expect(state.calls).toEqual([["ws-1", VARIANT, ["Dry skin?", ""], "user-1"]]);
   });
 
   it("refuses bad input and passes on the server's reason", async () => {

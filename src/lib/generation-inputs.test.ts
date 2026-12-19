@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   avatarInput,
   brollInput,
+  frameInput,
+  frameUrl,
   jobFile,
   jobSeconds,
   jobWords,
   lipsyncInput,
   readLipsyncManifest,
+  safetyCheckInput,
+  safetyEndpoints,
+  safetyFlags,
   transcriptInput,
 } from "./generation-inputs";
 
@@ -131,5 +136,31 @@ describe("lip-sync", () => {
     expect(readLipsyncManifest({ version: 2, parts: [] })).toBeNull();
     expect(readLipsyncManifest({ version: 1, parts: [{ part: "hook", pieces: [] }] })).toBeNull();
     expect(readLipsyncManifest(null)).toBeNull();
+  });
+});
+
+describe("output safety inputs", () => {
+  it("sends up to 10 images to the NSFW checker and reads one flag per image", () => {
+    expect(safetyCheckInput(safetyEndpoints.nsfw, ["https://a/1.png"])).toEqual({
+      image_urls: ["https://a/1.png"],
+    });
+    expect(() => safetyCheckInput(safetyEndpoints.nsfw, [])).toThrow(RangeError);
+    expect(() => safetyCheckInput(safetyEndpoints.nsfw, Array(11).fill("https://a"))).toThrow(
+      RangeError,
+    );
+    expect(() => safetyCheckInput("fal-ai/other", ["https://a"])).toThrow();
+    expect(safetyFlags({ has_nsfw_concepts: [false, true] }, 2)).toEqual([false, true]);
+    expect(safetyFlags({ has_nsfw_concepts: [false] }, 2)).toBeNull();
+    expect(safetyFlags({}, 1)).toBeNull();
+  });
+
+  it("asks for a video's middle frame and reads its link", () => {
+    expect(frameInput(safetyEndpoints.frame, "https://a/v.mp4")).toEqual({
+      video_url: "https://a/v.mp4",
+      frame_type: "middle",
+    });
+    expect(frameUrl({ images: [{ url: "https://fal/frame.jpg" }] })).toBe("https://fal/frame.jpg");
+    expect(frameUrl({ images: [] })).toBeNull();
+    expect(frameUrl({ images: [{ url: "javascript:x" }] })).toBeNull();
   });
 });

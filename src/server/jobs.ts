@@ -4,12 +4,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { publicEnv, serverEnv } from "@/lib/env";
 import { getProvider, type JobProviderName, type ResultFile } from "@/lib/providers";
 import type { FalWebhookEvent } from "@/lib/providers/fal";
-import { uploadBuffer, uploadFromUrl } from "@/lib/r2";
+import { OUTPUT_BLOCKED_ERROR } from "@/lib/moderation";
+import { deleteObject, uploadBuffer, uploadFromUrl } from "@/lib/r2";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/types";
 import { storageKeys } from "@/lib/uploads";
 import { reserveCredits } from "@/server/credits";
 import { checkModeration } from "@/server/moderation";
+import { checkJobOutputs } from "@/server/output-safety";
 
 // The job system: one AI request at a provider (an avatar clip, a voice-over, B-roll, …).
 //
@@ -225,6 +227,8 @@ async function finishJob(jobId: string, outcome: Outcome) {
 type JobRow = {
   id: string;
   workspace_id: string;
+  kind: JobKind;
+  ad_project_id: string | null;
   provider: Database["public"]["Enums"]["ai_provider"];
   provider_request_id: string | null;
   status: JobStatus;
@@ -234,7 +238,7 @@ type JobRow = {
 };
 
 const JOB_COLUMNS =
-  "id, workspace_id, provider, provider_request_id, status, created_at, started_at, models(endpoint_id)";
+  "id, workspace_id, kind, ad_project_id, provider, provider_request_id, status, created_at, started_at, models(endpoint_id)";
 
 async function loadJob(jobId: string): Promise<JobRow | null> {
   const { data, error } = await db().from("jobs").select(JOB_COLUMNS).eq("id", jobId).maybeSingle();
@@ -300,6 +304,34 @@ async function completeJob(
   if (isFinished(job.status)) return { status: job.status, changed: false };
   if (!result.ok) return finishJob(job.id, result);
   const files = await saveOutputs(job, result.files);
+
+  // Nothing is shown before the output safety check (src/server/output-safety.ts).
+  let verdict: Awaited<ReturnType<typeof checkJobOutputs>> | null;
+  try {
+    verdict = await checkJobOutputs(job, files);
+  } catch (error) {
+    // the check couldn't run (fal busy): the webhook / cron tries again; in the end, give up
+    if (Date.now() - new Date(job.started_at ?? job.created_at).getTime() < GIVE_UP_AFTER_MS) {
+      throw error;
+    }
+    console.error(`Job ${job.id}: safety check failed for too long`, error);
+    verdict = null;
+  }
+  if (!verdict?.allowed) {
+    await Promise.all(
+      files.map((file) =>
+        deleteObject(file.key).catch((error: unknown) =>
+          console.error(`Couldn't delete ${file.key}`, error),
+        ),
+      ),
+    );
+    return finishJob(job.id, {
+      ok: false,
+      error: verdict
+        ? OUTPUT_BLOCKED_ERROR
+        : "Couldn't run the safety check on the result, so it isn't shown.",
+    });
+  }
   return finishJob(job.id, {
     ok: true,
     output: { files, result: result.output } as Json,

@@ -151,6 +151,47 @@ export function transcriptInput(
   };
 }
 
+// ---- output safety checks (checked on fal 2026-12-19) ----
+
+/** The safety models (the server picks the enabled model of each type). */
+export const safetyEndpoints = {
+  nsfw: "fal-ai/x-ailab/nsfw",
+  frame: "fal-ai/ffmpeg-api/extract-frame",
+} as const;
+
+/** fal checks at most this many images per request (more are ignored). */
+export const SAFETY_BATCH = 10;
+
+/** NSFW Checker: up to 10 image links. */
+export function safetyCheckInput(endpoint: string, imageUrls: string[]) {
+  if (endpoint !== safetyEndpoints.nsfw)
+    throw new Error(`No safety input for the model ${endpoint}.`);
+  if (imageUrls.length === 0 || imageUrls.length > SAFETY_BATCH) {
+    throw new RangeError(`Check 1 to ${SAFETY_BATCH} images at a time.`);
+  }
+  return { image_urls: imageUrls };
+}
+
+/** One flag per image (true = unsafe), or null when the answer has the wrong shape. */
+export function safetyFlags(output: unknown, count: number): boolean[] | null {
+  const flags = (output as { has_nsfw_concepts?: unknown } | null)?.has_nsfw_concepts;
+  if (!Array.isArray(flags) || flags.length !== count) return null;
+  return flags.every((flag) => typeof flag === "boolean") ? flags : null;
+}
+
+/** The middle frame of a video (a JPG link). */
+export function frameInput(endpoint: string, videoUrl: string) {
+  if (endpoint !== safetyEndpoints.frame)
+    throw new Error(`No frame input for the model ${endpoint}.`);
+  return { video_url: videoUrl, frame_type: "middle" };
+}
+
+/** The frame's link from extract-frame's answer, or null. */
+export function frameUrl(output: unknown): string | null {
+  const url = (output as { images?: { url?: unknown }[] } | null)?.images?.[0]?.url;
+  return typeof url === "string" && /^https:\/\//.test(url) ? url : null;
+}
+
 /** A job's output as the job system saves it: files copied to R2 + the provider's answer. */
 type JobOutput = { files?: { key: string; url: string }[]; result?: Record<string, unknown> };
 
@@ -257,6 +298,8 @@ export type RenderTaskInput = {
   watermarkText: string | null;
   /** Rule 5: every output carries an AI-generated label in its metadata. */
   aiLabel: true;
+  /** The small visible "AI-generated" label on the video (wizard toggle; missing = shown). */
+  visibleAiLabel?: boolean;
   /** Ad length the script was written for. */
   targetSeconds: number;
 };

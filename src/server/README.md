@@ -74,7 +74,9 @@ Never import anything from here into a client component (`"use client"`).
   line's timing. Tests: `captions.test.ts`.
 - `renders.ts` — `handleRenderCallback(taskId)` (from `/api/worker/callback`): after the render
   worker finished a task, saves the ad's poster (`thumbnail_key`), length and AI label. Reads the
-  task from the database; idempotent. Tests: `renders.test.ts`.
+  task from the database; idempotent. `checkRenderPoster(taskId, key)` (from
+  `/api/worker/safety-check`): the output check of a running task's own poster frame. Tests:
+  `renders.test.ts`.
 - `broll-prompts.ts` — `writeBrollPrompts(product, script, count)`: one text-model call for the
   B-roll clip prompts; falls back to the ready-made prompts in `config/generation.ts`.
 - `tts.ts` — text to speech: `speechInput()` (what MiniMax is sent; also used by the ad's voice
@@ -86,4 +88,12 @@ Never import anything from here into a client component (`"use client"`).
   styles) + one shared body + CTA, in English, Hindi (Devanagari) or Hinglish (Roman), sized to the
   ad length; `regenerateHook(request, slot)` → one new hook. Every result goes through
   `moderateText()` and is rewritten once if flagged. Tests: `scripts.test.ts`.
-- `moderation.ts` — content check before a job starts. A stub that allows everything for now.
+- `moderation.ts` — `checkText(text, context, what)`: the text check (`moderateText`) with a
+  polite message (`blockedMessage`) and an `audit_log` row per block; `checkModeration()` (in
+  `createJob`): every image / video job prompt is checked. Tests: `moderation.test.ts`.
+- `output-safety.ts` — the output safety check on fal (NSFW checker; a video's middle frame):
+  `checkJobOutputs()` (jobs.ts, before a studio result is shown), `checkImageUrls()` (a render's
+  poster). Blocks are logged. Tests: `output-safety.test.ts`.
+- `reports.ts` — "Report this ad": `fileShareReport()` → `file_ad_report()` (limits, hashed IP)
+  - an email to `ADMIN_EMAIL`. Tests: `reports.test.ts`.
+- `worker-auth.ts` — `isWorkerRequest()`: the render worker's `Bearer WORKER_SECRET` check.

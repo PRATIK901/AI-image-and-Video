@@ -78,6 +78,8 @@ export const adDraftSchema = z.object({
   music: z.enum(ids(musicMoods)).catch("upbeat"),
   brandKitId: optionalId,
   endCard: z.boolean().catch(true),
+  /** The small visible "AI-generated" label on the video (the file's AI metadata is always added). */
+  aiLabel: z.boolean().catch(true),
   /** End-card button text for this ad ("" = the brand kit's call to action). */
   endCardText: z
     .string()

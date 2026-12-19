@@ -66,6 +66,7 @@ All via **fal.ai** unless noted.
 - **B-roll video:** Kling 3.0 (fal; Standard $0.084/s for Standard + HD ads, Pro $0.112/s for Premium, audio off). Seedance 2.0 Fast (`bytedance/seedance-2.0/fast/image-to-video`, $0.2419/s at 720p) was dropped on 2026-12-17: too expensive. Costs in §4 updated the same day (at ~₹88/$).
 - **Images:** Seedream 4.5 (fal), FLUX family (fal)
 - **Image tools:** background remove `fal-ai/bria/background/remove` ($0.018/image without a prompt), upscale `fal-ai/seedvr/upscale/image` ($0.001/megapixel); "Animate this image" = Kling 3.0 Standard image-to-video (checked 2026-12-19)
+- **Output safety check:** `fal-ai/x-ailab/nsfw` ($0.001/image, up to 10 per request) + `fal-ai/ffmpeg-api/extract-frame` ($0.0002/s, a video's middle frame) (checked 2026-12-19)
 - **Cheap draft video:** Wan 2.2 Lightning (**Prodia**)
 - **Scripts / hooks:** a cheap text model via **OpenRouter** (OpenAI-compatible API)
 
@@ -222,6 +223,14 @@ All via **fal.ai** unless noted.
 - Its steps are `tr:<id>:hook|body:voice|words|lipsync:<n>` (`translationSteps`, `src/lib/ad-plan.ts`); piece counts are fixed when it is ordered (`lipsyncPieceCount`). Lip-sync pieces wait for the worker's `lipsync_prep` render task (its output is the `pieces.json` list), never for another job. Every piece sent to fal has a video and an audio of exactly the same length (fal doesn't document mismatches): change piece rules only in `src/lib/lipsync.ts` and `worker/src/render/lipsync.ts`, and check them with real FFmpeg.
 - `render_tasks.kind`: only `render` tasks drive an ad's status and caption re-renders; filter by kind wherever render tasks are read. Translations reuse the original's presenter clips and B-roll; never re-make the shared steps for one.
 - Script languages come from `config/scripts.ts` (`scriptLanguages`; Tamil / Telugu / Bengali / Marathi are `upcomingLanguages`, shown as "coming soon" until they have voices and writing rules).
+
+**Safety rules (built in Prompt 36):**
+
+- Check user (and model-written) text only through `checkText()` in `src/server/moderation.ts` (moderateText + a polite `blockedMessage()` + an `audit_log` row): every new place where text becomes a script, prompt, caption or product detail needs it. If the check can't run, refuse (`moderationUnavailable`), never use unchecked text. `checkModeration()` in `createJob` checks every image / video job prompt.
+- Nothing generated is shown before the output check (`src/server/output-safety.ts`): image jobs and studio videos in `completeJob()` (blocked → files deleted, job failed, credits refunded); finished ads through the worker's `POST /api/worker/safety-check` before `finish_render_task` (blocked → no retries). A new job kind that makes pictures or videos for users must be added to `safetyTargets()` (`src/lib/moderation.ts`).
+- Every download carries the AI note inside the file (`withAiMetadata()`: PNG / JPEG / MP4; the worker's FFmpeg tags for ads). The visible label is the draft's `aiLabel` (default from `visibleAiLabelDefault()`, `config/safety.ts`), sent as `RenderTaskInput.visibleAiLabel`.
+- Public reports only through `reportAd()` → `fileShareReport()` → `file_ad_report()` (limits, IP stored as a keyed hash only); report reasons in `config/safety.ts` must match the database enum `report_reason`. Emails only through `sendEmail()` (`src/lib/email.ts`, Resend; `EMAIL_FROM`, `ADMIN_EMAIL`).
+- Custom presenters stay off ("Coming soon with consent verification", `customPresenters` in `config/safety.ts`) until consent verification exists; never add a presenter upload.
 
 **Ad template rules (built in Prompt 35):**
 

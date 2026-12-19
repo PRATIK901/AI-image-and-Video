@@ -7,7 +7,7 @@ import {
   type ScriptRequestInput,
 } from "@/lib/validation/script";
 import { getAppContext } from "@/server/dashboard";
-import { buildScriptRequest, writerProblem } from "@/server/script-request";
+import { buildScriptRequest, scriptSettingsProblem, writerProblem } from "@/server/script-request";
 import {
   generateScripts,
   regenerateHook,
@@ -24,20 +24,34 @@ export type NewHookResult = { text: string; moderation: ScriptCheck } | { error:
 
 const NO_PRODUCT = "This product doesn't exist any more. Please pick another one.";
 
-/** The script writer's request for the checked settings, in the current workspace. */
-async function buildRequest(settings: ReturnType<typeof scriptRequestSchema.parse>) {
-  const { workspace } = await getAppContext();
-  return buildScriptRequest(workspace.id, settings);
+/**
+ * The script writer's request for the checked settings, in the current workspace, or an error
+ * (no such product, or the offer / festival text breaks our rules).
+ */
+async function buildRequest(
+  settings: ReturnType<typeof scriptRequestSchema.parse>,
+): Promise<
+  { request: NonNullable<Awaited<ReturnType<typeof buildScriptRequest>>> } | { error: string }
+> {
+  const { user, workspace } = await getAppContext();
+  const request = await buildScriptRequest(workspace.id, settings);
+  if (!request) return { error: NO_PRODUCT };
+  const problem = await scriptSettingsProblem(request, {
+    workspaceId: workspace.id,
+    userId: user.id,
+    productId: settings.productId,
+  });
+  return problem ? { error: problem } : { request };
 }
 
 /** "Write scripts": 5 hooks + body + CTA for one of your products. */
 export async function writeScripts(input: ScriptRequestInput): Promise<WriteScriptsResult> {
   const parsed = scriptRequestSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const request = await buildRequest(parsed.data);
-  if (!request) return { error: NO_PRODUCT };
+  const built = await buildRequest(parsed.data);
+  if ("error" in built) return built;
   try {
-    return { script: await generateScripts(request) };
+    return { script: await generateScripts(built.request) };
   } catch (error) {
     return { error: writerProblem(error) };
   }
@@ -47,11 +61,11 @@ export async function writeScripts(input: ScriptRequestInput): Promise<WriteScri
 export async function writeNewHook(input: HookRequestInput): Promise<NewHookResult> {
   const parsed = hookRequestSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const request = await buildRequest(parsed.data);
-  if (!request) return { error: NO_PRODUCT };
+  const built = await buildRequest(parsed.data);
+  if ("error" in built) return built;
   const { style, hooks, body, cta } = parsed.data;
   try {
-    const hook = await regenerateHook(request, { style, hooks, body, cta });
+    const hook = await regenerateHook(built.request, { style, hooks, body, cta });
     return { text: hook.text, moderation: hook.moderation };
   } catch (error) {
     return { error: writerProblem(error) };

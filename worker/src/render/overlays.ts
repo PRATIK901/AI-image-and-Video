@@ -94,7 +94,8 @@ export function adOverlay(
       text: input.watermarkText,
     });
   }
-  if (input.aiLabel) {
+  // the visible label (the wizard's switch; older tasks have none: shown)
+  if (input.visibleAiLabel !== false) {
     lines.push({
       style: "Label",
       start: 0,

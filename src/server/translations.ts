@@ -13,6 +13,7 @@ import { scriptTiming, type ScriptTiming } from "@/lib/script-timing";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { CreditError, getBalance, getCreditPrices } from "@/server/credits";
 import { askJson, checkLength, moderateText, type ModerationReason } from "@/server/llm";
+import { checkText } from "@/server/moderation";
 import { addTranslation, OrchestratorError } from "@/server/orchestrator";
 
 // "Translate this ad" on a finished version (/app/ads/<id>).
@@ -204,10 +205,17 @@ export async function orderTranslation(
   checkTarget(from, order.language);
 
   // Rule 6: the user may have edited the text: check it again
-  const check = await moderateText(scriptText(script));
-  if (!check.allowed) {
-    throw new TranslationError("BLOCKED", "The translation breaks our content rules. Edit it.");
-  }
+  const check = await checkText(
+    scriptText(script),
+    {
+      surface: "translation",
+      workspaceId: context.workspaceId,
+      userId: context.userId,
+      target: { table: "ad_variants", id: order.variantId },
+    },
+    "This translation",
+  );
+  if (!check.allowed) throw new TranslationError("BLOCKED", check.message);
 
   const [prices, balance] = await Promise.all([getCreditPrices(), getBalance(context.workspaceId)]);
   if (balance < prices.language) {

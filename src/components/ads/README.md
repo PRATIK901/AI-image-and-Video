@@ -20,6 +20,8 @@
 - `ad-player.tsx` — `AdPlayer`: the big player (versions as chips, 9:16 / 4:5 / 1:1 switcher,
   "AI-generated" label, optional download per format). Used live by `AdStatus` and by the public
   share page (`shared-player.tsx` → `SharedPlayer`). Never autoplays. Client.
+- `report-ad-dialog.tsx` — `ReportAdDialog`: "Report this ad" on the share page (reason, version,
+  details, email; a hidden trap field for bots) → `reportAd()`. Client.
 - `ad-actions.tsx` — `AdActions`: Copy share link / Stop sharing, Rename, Duplicate, Delete on
   `/app/ads/<id>` (actions in `src/app/(dashboard)/app/ads/[adId]/actions.ts`). Client.
 - `library-card.tsx` — `LibraryCard`: one ad in `/app/ads` (poster, plays muted on hover /

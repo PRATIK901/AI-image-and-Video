@@ -1,7 +1,10 @@
 import "server-only";
 
+import { getPublicUrl } from "@/lib/r2";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { storageKeys } from "@/lib/uploads";
 import { advanceAd } from "@/server/orchestrator";
+import { checkImageUrls } from "@/server/output-safety";
 
 // After the render worker finishes a task (POST /api/worker/callback). The task row itself was
 // already updated by the worker (finish_render_task) and the ad's status by the database
@@ -57,4 +60,45 @@ export async function handleRenderCallback(taskId: string): Promise<RenderCallba
     .eq("id", variant.id);
   if (error) throw new Error(`Couldn't save the ad's poster: ${error.message}`);
   return { result: "saved", status: "succeeded" };
+}
+
+// ---------------------------------------------------------------------------
+// safety check of a finished render (POST /api/worker/safety-check)
+// ---------------------------------------------------------------------------
+
+export type PosterCheckResult =
+  { result: "ignored"; reason: string } | { result: "checked"; allowed: boolean };
+
+/**
+ * The worker asks before saving a finished ad: is its poster frame safe? The task is read from
+ * the database and the frame must be one of its own render files (never any other key).
+ * Unsafe → logged for review; the worker deletes the files and fails the task for good.
+ */
+export async function checkRenderPoster(
+  taskId: string,
+  posterKey: string,
+): Promise<PosterCheckResult> {
+  const { data: task } = await createSupabaseAdminClient()
+    .from("render_tasks")
+    .select("id, workspace_id, ad_project_id, ad_variant_id, kind, status")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (!task) return { result: "ignored", reason: "unknown task" };
+  if (task.kind !== "render" || task.status !== "running") {
+    return { result: "ignored", reason: `task is ${task.kind} / ${task.status}` };
+  }
+  const folder = storageKeys.render(task.workspace_id, task.ad_variant_id, "");
+  if (!posterKey.startsWith(folder) || posterKey.includes("..") || !/\.jpe?g$/i.test(posterKey)) {
+    return { result: "ignored", reason: "not this task's poster" };
+  }
+  const verdict = await checkImageUrls(
+    [getPublicUrl(posterKey)],
+    {
+      surface: "ad_render",
+      workspaceId: task.workspace_id,
+      target: { table: "ad_variants", id: task.ad_variant_id },
+    },
+    { renderTaskId: task.id, adProjectId: task.ad_project_id },
+  );
+  return { result: "checked", allowed: verdict.allowed };
 }

@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/dashboard", () => ({
-  getAppContext: async () => ({ workspace: { id: WS, currency: "INR" } }),
+  getAppContext: async () => ({ user: { id: "user-1" }, workspace: { id: WS, currency: "INR" } }),
   getProduct: async (workspaceId: string, productId: string) => {
     state.productLookups.push([workspaceId, productId]);
     return productId === PRODUCT ? state.product : null;
@@ -40,6 +40,12 @@ vi.mock("@/server/dashboard", () => ({
       instagram_handle: "glowlabs",
     },
   ],
+}));
+vi.mock("@/server/moderation", () => ({
+  checkText: async (text: string) =>
+    /guaranteed/i.test(text)
+      ? { allowed: false, reasons: [], message: `Blocked: ${text}` }
+      : { allowed: true },
 }));
 vi.mock("@/server/scripts", () => ({
   generateScripts: async (request: unknown) => {
@@ -93,6 +99,16 @@ beforeEach(() => {
 });
 
 describe("writeScripts", () => {
+  it("checks the user's offer and festival before writing", async () => {
+    expect(await writeScripts({ ...settings, offer: "Guaranteed results" })).toEqual({
+      error: "Blocked: Guaranteed results",
+    });
+    expect(state.requests).toEqual([]);
+    expect(
+      await writeScripts({ ...settings, offer: "Flat 20% off", festival: "Diwali" }),
+    ).toHaveProperty("script");
+  });
+
   it("writes from the workspace's product and default brand kit", async () => {
     const result = await writeScripts(settings);
     expect(result).toHaveProperty("script.body", "Body");

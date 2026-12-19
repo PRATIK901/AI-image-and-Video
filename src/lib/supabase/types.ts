@@ -1197,9 +1197,11 @@ export type Database = {
           reason: Database["public"]["Enums"]["report_reason"]
           reporter_email: string | null
           reporter_id: string | null
+          reporter_ip_hash: string | null
           resolution_note: string | null
           resolved_at: string | null
           resolved_by: string | null
+          share_id: string | null
           status: Database["public"]["Enums"]["report_status"]
           updated_at: string
           workspace_id: string | null
@@ -1214,9 +1216,11 @@ export type Database = {
           reason: Database["public"]["Enums"]["report_reason"]
           reporter_email?: string | null
           reporter_id?: string | null
+          reporter_ip_hash?: string | null
           resolution_note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
+          share_id?: string | null
           status?: Database["public"]["Enums"]["report_status"]
           updated_at?: string
           workspace_id?: string | null
@@ -1230,9 +1234,11 @@ export type Database = {
           reason?: Database["public"]["Enums"]["report_reason"]
           reporter_email?: string | null
           reporter_id?: string | null
+          reporter_ip_hash?: string | null
           resolution_note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
+          share_id?: string | null
           status?: Database["public"]["Enums"]["report_status"]
           updated_at?: string
           workspace_id?: string | null
@@ -1690,6 +1696,18 @@ export type Database = {
         }
         Returns: string
       }
+      file_ad_report: {
+        Args: {
+          p_content_url?: string
+          p_details: string
+          p_email: string
+          p_ip_hash: string
+          p_reason: Database["public"]["Enums"]["report_reason"]
+          p_share_id: string
+          p_variant_id: string
+        }
+        Returns: string
+      }
       finish_job: {
         Args: {
           p_cost_usd?: number
@@ -1828,6 +1846,8 @@ export type Database = {
         | "background_removal"
         | "upscale"
         | "animation"
+        | "safety_check"
+        | "frame_extract"
       model_unit: "second" | "character" | "image" | "request" | "token"
       payment_status: "pending" | "succeeded" | "failed" | "refunded"
       project_status: "draft" | "active" | "archived"
@@ -2023,6 +2043,8 @@ export const Constants = {
         "background_removal",
         "upscale",
         "animation",
+        "safety_check",
+        "frame_extract",
       ],
       model_unit: ["second", "character", "image", "request", "token"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],

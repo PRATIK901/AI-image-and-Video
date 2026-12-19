@@ -33,7 +33,16 @@ vi.mock("@/server/orchestrator", () => ({
   advanceAd: async (projectId: string) => void advanced.push(projectId),
 }));
 
-const { handleRenderCallback } = await import("./renders");
+const checked = vi.hoisted(() => ({ urls: [] as string[], allowed: true }));
+vi.mock("@/lib/r2", () => ({ getPublicUrl: (key: string) => `https://cdn/${key}` }));
+vi.mock("@/server/output-safety", () => ({
+  checkImageUrls: async (urls: string[]) => {
+    checked.urls.push(...urls);
+    return checked.allowed ? { allowed: true, checked: true } : { allowed: false, flagged: urls };
+  },
+}));
+
+const { checkRenderPoster, handleRenderCallback } = await import("./renders");
 
 const task = (id: string, format: string, extra: Row = {}): Row => ({
   id,
@@ -111,5 +120,50 @@ describe("a translation's lip-sync prep task", () => {
     expect(await handleRenderCallback("prep-running")).toMatchObject({ result: "ignored" });
     expect(advanced).toEqual(["p1"]);
     expect(JSON.stringify(fake.tables.ad_variants)).toBe(before);
+  });
+});
+
+describe("checkRenderPoster", () => {
+  const folder = "workspaces/ws-1/renders/v1/";
+  beforeEach(() => {
+    checked.urls = [];
+    checked.allowed = true;
+    fake.tables.render_tasks!.push({
+      id: "t-check",
+      workspace_id: "ws-1",
+      ad_project_id: "p1",
+      ad_variant_id: "v1",
+      kind: "render",
+      status: "running",
+    });
+  });
+
+  it("checks the task's own poster", async () => {
+    expect(await checkRenderPoster("t-check", `${folder}poster-9x16-abc.jpg`)).toEqual({
+      result: "checked",
+      allowed: true,
+    });
+    expect(checked.urls).toEqual([`https://cdn/${folder}poster-9x16-abc.jpg`]);
+    checked.allowed = false;
+    expect(await checkRenderPoster("t-check", `${folder}poster-9x16-abc.jpg`)).toMatchObject({
+      allowed: false,
+    });
+  });
+
+  it("never checks files of other ads, odd paths or tasks that aren't running", async () => {
+    for (const key of [
+      "workspaces/ws-2/renders/v1/poster.jpg",
+      `${folder}../../other/poster.jpg`,
+      `${folder}ad.mp4`,
+    ]) {
+      expect(await checkRenderPoster("t-check", key)).toMatchObject({ result: "ignored" });
+    }
+    expect(await checkRenderPoster("t-916", `${folder}poster.jpg`)).toMatchObject({
+      result: "ignored",
+    });
+    expect(await checkRenderPoster("nope", `${folder}poster.jpg`)).toMatchObject({
+      result: "ignored",
+    });
+    expect(checked.urls).toEqual([]);
   });
 });

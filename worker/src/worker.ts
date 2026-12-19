@@ -10,6 +10,7 @@ import { createQueue, type RenderTask } from "./queue";
 import { createMeasure } from "./render/fonts";
 import { pickLogos } from "./render/overlays";
 import { renderAd, type LocalFiles } from "./render/render";
+import { checkPoster, SafetyBlockedError } from "./safety";
 import { createStorage } from "./storage";
 
 // The worker loop: claim a task → heartbeat every 20 s while working → download its files →
@@ -145,6 +146,11 @@ export async function runWorker(env: WorkerEnv) {
       );
       const size = await storage.upload(outputKey, path.join(dir, result.video), "video/mp4");
       await storage.upload(posterKey, path.join(dir, result.poster), "image/jpeg");
+      // nothing is saved before the app's output safety check of the poster frame
+      if (!(await checkPoster(env, task.id, posterKey))) {
+        await storage.remove([outputKey, posterKey]).catch(() => {});
+        throw new SafetyBlockedError();
+      }
       const saved = await queue.succeed(task.id, {
         outputKey,
         posterKey,
@@ -182,7 +188,11 @@ export async function runWorker(env: WorkerEnv) {
       if (reason === "lost") return;
       taskLog.error(`Failed: ${message(error)}`);
       try {
-        const outcome = await queue.fail(task.id, message(error));
+        const outcome = await queue.fail(
+          task.id,
+          message(error),
+          error instanceof SafetyBlockedError,
+        );
         if (outcome?.will_retry) taskLog.info("Will retry (back in the queue)");
         else if (outcome?.changed) {
           taskLog.warn('Out of retries: the ad shows "Needs retry"');

@@ -5,6 +5,7 @@ import { appTitle } from "@config/app";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { CardGridSkeleton } from "@/components/dashboard/skeletons";
+import { CustomPresenterCard } from "@/components/presenters/custom-presenter-card";
 import { PresenterBrowser } from "@/components/presenters/presenter-browser";
 import { publicUrlOrNull } from "@/lib/r2";
 import { getAppContext, listFavoritePresenterIds, listPresenters } from "@/server/dashboard";
@@ -53,6 +54,9 @@ export default function PresentersPage() {
         title={appTitle("presenters")}
         description="AI presenters for your ads, all AI-generated. Hover (or tap ▶) to see them move; ♥ your favourites."
       />
+      <div className="mb-6">
+        <CustomPresenterCard />
+      </div>
       <Suspense fallback={<CardGridSkeleton count={10} tall />}>
         <PresenterLibrary />
       </Suspense>

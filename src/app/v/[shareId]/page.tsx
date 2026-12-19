@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { siteConfig } from "@config/site";
+import { ReportAdDialog } from "@/components/ads/report-ad-dialog";
 import { SharedPlayer } from "@/components/ads/shared-player";
 import { Logo } from "@/components/marketing/logo";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { getSharedAd } from "@/server/shared-ads";
 // /v/<share id> — the public, view-only page of a shared ad ("Copy share link" on
 // /app/ads/<id>). Anyone with the link can watch the finished versions; nobody signs in.
 // Kept out of search results (noindex), and the "Made with" badge links to our home page.
+// Anyone can "Report this ad" (reports table + an email to the admin, src/server/reports.ts).
 
 export const metadata: Metadata = {
   title: "Shared ad",
@@ -43,6 +45,12 @@ async function SharedAdContent({ params }: { params: PageProps<"/v/[shareId]">["
           This ad is still being made. Check back in a few minutes.
         </p>
       )}
+      <div className="flex justify-center">
+        <ReportAdDialog
+          shareId={shareId}
+          versions={ad.versions.map((version) => ({ id: version.id, label: version.label }))}
+        />
+      </div>
     </div>
   );
 }

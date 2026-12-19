@@ -6,6 +6,7 @@ import { adHref, appTitle, createAdHref } from "@config/app";
 import { toneIds, type ToneId } from "@config/brand-kit";
 import { defaultHookStyles } from "@config/hooks";
 import { adTiers } from "@config/pricing";
+import { visibleAiLabelDefault } from "@config/safety";
 import { sampleAds } from "@config/samples";
 import { templateById } from "@config/templates";
 import { AdWizard } from "@/components/create/ad-wizard";
@@ -76,6 +77,7 @@ async function CreateContent({
     draft = readAdDraft({
       productId: products.some((product) => product.id === wanted) ? wanted : null,
       brandKitId: defaultKit?.id ?? null,
+      aiLabel: visibleAiLabelDefault(workspace),
       scriptSettings: {
         ...defaultScriptSettings,
         tone: toneOf(defaultKit?.tone_of_voice ?? null),
@@ -142,6 +144,7 @@ async function CreateContent({
     }),
     prices,
     trialOnly,
+    aiLabelExpected: visibleAiLabelDefault(workspace),
     importUrl: normalizeProductUrl(first(params.url) ?? "") ?? "",
   };
 

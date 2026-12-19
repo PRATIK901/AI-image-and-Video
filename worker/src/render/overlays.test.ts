@@ -61,6 +61,14 @@ describe("adOverlay", () => {
     expect(emojis).toEqual([]);
   });
 
+  it("leaves out the visible AI label when the ad switched it off", () => {
+    const { ass } = adOverlay(input({ visibleAiLabel: false }), timeline, size, measure);
+    expect(ass).not.toContain("AI-generated");
+    expect(adOverlay(input({ visibleAiLabel: true }), timeline, size, measure).ass).toContain(
+      "}AI-generated",
+    );
+  });
+
   it("times words by the transcript when there is one", () => {
     const heard = [
       { text: "Dry", start: 0.5, end: 0.8 },

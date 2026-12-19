@@ -12,6 +12,7 @@ const fake = vi.hoisted(() => ({
   flagged: [] as string[],
   jobs: [] as Row[],
   inserted: [] as Row[],
+  audit: [] as Row[],
   submitted: [] as string[],
   deletedRows: [] as string[],
   deletedFiles: [] as string[],
@@ -34,7 +35,8 @@ vi.mock("@/lib/supabase/admin", () => ({
         order: () => query,
         insert: (values: Row | Row[]) => {
           rows = [values].flat();
-          fake.inserted.push(...rows);
+          // blocks are logged to audit_log (src/server/moderation.ts)
+          (table === "audit_log" ? fake.audit : fake.inserted).push(...rows);
           return query;
         },
         delete: () => {
@@ -151,6 +153,7 @@ beforeEach(() => {
   fake.flagged = [];
   fake.jobs = [];
   fake.inserted = [];
+  fake.audit = [];
   fake.submitted = [];
   fake.deletedRows = [];
   fake.deletedFiles = [];
@@ -290,6 +293,9 @@ describe("creatives and delete", () => {
     ).rejects.toMatchObject({ code: "BLOCKED" });
     expect(fake.deletedFiles).toEqual([KEY]);
     expect(fake.inserted).toHaveLength(0);
+    expect(fake.audit).toMatchObject([
+      { action: "moderation.text_blocked", details: { surface: "creative_text" } },
+    ]);
   });
 
   it("deletes the row and its file, but not while it is being made", async () => {

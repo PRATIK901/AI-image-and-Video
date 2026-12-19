@@ -43,6 +43,8 @@ export type WizardData = {
   prices: CreditPrices;
   /** Only free-trial credits: Standard only, watermarked. */
   trialOnly: boolean;
+  /** The visible "AI-generated" label is expected here (India): warn when it's switched off. */
+  aiLabelExpected: boolean;
   /** A product link the user came with (?url=), offered for import. */
   importUrl: string;
 };

@@ -79,3 +79,76 @@ describe("withAiMetadata", () => {
     expect(withAiMetadata(webp, "x")).toBe(webp);
   });
 });
+
+// A tiny MP4 skeleton: ftyp, moov (one track with a 2-entry stco), mdat.
+function box(type: string, ...parts: Uint8Array[]) {
+  const body = parts.reduce((sum, part) => sum + part.byteLength, 0);
+  const out = new Uint8Array(8 + body);
+  new DataView(out.buffer).setUint32(0, out.byteLength);
+  out.set(new TextEncoder().encode(type), 4);
+  let at = 8;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.byteLength;
+  }
+  return out;
+}
+const u32 = (...values: number[]) => {
+  const out = new Uint8Array(values.length * 4);
+  values.forEach((value, index) => new DataView(out.buffer).setUint32(index * 4, value));
+  return out;
+};
+const join = (...parts: Uint8Array[]) => {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.byteLength;
+  }
+  return out;
+};
+function mp4(offsets: number[]) {
+  const stco = box("stco", u32(0, offsets.length, ...offsets));
+  const moov = box("moov", box("trak", box("mdia", box("minf", box("stbl", stco)))));
+  return join(box("ftyp", new TextEncoder().encode("isom")), moov, box("mdat", u32(7, 7)));
+}
+const stcoOffsets = (bytes: Uint8Array) => {
+  const at = Buffer.from(bytes).indexOf("stco") + 4 + 8; // after type, version/flags + count
+  const view = new DataView(bytes.buffer, bytes.byteOffset);
+  return [view.getUint32(at), view.getUint32(at + 4)];
+};
+
+describe("withAiMetadata (MP4)", () => {
+  it("adds a ©cmt comment in a new udta and moves the chunk offsets after the movie box", () => {
+    const original = mp4([0, 0]);
+    // the sample data starts after moov: point the offsets into mdat
+    const mdatData = Buffer.from(original).indexOf("mdat") + 4;
+    const file = mp4([mdatData, mdatData + 4]);
+    const tagged = withAiMetadata(file, "AI-generated video");
+    const added = tagged.byteLength - file.byteLength;
+    expect(Buffer.from(tagged).includes("udta")).toBe(true);
+    expect(Buffer.from(tagged).includes("ai_generated=true; AI-generated video")).toBe(true);
+    expect(stcoOffsets(tagged)).toEqual([mdatData + added, mdatData + 4 + added]);
+    // the movie box grew by exactly what was added
+    const moovAt = Buffer.from(tagged).indexOf("moov") - 4;
+    expect(new DataView(tagged.buffer).getUint32(moovAt)).toBe(
+      new DataView(file.buffer).getUint32(moovAt) + added,
+    );
+    // never twice
+    expect(withAiMetadata(tagged, "again")).toBe(tagged);
+  });
+
+  it("leaves offsets alone when the sample data comes before the movie box", () => {
+    const stco = box("stco", u32(0, 1, 16));
+    const moov = box("moov", box("trak", box("mdia", box("minf", box("stbl", stco)))));
+    const file = join(box("ftyp", u32(1)), box("mdat", u32(9)), moov);
+    const tagged = withAiMetadata(file, "AI-generated video");
+    const at = Buffer.from(tagged).indexOf("stco") + 12;
+    expect(new DataView(tagged.buffer).getUint32(at)).toBe(16);
+  });
+
+  it("returns a broken file unchanged", () => {
+    const broken = join(box("ftyp", u32(1)), u32(999, 0x6d6f6f76));
+    expect(withAiMetadata(broken, "x")).toBe(broken);
+  });
+});

@@ -1,7 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { serverEnv } from "@/lib/env";
 import { handleRenderCallback } from "@/server/renders";
+import { isWorkerRequest } from "@/server/worker-auth";
 
 // POST /api/worker/callback — the render worker (/worker) calls this after a task ends, with
 // "Authorization: Bearer <WORKER_SECRET>" and { "taskId": "<uuid>" }. The app then saves the
@@ -9,14 +8,8 @@ import { handleRenderCallback } from "@/server/renders";
 
 const bodySchema = z.object({ taskId: z.uuid() });
 
-function isAuthorized(request: Request) {
-  const expected = Buffer.from(`Bearer ${serverEnv.WORKER_SECRET}`);
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 export async function POST(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!isWorkerRequest(request)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const body = bodySchema.safeParse(await request.json().catch(() => null));

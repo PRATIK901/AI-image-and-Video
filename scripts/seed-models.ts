@@ -332,6 +332,46 @@ const models: ModelInsert[] = [
     sort_order: 110,
   },
 
+  // ---------- safety checks of finished images and videos (free for users) ----------
+  {
+    // NSFW Checker (checked 2026-12-19 on its fal page): "$0.001 per image".
+    // in: image_urls (list, only the first 10 are checked)  out: has_nsfw_concepts (list of
+    // booleans, one per image). Used by src/server/output-safety.ts before a result is shown.
+    slug: "x-ailab-nsfw",
+    name: "NSFW Checker",
+    provider: "fal",
+    endpoint_id: "fal-ai/x-ailab/nsfw",
+    type: "safety_check",
+    tier: null,
+    cost_usd_per_unit: 0.001,
+    unit: "image",
+    unit_size: 1,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Checks finished images and video frames for unsafe content.",
+    sort_order: 300,
+  },
+  {
+    // FFmpeg extract frame (checked 2026-12-19): "$0.0002 per second" (the page doesn't say
+    // of input or output). in: video_url, frame_type first | middle | last  out: images[].url.
+    // Takes the middle frame of a studio video for the NSFW check.
+    slug: "ffmpeg-extract-frame",
+    name: "FFmpeg extract frame",
+    provider: "fal",
+    endpoint_id: "fal-ai/ffmpeg-api/extract-frame",
+    type: "frame_extract",
+    tier: null,
+    cost_usd_per_unit: 0.0002,
+    unit: "second",
+    unit_size: 1,
+    credits: 0,
+    credits_per_hook: null,
+    badge: null,
+    description: "Takes one frame of a video for the safety check.",
+    sort_order: 310,
+  },
+
   // ---------- text (scripts and hooks) ----------
   {
     // Model id confirmed. OpenRouter lists several provider prices ($0.05–0.18 input,

@@ -124,6 +124,18 @@ export function StepStyle({ draft, change, data }: StepProps) {
           checked={draft.endCard}
           onChange={(endCard) => change({ endCard })}
         />
+        <ToggleRow
+          title="“AI-generated” label"
+          description="A small “AI-generated” tag in the corner of the video. Every file also carries an AI-generated note inside it, always."
+          checked={draft.aiLabel}
+          onChange={(aiLabel) => change({ aiLabel })}
+        />
+        {!draft.aiLabel && data.aiLabelExpected && (
+          <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" role="note">
+            Indian rules (IT Rules 2026) expect AI-made content to be clearly labelled. Keep the
+            label on unless your ad shows its own “AI-generated” label.
+          </p>
+        )}
         {draft.endCard && (
           <div className="max-w-sm space-y-1.5">
             <label htmlFor={`${id}-end-text`} className="text-sm font-medium">

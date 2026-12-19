@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { appHref } from "@config/app";
 import { productLimits } from "@config/products";
+import { moderationUnavailable } from "@/lib/moderation";
 import { normalizeProductUrl } from "@/lib/product-url";
 import { deleteObject, getObjectInfo, publicUrlOrNull } from "@/lib/r2";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -19,6 +20,7 @@ import {
 import { getAppContext } from "@/server/dashboard";
 import { brollSource, copyToProductPhotos, ImageError } from "@/server/images";
 import { summariseProduct } from "@/server/llm";
+import { checkText } from "@/server/moderation";
 import { copyImagesToR2, readProductPage } from "@/server/product-import";
 import { SafeFetchError } from "@/server/safe-fetch";
 
@@ -49,6 +51,55 @@ async function findProduct(productId: string) {
     .eq("workspace_id", context.workspace.id)
     .maybeSingle();
   return product ? { product, context, supabase } : null;
+}
+
+type ProductWords = {
+  name?: string | null;
+  brand?: string | null;
+  description?: string | null;
+  benefits?: string[] | null;
+  targetCustomer?: string | null;
+  painPoints?: string[] | null;
+};
+
+/** A product's words, one per line (what the script writer and image prompts will use). */
+const productWords = (product: ProductWords) =>
+  [
+    product.name,
+    product.brand,
+    product.description,
+    ...(product.benefits ?? []),
+    product.targetCustomer,
+    ...(product.painPoints ?? []),
+  ]
+    .map((line) => line?.trim())
+    .filter(Boolean)
+    .join("\n");
+
+/**
+ * Rules 5–6: a product's details go into scripts and image prompts, so they are checked first.
+ * Returns a polite problem, or null when they're fine. Blocks are logged for review.
+ */
+async function productProblem(
+  product: ProductWords,
+  context: { workspaceId: string; userId: string; productId?: string },
+) {
+  try {
+    const check = await checkText(
+      productWords(product),
+      {
+        surface: "product",
+        workspaceId: context.workspaceId,
+        userId: context.userId,
+        target: { table: "products", id: context.productId ?? null },
+      },
+      "These product details",
+    );
+    return check.allowed ? null : check.message;
+  } catch (error) {
+    console.error("Product check failed:", error);
+    return moderationUnavailable;
+  }
 }
 
 /** Files we no longer use. A failure only leaves a stray file behind, so it is just logged. */
@@ -171,6 +222,29 @@ export async function importProduct(rawUrl: string): Promise<ImportResult> {
     }),
   ]);
 
+  const problem = await productProblem(
+    {
+      name: title,
+      brand: page.brand,
+      description: page.description,
+      benefits: summary?.benefits,
+      targetCustomer: summary?.targetCustomer,
+      painPoints: summary?.painPoints,
+    },
+    { workspaceId: workspace.id, userId: user.id },
+  );
+  if (problem) {
+    await deleteFiles(photos.map((photo) => photo.key));
+    return {
+      error: `${problem} You can fix the details below.`,
+      prefill: manual({
+        name: title,
+        brand: page.brand ?? "",
+        description: page.description ?? "",
+      }),
+    };
+  }
+
   const { data: product, error } = await supabase
     .from("products")
     .insert({
@@ -230,6 +304,8 @@ export async function createProduct(
   if (problem) return { error: problem };
 
   const values = parsed.data;
+  const blocked = await productProblem(values, { workspaceId: workspace.id, userId: user.id });
+  if (blocked) return { error: blocked };
   const supabase = await createSupabaseServerClient();
   const { data: product, error } = await supabase
     .from("products")
@@ -275,6 +351,25 @@ export async function saveProduct(productId: string, input: ProductInput): Promi
   if (!found) return { error: NOT_FOUND };
 
   const values = parsed.data;
+  // checked again only when the words changed (photo order alone needs no check)
+  const { data: before } = await found.supabase
+    .from("products")
+    .select("name, brand, description, benefits, target_customer, pain_points")
+    .eq("id", found.product.id)
+    .maybeSingle();
+  const old = before && {
+    ...before,
+    targetCustomer: before.target_customer,
+    painPoints: before.pain_points,
+  };
+  if (!old || productWords(old) !== productWords(values)) {
+    const blocked = await productProblem(values, {
+      workspaceId: found.context.workspace.id,
+      userId: found.context.user.id,
+      productId: found.product.id,
+    });
+    if (blocked) return { error: blocked };
+  }
   const { error } = await found.supabase
     .from("products")
     .update({

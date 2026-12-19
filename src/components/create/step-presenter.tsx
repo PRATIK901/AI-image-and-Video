@@ -4,6 +4,7 @@ import { SparklesIcon, UsersRoundIcon } from "lucide-react";
 import { useMemo } from "react";
 import { languageById } from "@config/scripts";
 import type { StepProps } from "@/components/create/wizard-types";
+import { CustomPresenterCard } from "@/components/presenters/custom-presenter-card";
 import { PresenterBrowser } from "@/components/presenters/presenter-browser";
 import { PresenterCard } from "@/components/presenters/presenter-card";
 import { productCategories, recommendPresenters } from "@/lib/presenter-recommend";
@@ -83,6 +84,7 @@ export function StepPresenter({ draft, change, data }: StepProps) {
           onSelect={(presenter) => choose(presenter.id)}
         />
       </section>
+      <CustomPresenterCard />
     </div>
   );
 }

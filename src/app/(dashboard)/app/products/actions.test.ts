@@ -50,6 +50,10 @@ vi.mock("@/lib/r2", () => ({
   publicUrlOrNull: (key: string) => `https://cdn.test/${key}`,
 }));
 vi.mock("@/server/llm", () => ({
+  moderateText: async (text: string) =>
+    /cures/i.test(text)
+      ? { allowed: false, reasons: [{ category: "medical_claim", detail: "cures acne" }] }
+      : { allowed: true, reasons: [] },
   summariseProduct: async () => {
     if (state.summary instanceof Error) throw state.summary;
     return state.summary;
@@ -310,6 +314,14 @@ describe("createProduct", () => {
     expect(state.deleted).toEqual([]); // never deletes a file it hasn't checked
   });
 
+  it("refuses details that break the content rules, saying why", async () => {
+    const before = products().length;
+    expect(await createProduct({ ...details, description: "Cures acne in 7 days" }, [])).toEqual({
+      error: expect.stringMatching(/^These product details can't be used: it makes a medical/),
+    });
+    expect(products()).toHaveLength(before);
+  });
+
   it("checks the form on the server too", async () => {
     expect(await createProduct({ ...details, name: "" }, [])).toEqual({
       error: "Give the product a name.",
@@ -339,6 +351,14 @@ describe("saveProduct", () => {
     ]);
     expect(state.deleted).toEqual([KEY("one")]);
     expect(state.refreshed).toBe(1);
+  });
+
+  it("refuses new words that break the rules, and keeps the old ones", async () => {
+    const name = products()[0]!.name;
+    expect(await saveProduct(PRODUCT, { ...form, benefits: ["Cures acne"] })).toEqual({
+      error: expect.stringMatching(/can't be used/),
+    });
+    expect(products()[0]!.name).toBe(name);
   });
 
   it("can't touch another workspace's product", async () => {

@@ -5,7 +5,7 @@ import { readCaptions } from "@/lib/captions";
 import type { CaptionCue } from "@/lib/generation-inputs";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/types";
-import { moderateText } from "@/server/llm";
+import { checkText } from "@/server/moderation";
 
 // Editing the captions of a finished ad: the user changes the text of its caption lines, and
 // only the assembly runs again (the render worker, every format) — no AI, no credits, at most
@@ -58,7 +58,12 @@ export function editedCues(cues: CaptionCue[], texts: string[]): CaptionCue[] {
 }
 
 /** Saves edited caption lines and puts the ad back in the render queue. */
-export async function editAdCaptions(workspaceId: string, variantId: string, texts: string[]) {
+export async function editAdCaptions(
+  workspaceId: string,
+  variantId: string,
+  texts: string[],
+  userId: string | null = null,
+) {
   const db = createSupabaseAdminClient();
   const { data: variant } = await db
     .from("ad_variants")
@@ -85,13 +90,12 @@ export async function editAdCaptions(workspaceId: string, variantId: string, tex
     throw new CaptionEditError("Nothing changed.", "NOTHING_CHANGED");
   }
   // the user's own words go on the video: same check as scripts (rule 6)
-  const check = await moderateText(changed.map((cue) => cue.text).join("\n"));
-  if (!check.allowed) {
-    throw new CaptionEditError(
-      `These captions can't be used: ${check.reasons.join(", ")}. Please change them.`,
-      "BLOCKED",
-    );
-  }
+  const check = await checkText(
+    changed.map((cue) => cue.text).join("\n"),
+    { surface: "captions", workspaceId, userId, target: { table: "ad_variants", id: variantId } },
+    "These captions",
+  );
+  if (!check.allowed) throw new CaptionEditError(check.message, "BLOCKED");
 
   const { error } = await db.rpc("rerender_ad_captions", {
     p_variant_id: variantId,

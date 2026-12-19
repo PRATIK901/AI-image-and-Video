@@ -20,7 +20,7 @@ export const getAppContext = cache(async () => {
     getProfile(user.id),
     supabase
       .from("workspace_members")
-      .select("role, workspaces(id, name, currency)")
+      .select("role, workspaces(id, name, currency, country)")
       .eq("user_id", user.id)
       .order("created_at"),
     supabase
@@ -41,6 +41,8 @@ export const getAppContext = cache(async () => {
       id: workspaceId,
       name: current?.name ?? "",
       currency: current?.currency ?? siteConfig.defaultCurrency,
+      /** ISO code, e.g. "IN" (null = not asked yet). */
+      country: current?.country ?? null,
       role: current?.role ?? "member",
     },
     workspaces,

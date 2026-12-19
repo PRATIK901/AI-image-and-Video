@@ -24,7 +24,8 @@ import {
   insertDraft,
   updateDraft,
 } from "@/server/drafts";
-import { moderateText, type ModerationReason } from "@/server/llm";
+import type { ModerationReason } from "@/server/llm";
+import { checkText } from "@/server/moderation";
 import { OrchestratorError, startAdGeneration } from "@/server/orchestrator";
 
 // Create-ad wizard actions: save / delete a draft, price it, and "Generate". Everything the
@@ -166,13 +167,18 @@ export async function generateAd(projectId: string, input: unknown): Promise<Gen
     ...(draft.endCard && draft.endCardText ? [draft.endCardText] : []),
   ];
   try {
-    const check = await moderateText(words.join("\n\n"));
+    const check = await checkText(
+      words.join("\n\n"),
+      {
+        surface: "ad_script",
+        workspaceId: workspace.id,
+        userId: user.id,
+        target: { table: "ad_projects", id: projectId },
+      },
+      "Some lines of this ad",
+    );
     if (!check.allowed) {
-      return {
-        error: "Some lines break our content rules. Edit them, then try again.",
-        step: 2,
-        flags: check.reasons,
-      };
+      return { error: check.message, step: 2, flags: check.reasons };
     }
   } catch (error) {
     console.error("Script check failed:", error);
