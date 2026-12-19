@@ -30,6 +30,7 @@ SQL files that build the database, applied in order (oldest first) with `npm run
 | `20261219144837_trial_limits.sql`        | `trial_claims` (free trials given: keyed hashes of email / Google account / IP; server only) + `complete_onboarding()` replaced (one trial per person, a few per IP a day, returns the trial result)                                                                           |
 | `20261219152428_billing_entry_types.sql` | credit ledger type `expire` (its own file: a new enum value must be committed before it is used)                                                                                                                                                                               |
 | `20261219152500_billing.sql`             | `credit_ledger.expires_at` (+ checks, trial credits expire after 14 days), `credit_lot_expiries` (server only), `expire_credits` / `expire_due_credits`, `record_plan_payment`, `record_topup_payment`, `cancel_subscription`, `close_ended_subscriptions` (service role only) |
+| `20261219170000_emails.sql`              | `email_preferences` (3 switches per person, RLS: own row), `email_outbox` (every email, unique key; server only), `claim_email` / `finish_email` / `due_emails` (sending + retries), `email_monthly_usage` (numbers of the monthly summary)                                    |
 
 Rules:
 
@@ -44,5 +45,5 @@ Rules:
 - Product photos are kept / reordered / dropped only through `save_product_images()` in
   `20261218065422_product_import.sql` (it returns the dropped files' keys so they can be deleted in R2).
 - Tests for them: `supabase/tests/credits.test.sql`, `catalog.test.sql`, `jobs.test.sql`,
-  `brand_kits.test.sql`, `products.test.sql`, `presenters.test.sql`, `voices.test.sql`, … `billing.test.sql` (all listed in `npm run db:test`).
+  `brand_kits.test.sql`, `products.test.sql`, `presenters.test.sql`, `voices.test.sql`, … `billing.test.sql`, `emails.test.sql` (all listed in `npm run db:test`).
 - The `models` and `ad_tier_presets` rows come from `scripts/seed-models.ts` (`npm run db:seed-models`).

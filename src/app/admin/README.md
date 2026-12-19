@@ -10,4 +10,7 @@ Built:
   payment for a plan or a top-up pack, give bonus credits, cancel a plan (`actions.ts` →
   `src/server/billing/manual.ts`). Forms: `src/components/admin/billing-admin-forms.tsx`.
 
+- `emails/` — every email template with sample data (inbox preview + plain text), "Send me a
+  test" (to the admin), and the latest emails in the outbox with status, tries and errors.
+
 Planned: users, jobs, refunds, the `models` table and moderation.

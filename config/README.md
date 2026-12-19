@@ -22,6 +22,9 @@ Plain settings files that are not secrets.
 - `billing.ts` — billing screens and rules: payment provider in use (`"manual"`), low-credit
   threshold, renewal grace days, the "Payments coming soon" texts, credit-history filters and labels.
   Prices, top-up packs and how long credits last (`topUpPacks`, `creditValidity`) are in `pricing.ts`.
+- `emails.ts` — email switches people can turn off (`emailCategories`, also columns of the database
+  table `email_preferences`), sending rules (tries, batch sizes, low-credit email once a week,
+  monthly summary days) and the preferences / unsubscribe texts.
 - `safety.ts` — the visible "AI-generated" label default (on for India), "Report this ad" reasons
   (match the database enum `report_reason`) and limits, custom presenters ("coming soon").
 - `templates.ts` — ad templates: 17 recipes that prefill the create-ad wizard (category, season dates for "Trending now", preview, copy, hook styles, tone, music, captions, end-card text, B-roll directions). Trending logic: `src/lib/templates.ts`.

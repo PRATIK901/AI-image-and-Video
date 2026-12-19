@@ -11,6 +11,7 @@ import { loginHref, safeNextPath } from "@/lib/redirects";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { onboardingSchema, type OnboardingInput } from "@/lib/validation/onboarding";
 import { getCurrentUser } from "@/server/account";
+import { sendWelcomeEmail } from "@/server/notifications";
 import { keyedHash, requestIp } from "@/server/visitor";
 
 export type OnboardingResult = { error: string } | { notice: string; next: string };
@@ -71,6 +72,14 @@ export async function completeOnboarding(
     console.error("complete_onboarding failed:", error?.message);
     return { error: onboardingContent.failed };
   }
+  // welcome email (queued, sent after the response; never blocks onboarding)
+  await sendWelcomeEmail({
+    userId: user.id,
+    fullName: values.fullName,
+    workspaceId: result.workspace_id,
+    workspaceName: values.brandName,
+    trialGranted: result.trial_granted,
+  });
   const refusal = result.trial_refusal as keyof typeof onboardingContent.trialRefused | null;
   if (refusal && refusal in onboardingContent.trialRefused) {
     return { notice: onboardingContent.trialRefused[refusal], next: safeNextPath(next) };

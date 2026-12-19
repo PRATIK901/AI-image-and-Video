@@ -54,6 +54,7 @@ import type { Database } from "@/lib/supabase/types";
 import { writeBrollPrompts } from "@/server/broll-prompts";
 import { failJob, JobError, prepareJob, submitJob } from "@/server/jobs";
 import { getEnabledModels, getTierPreset } from "@/server/models";
+import { notifyAdFinished } from "@/server/notifications";
 import { speechInput } from "@/server/tts";
 
 // The ad orchestrator: turns an ad project into finished ads.
@@ -563,13 +564,19 @@ export async function advanceAd(projectId: string) {
     // waited for: those captions get estimated timing
     const optional = steps.filter(isOptionalStep).flatMap((step) => latest.get(step) ?? []);
     if (parts.some((job) => job?.status === "failed")) {
-      if (variant.status !== "failed") await setVariant(variant.id, "failed", NEEDS_RETRY);
+      if (variant.status !== "failed") await markFailed(projectId, variant.id);
     } else if (parts.every((job) => job?.status === "succeeded") && optional.every(ended)) {
       await createRenderTasks(project, variant, latest, clips);
     } else if (parts.every(Boolean) && variant.status !== "generating") {
       await setVariant(variant.id, "generating", null);
     }
   }
+}
+
+/** A version lost a part ("Needs retry"); once the whole ad has ended, its owner gets an email. */
+async function markFailed(projectId: string, variantId: string) {
+  await setVariant(variantId, "failed", NEEDS_RETRY);
+  await notifyAdFinished(projectId);
 }
 
 async function setVariant(id: string, status: VariantRow["status"], error: string | null) {
@@ -1154,7 +1161,7 @@ async function advanceTranslation(
   }));
   const words = steps.filter(isOptionalStep).flatMap((step) => latest.get(step) ?? []);
   const needsRetry = async () => {
-    if (variant.status !== "failed") await setVariant(variant.id, "failed", NEEDS_RETRY);
+    if (variant.status !== "failed") await markFailed(project.id, variant.id);
   };
 
   if (voices.some((job) => job?.status === "failed")) {

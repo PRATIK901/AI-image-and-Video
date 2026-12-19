@@ -24,6 +24,10 @@ vi.mock("@/server/visitor", () => ({
   requestIp: async () => "203.0.113.7",
   keyedHash: (purpose: string, value: string) => `${purpose}(${value})`,
 }));
+const welcomes = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("@/server/notifications", () => ({
+  sendWelcomeEmail: async (input: Record<string, unknown>) => void welcomes.push(input),
+}));
 vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({
     auth: {
@@ -53,6 +57,7 @@ beforeEach(() => {
     identities: [{ provider: "google", id: "google-sub-1" }],
   };
   fake.rpc = [];
+  welcomes.length = 0;
   fake.result = { workspace_id: "ws-1", trial_granted: true, trial_refusal: null };
 });
 
@@ -66,6 +71,15 @@ describe("completeOnboarding", () => {
       p_max_trials_per_ip: 3,
       p_ip: "203.0.113.7",
     });
+    expect(welcomes).toEqual([
+      {
+        userId: "user-1",
+        fullName: "Priya Shah",
+        workspaceId: "ws-1",
+        workspaceName: "Glow Labs",
+        trialGranted: true,
+      },
+    ]);
   });
 
   it("says so when the workspace starts without the free trial", async () => {
@@ -76,6 +90,7 @@ describe("completeOnboarding", () => {
       next: "/app?url=x",
     });
     expect(fake.rpc[0]!.p_google_hash).toBeNull();
+    expect(welcomes[0]).toMatchObject({ trialGranted: false }); // welcome without the free ads
     fake.result = { workspace_id: "ws-1", trial_granted: false, trial_refusal: "ip_limit" };
     expect(await completeOnboarding(input, "/app")).toMatchObject({
       notice: expect.stringMatching(/several free trials from this internet connection/),
@@ -88,5 +103,6 @@ describe("completeOnboarding", () => {
       error: expect.stringMatching(/disposable/),
     });
     expect(fake.rpc).toEqual([]);
+    expect(welcomes).toEqual([]);
   });
 });

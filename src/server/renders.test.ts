@@ -33,6 +33,11 @@ vi.mock("@/server/orchestrator", () => ({
   advanceAd: async (projectId: string) => void advanced.push(projectId),
 }));
 
+const notified = vi.hoisted(() => [] as string[]);
+vi.mock("@/server/notifications", () => ({
+  notifyAdFinished: async (projectId: string) => void notified.push(projectId),
+}));
+
 const checked = vi.hoisted(() => ({ urls: [] as string[], allowed: true }));
 vi.mock("@/lib/r2", () => ({ getPublicUrl: (key: string) => `https://cdn/${key}` }));
 vi.mock("@/server/output-safety", () => ({
@@ -58,9 +63,10 @@ const task = (id: string, format: string, extra: Row = {}): Row => ({
 beforeEach(() => {
   fake.tables = {
     render_tasks: [
-      task("t-916", "9:16"),
-      task("t-11", "1:1"),
-      task("t-run", "4:5", { status: "running" }),
+      task("t-916", "9:16", { ad_project_id: "p1" }),
+      task("t-11", "1:1", { ad_project_id: "p1" }),
+      task("t-run", "4:5", { status: "running", ad_project_id: "p1" }),
+      task("t-bad", "4:5", { status: "failed", ad_project_id: "p1" }),
     ],
     ad_variants: [
       {
@@ -99,9 +105,18 @@ describe("handleRenderCallback", () => {
   });
 
   it("ignores unknown and unfinished tasks", async () => {
+    notified.length = 0;
     expect(await handleRenderCallback("nope")).toMatchObject({ result: "ignored" });
     expect(await handleRenderCallback("t-run")).toMatchObject({ result: "ignored" });
     expect(variant().ai_label_embedded).toBe(false);
+    expect(notified).toEqual([]);
+  });
+
+  it("asks for the ad email after every finished or failed render", async () => {
+    notified.length = 0;
+    await handleRenderCallback("t-916");
+    expect(await handleRenderCallback("t-bad")).toEqual({ result: "saved", status: "failed" });
+    expect(notified).toEqual(["p1", "p1"]);
   });
 });
 

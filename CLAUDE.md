@@ -247,6 +247,13 @@ All via **fal.ai** unless noted.
 - Admin pages call `requireAdmin()` (`src/server/admin.ts`: the account with `ADMIN_EMAIL`, 404 otherwise) inside `<Suspense>`, and every admin action calls it again. Cron routes check `isCronRequest()` (`src/server/cron-auth.ts`).
 - The live balance in the browser comes from `useLiveCredits()` (give each user of it its own `name`); the low-credit threshold is `lowCreditThreshold` in `config/billing.ts`.
 
+**Email rules (built in Prompt 39):**
+
+- Product emails go only through `queueEmail()` (`src/server/email-queue.ts`): it saves an `email_outbox` row with a unique key and sends after the response; it never throws, so never wrap it in logic that depends on it. Each email needs a stable, unique `key` (e.g. `plan-activated:<payment id>:<user>`). Bulk emails use `deliver: "later"` (the crons send them). Only one-off admin tests call `sendEmail()` directly.
+- When an email fires lives in `src/server/notifications.ts` (`sendWelcomeEmail`, `notifyAdFinished`, `notifyLowCredits`, `notifyPlanActivated`, `queueMonthlySummaries`); call these from the main flow, never block on email.
+- Templates live in `src/emails/` (React Email from the `react-email` package; `@react-email/components` is deprecated). A new template: its file, an entry in `src/emails/index.tsx` (zod props schema, category, subject), a sample in `samples.ts`. Email colours come only from `src/emails/theme.ts` (email apps can't read CSS variables); inline styles; texts never promise a refund that didn't happen.
+- Switches people can turn off live in `config/emails.ts` (`emailCategories`) and the `email_preferences` table (change both, new migration). Every switchable email gets the signed unsubscribe link + List-Unsubscribe headers (done by `deliverEmail`); account emails (welcome, plan / payment) have no switch.
+
 **Ad template rules (built in Prompt 35):**
 
 - Ad templates (recipes) live only in `config/templates.ts`; a recipe's choices must be valid ids from `config/hooks.ts`, `config/brand-kit.ts` (tones, end-card text ≤ `CTA_MAX_LENGTH`) and `config/ad-style.ts` (the test checks it). Recipes keep rule 6: no medical / body / income claims, no fake testimonials, never an invented discount, deadline or stock number; set `offer` only where the template is the offer itself (COD, free delivery) and say "only if true" in its `note`.

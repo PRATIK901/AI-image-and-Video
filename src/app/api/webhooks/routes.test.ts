@@ -22,6 +22,18 @@ vi.mock("@/server/billing/records", () => ({
     creditsExpired: 300,
   }),
 }));
+const mail = vi.hoisted(() => ({ unsubscribed: [] as unknown[] }));
+vi.mock("@/server/email-queue", () => ({
+  drainEmails: async (limit: number) => ({ sent: limit, failed: 0, skipped: 0, busy: 0 }),
+}));
+vi.mock("@/server/notifications", () => ({
+  queueMonthlySummaries: async () => ({ workspaces: 0, queued: 0 }),
+}));
+vi.mock("@/server/email-unsubscribe", () => ({
+  readUnsubscribeToken: (token: string | null) =>
+    token === "good" ? { userId: "u1", category: "monthly_summary" } : null,
+  unsubscribe: async (...args: unknown[]) => (mail.unsubscribed.push(args), true),
+}));
 // after() runs its callback once the answer is sent: here we run it by hand
 vi.mock("next/server", () => ({
   after: (callback: () => Promise<unknown>) => state.later.push(callback),
@@ -53,6 +65,8 @@ const prodia = await import("./prodia/route");
 const cron = await import("../cron/sync-jobs/route");
 const billingCron = await import("../cron/billing/route");
 const billingWebhook = await import("./billing/route");
+const emailCron = await import("../cron/emails/route");
+const unsubscribeRoute = await import("../email/unsubscribe/route");
 
 const post = (route: { POST: (r: Request) => Promise<Response> }, query = "?job=job-1&token=t") =>
   route.POST(
@@ -121,7 +135,11 @@ describe("GET /api/cron/sync-jobs", () => {
     expect((await get("Bearer wrong")).status).toBe(401);
     const response = await get(`Bearer ${"c".repeat(64)}`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ checked: 0, ads: { advanced: 2 } });
+    expect(await response.json()).toMatchObject({
+      checked: 0,
+      ads: { advanced: 2 },
+      emails: { sent: 20 }, // also sends a few waiting emails
+    });
   });
 });
 
@@ -152,5 +170,47 @@ describe("POST /api/webhooks/billing", () => {
       new Request("https://app.example.com/api/webhooks/billing", { method: "POST", body: "{}" }),
     );
     expect(response.status).toBe(404);
+  });
+});
+
+describe("GET /api/cron/emails", () => {
+  it("queues summaries and sends waiting emails, only with the CRON_SECRET", async () => {
+    const get = (auth?: string) =>
+      emailCron.GET(
+        new Request("https://app.example.com/api/cron/emails", {
+          headers: auth ? { authorization: auth } : {},
+        }),
+      );
+    expect((await get()).status).toBe(401);
+    const response = await get(`Bearer ${"c".repeat(64)}`);
+    expect(await response.json()).toEqual({
+      summaries: { workspaces: 0, queued: 0 },
+      emails: { sent: 200, failed: 0, skipped: 0, busy: 0 },
+    });
+  });
+});
+
+describe("/api/email/unsubscribe", () => {
+  const url = (token: string) => `https://app.example.com/api/email/unsubscribe?token=${token}`;
+
+  it("unsubscribes with one click (POST) only with a valid token", async () => {
+    mail.unsubscribed = [];
+    expect((await unsubscribeRoute.POST(new Request(url("bad"), { method: "POST" }))).status).toBe(
+      400,
+    );
+    expect((await unsubscribeRoute.POST(new Request(url("good"), { method: "POST" }))).status).toBe(
+      200,
+    );
+    expect(mail.unsubscribed).toEqual([["u1", "monthly_summary"]]);
+  });
+
+  it("sends people who open the address to the page with a button (no change)", async () => {
+    mail.unsubscribed = [];
+    const response = await unsubscribeRoute.GET(new Request(url("good")));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "https://app.example.com/email/unsubscribe?token=good",
+    );
+    expect(mail.unsubscribed).toEqual([]);
   });
 });

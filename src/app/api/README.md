@@ -9,6 +9,10 @@ Built:
 - `api/webhooks/fal` — POST from fal when a job ends (our token + fal signature) → outputs to R2, commit / refund.
 - `api/webhooks/prodia` — POST with our token: asks Prodia about the job (Prodia has no webhooks).
 - `api/webhooks/fal` also moves the job's ad forward after answering (`advanceAfterJob`, via `after()`).
+- `api/cron/emails` — GET daily (Bearer `CRON_SECRET`): on days 1–3 of a month queues last month's
+  summaries, then sends waiting emails and retries failed ones (`src/server/email-queue.ts`).
+- `api/email/unsubscribe` — POST `?token=…`: one-click unsubscribe (List-Unsubscribe header, signed
+  token); GET goes to the `/email/unsubscribe` page.
 - `api/cron/billing` — GET daily (Bearer `CRON_SECRET`): plans whose month ended become "payment
   due" / ended, and credits whose time is up expire (`runBillingMaintenance`).
 - `api/webhooks/billing` — POST from the payment company → `getPaymentProvider().handleWebhook()`

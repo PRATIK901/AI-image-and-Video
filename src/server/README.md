@@ -102,6 +102,13 @@ Never import anything from here into a client component (`"use client"`).
 - `visitor.ts` — `requestIp()` (the visitor's IP) and `keyedHash(purpose, value)` (HMAC, so IPs and
   emails are stored only as hashes: reports, free trials).
 - `worker-auth.ts` — `isWorkerRequest()`: the render worker's `Bearer WORKER_SECRET` check.
+- `email-queue.ts` — queue-safe email: `queueEmail()` (outbox row with a unique key, sent after the
+  response, never throws), `deliverEmail()`, `drainEmails()` (crons: waiting + retries),
+  `renderEmail()`. Tests: `email-queue.test.ts`.
+- `notifications.ts` — when each email goes out and to whom (welcome, ad ready / failed, low credits,
+  plan activated, monthly summary). Tests: `notifications.test.ts`.
+- `email-unsubscribe.ts` — signed one-click unsubscribe links (`unsubscribeLinks`,
+  `readUnsubscribeToken`, `unsubscribe`). Tests: `email-unsubscribe.test.ts`.
 - `cron-auth.ts` — `isCronRequest()`: the cron routes' `Bearer CRON_SECRET` check.
 - `billing/` — billing without a chosen payment company: `types.ts` (`PaymentProvider`,
   `BillingItem`, `CheckoutResult`), `records.ts` (the Postgres billing functions: plan / top-up

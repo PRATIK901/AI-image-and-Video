@@ -5,6 +5,7 @@ import { renewalGraceDays } from "@config/billing";
 import { getPlan, type PlanId } from "@config/pricing";
 import type { Currency } from "@config/site";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { notifyPlanActivated } from "@/server/notifications";
 
 // What every payment provider writes, through Postgres functions (all in one transaction,
 // service role only; supabase/migrations/20261219152500_billing.sql). Never insert into
@@ -112,6 +113,18 @@ export async function recordPlanPayment(payment: PlanPayment) {
     })
     .single();
   if (error) fail(error);
+  if (!data.already_recorded) {
+    // "Your plan is active" to the owners (queued; never throws)
+    await notifyPlanActivated({
+      workspaceId: payment.workspaceId,
+      paymentId: data.payment_id,
+      planId: payment.planId,
+      periodEnd: payment.periodEnd,
+      amountMinor: payment.amountMinor,
+      currency: payment.currency,
+      reference: payment.reference,
+    });
+  }
   return {
     subscriptionId: data.subscription_id,
     paymentId: data.payment_id,

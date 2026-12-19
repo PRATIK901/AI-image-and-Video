@@ -27,7 +27,7 @@ export async function requestIp(): Promise<string | null> {
  * WEBHOOK_SECRET changes every hash (old trial claims would no longer match).
  */
 export function keyedHash(
-  purpose: "report-ip" | "trial-ip" | "trial-email" | "trial-google",
+  purpose: "report-ip" | "trial-ip" | "trial-email" | "trial-google" | "unsubscribe",
   value: string,
 ) {
   return createHmac("sha256", serverEnv.WEBHOOK_SECRET).update(`${purpose}:${value}`).digest("hex");

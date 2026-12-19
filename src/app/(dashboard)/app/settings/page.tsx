@@ -2,13 +2,15 @@ import { LogOutIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { emailPreferencesContent } from "@config/emails";
 import { appTitle } from "@config/app";
 import { siteConfig } from "@config/site";
 import { signOut } from "@/app/(auth)/actions";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
+import { EmailPreferences } from "@/components/settings/email-preferences";
 import { PanelSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
-import { getAppContext } from "@/server/dashboard";
+import { getAppContext, getEmailPreferences } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("settings") };
 
@@ -23,6 +25,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 async function SettingsContent() {
   const { user, workspace } = await getAppContext();
+  const preferences = await getEmailPreferences(user.id);
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <section aria-labelledby="profile-title" className="rounded-2xl glass p-6">
@@ -63,6 +66,19 @@ async function SettingsContent() {
           </a>
           .
         </p>
+      </section>
+      <section
+        id="email-preferences"
+        aria-labelledby="email-preferences-title"
+        className="scroll-mt-20 rounded-2xl glass p-6 md:col-span-2"
+      >
+        <h2 id="email-preferences-title" className="font-heading text-lg font-semibold">
+          {emailPreferencesContent.title}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{emailPreferencesContent.description}</p>
+        <div className="mt-2 divide-y divide-border">
+          <EmailPreferences initial={preferences} />
+        </div>
       </section>
     </div>
   );

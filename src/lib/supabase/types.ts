@@ -580,6 +580,119 @@ export type Database = {
           },
         ]
       }
+      email_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          id: string
+          last_error: string | null
+          props: NonNullable<Json>
+          provider_message_id: string | null
+          send_after: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["email_status"]
+          template: string
+          to_email: string
+          updated_at: string
+          user_id: string | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          last_error?: string | null
+          props?: NonNullable<Json>
+          provider_message_id?: string | null
+          send_after?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["email_status"]
+          template: string
+          to_email: string
+          updated_at?: string
+          user_id?: string | null
+          workspace_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          last_error?: string | null
+          props?: NonNullable<Json>
+          provider_message_id?: string | null
+          send_after?: string
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["email_status"]
+          template?: string
+          to_email?: string
+          updated_at?: string
+          user_id?: string | null
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_outbox_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "email_outbox_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_preferences: {
+        Row: {
+          ad_updates: boolean
+          created_at: string
+          credit_alerts: boolean
+          monthly_summary: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_updates?: boolean
+          created_at?: string
+          credit_alerts?: boolean
+          monthly_summary?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ad_updates?: boolean
+          created_at?: string
+          credit_alerts?: boolean
+          monthly_summary?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           ad_project_id: string | null
@@ -1746,6 +1859,32 @@ export type Database = {
           subscription_id: string
         }[]
       }
+      claim_email: {
+        Args: { p_id: string; p_max_attempts?: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          id: string
+          last_error: string | null
+          props: NonNullable<Json>
+          provider_message_id: string | null
+          send_after: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["email_status"]
+          template: string
+          to_email: string
+          updated_at: string
+          user_id: string | null
+          workspace_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "email_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_render_task: {
         Args: {
           p_max_attempts?: number
@@ -1822,6 +1961,23 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      due_emails: {
+        Args: { p_limit?: number; p_max_attempts?: number }
+        Returns: {
+          id: string
+        }[]
+      }
+      email_monthly_usage: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          ads_ready: number
+          balance: number
+          credits_added: number
+          credits_used: number
+          images_ready: number
+          workspace_id: string
+        }[]
+      }
       expire_credits: {
         Args: { p_now?: string; p_workspace_id: string }
         Returns: number
@@ -1844,6 +2000,15 @@ export type Database = {
           p_variant_id: string
         }
         Returns: string
+      }
+      finish_email: {
+        Args: {
+          p_error?: string
+          p_id: string
+          p_message_id?: string
+          p_status: Database["public"]["Enums"]["email_status"]
+        }
+        Returns: undefined
       }
       finish_job: {
         Args: {
@@ -2006,6 +2171,7 @@ export type Database = {
         | "trial"
         | "grant"
         | "expire"
+      email_status: "pending" | "sending" | "sent" | "failed" | "skipped"
       job_kind:
         | "script"
         | "voice"
@@ -2203,6 +2369,7 @@ export const Constants = {
         "grant",
         "expire",
       ],
+      email_status: ["pending", "sending", "sent", "failed", "skipped"],
       job_kind: [
         "script",
         "voice",

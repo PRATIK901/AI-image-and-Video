@@ -91,6 +91,11 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
+const adEmails = vi.hoisted(() => [] as string[]);
+vi.mock("@/server/notifications", () => ({
+  notifyAdFinished: async (projectId: string) => void adEmails.push(projectId),
+}));
+
 vi.mock("@/server/jobs", () => {
   class JobError extends Error {
     constructor(
@@ -298,6 +303,7 @@ describe("advanceAd", () => {
   });
 
   it("cancels a clip whose voice-over failed and marks the ad as needing a retry", async () => {
+    adEmails.length = 0;
     setJobs(
       job("body:voice", "succeeded"),
       job("body:avatar", "running"),
@@ -310,6 +316,10 @@ describe("advanceAd", () => {
     });
     expect(variant()).toMatchObject({ status: "failed", error: NEEDS_RETRY });
     expect(fake.submitted).toEqual([]);
+    // the "needs a retry" email is asked for once (a second run changes nothing)
+    expect(adEmails).toEqual([P]);
+    await advanceAd(P);
+    expect(adEmails).toEqual([P]);
   });
 
   it("creates one render task per format with every file, once", async () => {

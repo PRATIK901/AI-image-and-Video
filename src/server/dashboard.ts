@@ -286,6 +286,17 @@ export async function listFavoritePresenterIds(userId: string) {
   return (data ?? []).map((row) => row.presenter_id);
 }
 
+/** The signed-in person's email switches (no row yet = everything on). */
+export async function getEmailPreferences(userId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("email_preferences")
+    .select("ad_updates, credit_alerts, monthly_summary")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data ?? { ad_updates: true, credit_alerts: true, monthly_summary: true };
+}
+
 /**
  * One page of the credit history for the billing page, newest first, with the filters from
  * the address. Rows that change nothing (a finished job's 0) are left out. `total` = all

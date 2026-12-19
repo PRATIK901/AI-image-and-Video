@@ -11,6 +11,7 @@ import type { Database, Json } from "@/lib/supabase/types";
 import { storageKeys } from "@/lib/uploads";
 import { reserveCredits } from "@/server/credits";
 import { checkModeration } from "@/server/moderation";
+import { notifyLowCredits } from "@/server/notifications";
 import { checkJobOutputs } from "@/server/output-safety";
 
 // The job system: one AI request at a provider (an avatar clip, a voice-over, B-roll, …).
@@ -139,12 +140,19 @@ export async function prepareJob(request: CreateJobInput): Promise<{ jobId: stri
 
   const credits = request.credits ?? model.credits;
   if (credits > 0) {
+    let balance: number;
     try {
-      await reserveCredits({ workspaceId: request.workspaceId, amount: credits, jobId: job.id });
+      ({ balance } = await reserveCredits({
+        workspaceId: request.workspaceId,
+        amount: credits,
+        jobId: job.id,
+      }));
     } catch (cause) {
       await failJob(job.id, cause instanceof Error ? cause.message : "No credits");
       throw cause;
     }
+    // took the balance under the low-credit line → email the owners (never throws)
+    await notifyLowCredits({ workspaceId: request.workspaceId, balance, spent: credits });
   }
   return { jobId: job.id };
 }

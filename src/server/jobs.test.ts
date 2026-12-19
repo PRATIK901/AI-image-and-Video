@@ -120,6 +120,10 @@ vi.mock("@/server/credits", () => ({
   reserveCredits: (...args: unknown[]) => fake.reserve(...args),
 }));
 vi.mock("@/server/moderation", () => ({ checkModeration: async () => fake.moderation }));
+const lowCredits = vi.hoisted(() => [] as unknown[]);
+vi.mock("@/server/notifications", () => ({
+  notifyLowCredits: async (input: unknown) => void lowCredits.push(input),
+}));
 
 const jobs = await import("@/server/jobs");
 const {
@@ -174,7 +178,7 @@ beforeEach(() => {
   fake.rpc = [];
   fake.uploads = [];
   fake.moderation = { allowed: true };
-  fake.reserve = vi.fn(async () => ({}));
+  fake.reserve = vi.fn(async () => ({ balance: 150 }));
   const provider = () => ({
     submit: vi.fn(async () => ({ requestId: "req-1" })),
     getStatus: vi.fn(async () => ({ state: "running", queuePosition: null, error: null })),
@@ -224,6 +228,8 @@ describe("prepareJob / submitJob", () => {
       ad_project_id: "project-1",
     });
     expect(fake.reserve).toHaveBeenCalledWith({ workspaceId: WS, amount: 120, jobId });
+    // the balance after the hold goes to the low-credit check
+    expect(lowCredits.at(-1)).toEqual({ workspaceId: WS, balance: 150, spent: 120 });
     expect(fake.providers.fal!.submit).not.toHaveBeenCalled();
 
     expect(await submitJob(jobId, { audio_url: "voice.mp3" })).toBe(true);

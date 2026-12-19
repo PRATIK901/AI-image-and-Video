@@ -4,6 +4,7 @@ import { getPublicUrl } from "@/lib/r2";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { storageKeys } from "@/lib/uploads";
 import { advanceAd } from "@/server/orchestrator";
+import { notifyAdFinished } from "@/server/notifications";
 import { checkImageUrls } from "@/server/output-safety";
 
 // After the render worker finishes a task (POST /api/worker/callback). The task row itself was
@@ -34,7 +35,11 @@ export async function handleRenderCallback(taskId: string): Promise<RenderCallba
     if (task.ad_project_id) await advanceAd(task.ad_project_id);
     return { result: "saved", status: task.status };
   }
-  if (task.status === "failed") return { result: "saved", status: "failed" };
+  if (task.status === "failed") {
+    // the database trigger marked the version failed; once the whole ad ended, email its owner
+    if (task.ad_project_id) await notifyAdFinished(task.ad_project_id);
+    return { result: "saved", status: "failed" };
+  }
   if (task.status !== "succeeded") return { result: "ignored", reason: `task is ${task.status}` };
 
   const { data: variant } = await db
@@ -59,6 +64,8 @@ export async function handleRenderCallback(taskId: string): Promise<RenderCallba
     })
     .eq("id", variant.id);
   if (error) throw new Error(`Couldn't save the ad's poster: ${error.message}`);
+  // the last format of the last version finished → "Your ad is ready" (with this poster)
+  if (task.ad_project_id) await notifyAdFinished(task.ad_project_id);
   return { result: "saved", status: "succeeded" };
 }
 
