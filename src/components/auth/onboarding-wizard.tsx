@@ -2,6 +2,7 @@
 
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import {
   categories,
@@ -13,7 +14,7 @@ import {
 import { currencyForCountry } from "@config/site";
 import { signOut } from "@/app/(auth)/actions";
 import { completeOnboarding } from "@/app/(auth)/onboarding/actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
@@ -114,6 +115,8 @@ export function OnboardingWizard({
   });
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  // The workspace was made, but without the free trial (see completeOnboarding)
+  const [ready, setReady] = useState<{ notice: string; next: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -160,11 +163,25 @@ export function OnboardingWizard({
     startTransition(async () => {
       // On success the server redirects to the dashboard; a result only comes back on failure.
       const result = await completeOnboarding(parsed.data, next);
-      if (result?.error) setServerError(result.error);
+      if ("error" in result) setServerError(result.error);
+      else setReady(result);
     });
   }
 
   const progress = ((step + 1) / steps.length) * 100;
+
+  if (ready) {
+    return (
+      <div role="status" className="rounded-2xl glass p-6">
+        <h1 className="text-2xl font-semibold tracking-tight">{onboardingContent.readyTitle}</h1>
+        <p className="mt-3 text-sm text-muted-foreground">{ready.notice}</p>
+        <Link href={ready.next} className={cn(buttonVariants({ size: "lg" }), "mt-6")}>
+          {onboardingContent.continue}
+          <ArrowRightIcon aria-hidden />
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div>

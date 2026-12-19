@@ -96,4 +96,9 @@ Never import anything from here into a client component (`"use client"`).
   poster). Blocks are logged. Tests: `output-safety.test.ts`.
 - `reports.ts` — "Report this ad": `fileShareReport()` → `file_ad_report()` (limits, hashed IP)
   - an email to `ADMIN_EMAIL`. Tests: `reports.test.ts`.
+- `rate-limit.ts` — Upstash rate limits per user (by plan) and per IP: `slowDownFor(action)` in
+  server actions, `slowDown(action, who)` in routes, `signInSlowDown(email)`, `limitTier()`.
+  Numbers: `config/limits.ts`. Tests: `rate-limit.test.ts`.
+- `visitor.ts` — `requestIp()` (the visitor's IP) and `keyedHash(purpose, value)` (HMAC, so IPs and
+  emails are stored only as hashes: reports, free trials).
 - `worker-auth.ts` — `isWorkerRequest()`: the render worker's `Bearer WORKER_SECRET` check.

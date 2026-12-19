@@ -7,6 +7,7 @@ import {
   type ScriptRequestInput,
 } from "@/lib/validation/script";
 import { getAppContext } from "@/server/dashboard";
+import { slowDownFor } from "@/server/rate-limit";
 import { buildScriptRequest, scriptSettingsProblem, writerProblem } from "@/server/script-request";
 import {
   generateScripts,
@@ -48,6 +49,8 @@ async function buildRequest(
 export async function writeScripts(input: ScriptRequestInput): Promise<WriteScriptsResult> {
   const parsed = scriptRequestSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const built = await buildRequest(parsed.data);
   if ("error" in built) return built;
   try {
@@ -61,6 +64,8 @@ export async function writeScripts(input: ScriptRequestInput): Promise<WriteScri
 export async function writeNewHook(input: HookRequestInput): Promise<NewHookResult> {
   const parsed = hookRequestSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const built = await buildRequest(parsed.data);
   if ("error" in built) return built;
   const { style, hooks, body, cta } = parsed.data;

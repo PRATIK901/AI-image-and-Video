@@ -1461,6 +1461,49 @@ export type Database = {
           },
         ]
       }
+      trial_claims: {
+        Row: {
+          created_at: string
+          email_hash: string
+          google_hash: string | null
+          id: string
+          ip_hash: string | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_hash: string
+          google_hash?: string | null
+          id?: string
+          ip_hash?: string | null
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string
+          google_hash?: string | null
+          id?: string
+          ip_hash?: string | null
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trial_claims_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "trial_claims_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voices: {
         Row: {
           accent: string | null
@@ -1686,15 +1729,23 @@ export type Database = {
           p_country: string
           p_currency: string
           p_declarations: Json
+          p_email_hash: string
           p_full_name: string
+          p_google_hash: string
           p_ip?: unknown
+          p_ip_hash: string
           p_job_role: Database["public"]["Enums"]["job_role"]
+          p_max_trials_per_ip: number
           p_trial_credits: number
           p_user_agent?: string
           p_user_id: string
           p_workspace_name: string
         }
-        Returns: string
+        Returns: {
+          trial_granted: boolean
+          trial_refusal: string
+          workspace_id: string
+        }[]
       }
       file_ad_report: {
         Args: {

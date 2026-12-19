@@ -15,6 +15,7 @@ import {
 import { adConfigSchema, type CreditEstimate } from "@/lib/credit-estimate";
 import { estimateCredits, getBalance, hasTrialOnly } from "@/server/credits";
 import { getAppContext, listBrandKits } from "@/server/dashboard";
+import { slowDownFor } from "@/server/rate-limit";
 import {
   deleteDraftRow,
   getAdPresenter,
@@ -118,6 +119,8 @@ export type GenerateProblem = {
  */
 export async function generateAd(projectId: string, input: unknown): Promise<GenerateProblem> {
   if (!isId(projectId)) return { error: "Your draft isn't saved yet. Please try again." };
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   const trialOnly = await hasTrialOnly(workspace.id);
   // Trial credits only make Standard ads (the database refuses others too).

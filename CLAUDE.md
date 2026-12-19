@@ -232,6 +232,13 @@ All via **fal.ai** unless noted.
 - Public reports only through `reportAd()` → `fileShareReport()` → `file_ad_report()` (limits, IP stored as a keyed hash only); report reasons in `config/safety.ts` must match the database enum `report_reason`. Emails only through `sendEmail()` (`src/lib/email.ts`, Resend; `EMAIL_FROM`, `ADMIN_EMAIL`).
 - Custom presenters stay off ("Coming soon with consent verification", `customPresenters` in `config/safety.ts`) until consent verification exists; never add a presenter upload.
 
+**Abuse limit rules (built in Prompt 37):**
+
+- Every new action that spends credits, calls the text model, reads a user's link or hands out an upload URL starts with `slowDownFor(action)` (`src/server/rate-limit.ts`; routes: `slowDown(action, { userId, workspaceId })` → 429 + `Retry-After`) and returns its message as the error. Numbers live only in `config/limits.ts` (per plan, per IP); messages come from `slowDownMessage()` (`src/lib/rate-limit.ts`). Never put raw IPs or emails into Redis keys.
+- The visitor's IP comes only from `requestIp()`, and stored fingerprints only from `keyedHash(purpose, value)` (`src/server/visitor.ts`, HMAC with `WEBHOOK_SECRET`: never change that secret once there are users).
+- Sign-up: disposable emails are refused with `isDisposableEmail()` (`src/lib/email-rules.ts`) when a code is sent and at onboarding. Free trials are given only by `complete_onboarding()` (one per `normalizeEmail()` hash and Google account, `trialLimits.perIpPerDay` per IP; table `trial_claims`, server only).
+- The email sign-in form sends a Turnstile token (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) as `captchaToken`; Supabase checks it (its CAPTCHA setting holds the secret). Set both together.
+
 **Ad template rules (built in Prompt 35):**
 
 - Ad templates (recipes) live only in `config/templates.ts`; a recipe's choices must be valid ids from `config/hooks.ts`, `config/brand-kit.ts` (tones, end-card text ≤ `CTA_MAX_LENGTH`) and `config/ad-style.ts` (the test checks it). Recipes keep rule 6: no medical / body / income claims, no fake testimonials, never an invented discount, deadline or stock number; set `offer` only where the template is the offer itself (COD, free delivery) and say "only if true" in its `note`.

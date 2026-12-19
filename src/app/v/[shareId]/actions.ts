@@ -1,9 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import { reportLimits, reportReasonIds } from "@config/safety";
 import { fileShareReport, ReportError } from "@/server/reports";
+import { requestIp } from "@/server/visitor";
 
 // "Report this ad" on the public share page. Anyone may report (no sign-in), so the input is
 // checked here and the limits by the database (file_ad_report). `website` is a trap field
@@ -20,13 +20,6 @@ const reportSchema = z.object({
   website: z.string().max(0).optional(),
 });
 
-/** The visitor's IP: the first address of x-forwarded-for (set by Vercel), else x-real-ip. */
-async function visitorIp() {
-  const list = await headers();
-  const forwarded = list.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || list.get("x-real-ip") || null;
-}
-
 export async function reportAd(input: z.input<typeof reportSchema>): Promise<ReportResult> {
   const parsed = reportSchema.safeParse(input);
   if (!parsed.success) {
@@ -35,7 +28,7 @@ export async function reportAd(input: z.input<typeof reportSchema>): Promise<Rep
   }
   const { shareId, variantId, reason, details, email } = parsed.data;
   try {
-    await fileShareReport({ shareId, variantId, reason, details, email, ip: await visitorIp() });
+    await fileShareReport({ shareId, variantId, reason, details, email, ip: await requestIp() });
     return { ok: true };
   } catch (error) {
     if (error instanceof ReportError) return { error: error.message };

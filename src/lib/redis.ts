@@ -1,24 +1,24 @@
 import "server-only";
 
-// Upstash Redis, used for rate limits (e.g. max generations per minute per user).
-// Env: UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN (serverEnv).
-//
-// TODO (rate-limit prompt): run `npm install @upstash/redis @upstash/ratelimit`, create
-//   new Redis({ url, token }) and a Ratelimit with a sliding window, then implement rateLimit.
+import { Redis } from "@upstash/redis";
+import { serverEnv } from "@/lib/env";
 
-export type RateLimitResult = {
-  /** true = allowed, false = too many requests. */
-  success: boolean;
-  /** Requests left in the current window. */
-  remaining: number;
-  /** When the window resets. */
-  resetAt: Date;
-};
+// Upstash Redis (over HTTPS, works on Vercel), used for rate limits: src/server/rate-limit.ts.
+// Env: UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN.
 
-/** Checks and counts one request for `identifier` (e.g. a user id or IP address). */
-export const rateLimit: (
-  identifier: string,
-  options: { limit: number; windowSeconds: number },
-) => Promise<RateLimitResult> = async () => {
-  throw new Error("Not set up yet: src/lib/redis.ts rateLimit (see the TODO in that file).");
-};
+let client: Redis | null | undefined;
+
+/** The Redis client, or null while the two Upstash settings are empty (local development). */
+export function getRedis(): Redis | null {
+  if (client === undefined) {
+    try {
+      client = new Redis({
+        url: serverEnv.UPSTASH_REDIS_REST_URL,
+        token: serverEnv.UPSTASH_REDIS_REST_TOKEN,
+      });
+    } catch {
+      client = null;
+    }
+  }
+  return client;
+}

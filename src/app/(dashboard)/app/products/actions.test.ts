@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Stand-ins: the current workspace, the page reader, the text model, R2, redirects and a tiny
 // in-memory database (products + product_images).
 vi.mock("server-only", () => ({}));
+const limit = vi.hoisted(() => ({ busy: null as string | null, actions: [] as string[] }));
+vi.mock("@/server/rate-limit", () => ({
+  slowDownFor: async (action: string) => (limit.actions.push(action), limit.busy),
+}));
 
 const WS = "11111111-1111-4111-8111-111111111111";
 const OTHER_WS = "22222222-2222-4222-8222-222222222222";
@@ -282,6 +286,17 @@ describe("importProduct", () => {
       error: expect.stringMatching(/30 products in the last hour/),
     });
     expect(state.readCalls).toBe(0);
+  });
+
+  it("asks people who import too fast to slow down, and offers the manual form", async () => {
+    limit.busy = "Slow down a little.";
+    expect(await importProduct("https://glowlabs.in/products/serum")).toMatchObject({
+      error: "Slow down a little. You can also add it by hand below.",
+      prefill: { sourceUrl: "https://glowlabs.in/products/serum" },
+    });
+    limit.busy = null;
+    expect(state.readCalls).toBe(0);
+    expect(limit.actions).toContain("import");
   });
 });
 

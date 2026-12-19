@@ -2,12 +2,16 @@
 
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { z } from "zod";
+import { authContent } from "@config/onboarding";
 import { siteConfig } from "@config/site";
+import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "@/lib/email-rules";
 import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/redirects";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { emailSchema, otpSchema } from "@/lib/validation/auth";
 import { afterSignInPath } from "@/server/account";
+import { signInSlowDown } from "@/server/rate-limit";
 
 // Sign-in actions (run on the server; the forms in src/components/auth call them).
 // Every input is checked again here: anyone can call a server action directly.
@@ -20,6 +24,8 @@ function authErrorMessage(error: AuthError): string {
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
       return "Too many attempts. Please wait a minute and try again.";
+    case "captcha_failed":
+      return authContent.captchaFailed;
     case "otp_expired":
       return "That code is wrong or has expired. Check the email or send a new code.";
     case "email_address_invalid":
@@ -78,18 +84,40 @@ export async function signInWithGoogle(
   redirect(data.url);
 }
 
+const captchaTokenSchema = z.string().min(1).max(4096);
+
 /**
  * Step 1 of email sign-in: email a 6-digit code (creates the account if it's new). The email's
  * link works too (in the same browser): it goes to /auth/callback, then to `next`.
+ * Refuses disposable inboxes and too many codes (per IP / per email, config/limits.ts). With a
+ * Turnstile site key set, the browser's check token goes along: Supabase verifies it (its
+ * CAPTCHA protection must be switched on with the matching secret key).
  */
-export async function sendEmailCode(email: string, next: string): Promise<AuthActionResult> {
+export async function sendEmailCode(
+  email: string,
+  next: string,
+  captchaToken?: string | null,
+): Promise<AuthActionResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (isDisposableEmail(parsed.data)) return { error: DISPOSABLE_EMAIL_MESSAGE };
+
+  const busy = await signInSlowDown(parsed.data);
+  if (busy) return { error: busy.message };
+
+  const token = captchaTokenSchema.safeParse(captchaToken);
+  if (publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !token.success) {
+    return { error: authContent.captchaNeeded };
+  }
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
-    options: { shouldCreateUser: true, emailRedirectTo: callbackUrl(next, "email") },
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: callbackUrl(next, "email"),
+      captchaToken: token.success ? token.data : undefined,
+    },
   });
   return error ? { error: authErrorMessage(error) } : { ok: true };
 }

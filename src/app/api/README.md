@@ -4,7 +4,8 @@ Route Handlers (server-only HTTP endpoints).
 
 Built:
 
-- `api/uploads` — POST: signed link for a browser upload (sign-in, workspace and file checks).
+- `api/uploads` — POST: signed link for a browser upload (sign-in, workspace and file checks; rate
+  limited per user and IP → 429 + `Retry-After`).
 - `api/webhooks/fal` — POST from fal when a job ends (our token + fal signature) → outputs to R2, commit / refund.
 - `api/webhooks/prodia` — POST with our token: asks Prodia about the job (Prodia has no webhooks).
 - `api/webhooks/fal` also moves the job's ad forward after answering (`advanceAfterJob`, via `after()`).

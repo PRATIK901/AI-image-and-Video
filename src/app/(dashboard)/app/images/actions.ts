@@ -12,6 +12,7 @@ import {
   type AnimateSeconds,
 } from "@config/images";
 import { getAppContext } from "@/server/dashboard";
+import { slowDownFor } from "@/server/rate-limit";
 import {
   animateImage,
   deleteStudioImage,
@@ -61,6 +62,8 @@ const setSchema = z.object({
 export async function makeImageSet(input: z.input<typeof setSchema>): Promise<StudioActionResult> {
   const parsed = setSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     const { started } = await orderImageSet({
@@ -80,6 +83,8 @@ export async function applyTool(
 ): Promise<StudioActionResult> {
   const id = uuid.safeParse(imageId);
   if (!id.success || !["cutout", "upscale"].includes(tool)) return { error: "Unknown tool." };
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     const result = await runImageTool({
@@ -100,6 +105,8 @@ export async function makeVideo(imageId: string, seconds: number): Promise<Studi
   if (!(animateOptions.seconds as readonly number[]).includes(seconds)) {
     return { error: "Pick a video length." };
   }
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     const result = await animateImage({

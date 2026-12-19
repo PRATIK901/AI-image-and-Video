@@ -26,6 +26,8 @@ const publicSchema = {
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().startsWith("phc_", "should start with phc_").optional(),
   NEXT_PUBLIC_POSTHOG_HOST: z.url().default("https://us.i.posthog.com"),
+  // Cloudflare Turnstile ("are you human" check) on the email sign-in form. Empty = no check.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
 } satisfies Schema;
 
 /** Server-only secrets. */
@@ -66,6 +68,7 @@ const publicValues: Record<keyof typeof publicSchema, string | undefined> = {
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
   NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 };
 
 type Env<S extends Schema> = { readonly [K in keyof S]: z.output<S[K]> };

@@ -30,6 +30,10 @@ export const authContent = {
   verify: "Verify and continue",
   resend: "Send a new code",
   changeEmail: "Use a different email",
+  // Cloudflare Turnstile check above "Email me a code" (only when the site key is set)
+  captchaNeeded: "Please finish the quick check above, then try again.",
+  captchaFailed:
+    "The quick “are you human” check didn't work or ran out of time. Please try it again.",
   // Right-hand panel with the looping sample ads
   panelTitle: "Real-looking ads. AI presenters. Made in minutes.",
   panelNote: "Every sample is AI-generated and labelled as such.",
@@ -126,4 +130,12 @@ export const onboardingContent = {
   finish: "Create my workspace",
   finishing: "Setting up…",
   failed: "We couldn't finish setting up your workspace. Please try again.",
+  // When the free trial is refused (config/limits.ts, complete_onboarding)
+  readyTitle: "Your workspace is ready",
+  trialRefused: {
+    already_used:
+      "The free trial was already used with this email or Google account, so this workspace starts without free credits. Choose a plan to start making ads.",
+    ip_limit: `We've given several free trials from this internet connection today, so this workspace starts without free credits. Choose a plan, or write to ${siteConfig.supportEmail} if you think this is a mistake.`,
+  },
+  continue: "Go to my workspace",
 };

@@ -27,6 +27,7 @@ SQL files that build the database, applied in order (oldest first) with `npm run
 | `20261219043854_ad_translations.sql`     | `render_tasks.kind` (`render` / `lipsync_prep`, unique per ad, kind and format); the ad's status follows only `render` tasks; caption re-renders skip the cut; a translation needs its version, one per language                                |
 | `20261219065658_image_studio.sql`        | model types `background_removal` / `upscale` / `animation`, one model row per endpoint and type; `studio_images` (the image studio gallery, RLS: members read / delete, Realtime) + a trigger on `jobs` that fills items in when their job ends |
 | `20261219101816_safety.sql`              | model types `safety_check` / `frame_extract`; `reports.reporter_ip_hash` / `share_id` + `file_ad_report()` ("Report this ad" from share pages, limits; service role only); index for moderation blocks in `audit_log`                           |
+| `20261219144837_trial_limits.sql`        | `trial_claims` (free trials given: keyed hashes of email / Google account / IP; server only) + `complete_onboarding()` replaced (one trial per person, a few per IP a day, returns the trial result)                                            |
 
 Rules:
 

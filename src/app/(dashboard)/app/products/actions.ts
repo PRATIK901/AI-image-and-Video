@@ -18,6 +18,7 @@ import {
   type ProductInput,
 } from "@/lib/validation/product";
 import { getAppContext } from "@/server/dashboard";
+import { slowDownFor } from "@/server/rate-limit";
 import { brollSource, copyToProductPhotos, ImageError } from "@/server/images";
 import { summariseProduct } from "@/server/llm";
 import { checkText } from "@/server/moderation";
@@ -177,7 +178,11 @@ export async function importProduct(rawUrl: string): Promise<ImportResult> {
     sourceUrl: url,
   });
 
-  // Each import reads a page and calls the text model: limit them per workspace.
+  // Per user and per IP (counts every try, also failed ones)...
+  const busy = await slowDownFor("import");
+  if (busy) return { error: `${busy} You can also add it by hand below.`, prefill: manual() };
+
+  // ...and each saved import (it read a page and called the text model) per workspace.
   const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })

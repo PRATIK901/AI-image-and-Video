@@ -1,11 +1,11 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
 import { reportReasons, type ReportReasonId } from "@config/safety";
 import { siteConfig } from "@config/site";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { publicEnv, serverEnv } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { keyedHash } from "@/server/visitor";
 
 // "Report this ad" on the public share page (/v/<share id>): the report is saved through the
 // Postgres function file_ad_report() (checks the link, the version and the limits) and the admin
@@ -33,8 +33,7 @@ export class ReportError extends Error {
 }
 
 /** A keyed hash of the IP (the raw address is never stored). */
-export const hashIp = (ip: string) =>
-  createHmac("sha256", serverEnv.WEBHOOK_SECRET).update(`report-ip:${ip}`).digest("hex");
+export const hashIp = (ip: string) => keyedHash("report-ip", ip);
 
 export const shareUrl = (shareId: string) =>
   new URL(`/v/${shareId}`, publicEnv.NEXT_PUBLIC_APP_URL).toString();

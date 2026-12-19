@@ -18,6 +18,7 @@ import {
 import { CaptionEditError, editAdCaptions } from "@/server/captions";
 import { CreditError } from "@/server/credits";
 import { getAppContext } from "@/server/dashboard";
+import { slowDownFor } from "@/server/rate-limit";
 import { OrchestratorError, retryVariant } from "@/server/orchestrator";
 import { writerProblem } from "@/server/script-request";
 import type { ScriptCheck } from "@/server/scripts";
@@ -44,6 +45,8 @@ export type RetryResult = { ok: true } | { error: string; needsCredits?: boolean
 
 export async function retryAd(variantId: string): Promise<RetryResult> {
   if (!z.uuid().safeParse(variantId).success) return { error: "This ad doesn't exist." };
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { workspace } = await getAppContext();
   try {
     await retryVariant(workspace.id, variantId);
@@ -106,6 +109,8 @@ export async function writeHook(
 ): Promise<WriteHookResult> {
   const parsed = writeHookSchema.safeParse({ projectId, style, current });
   if (!parsed.success) return { error: "Couldn't write a hook for this ad." };
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const { workspace } = await getAppContext();
   try {
     return await writeVariationHook(
@@ -140,6 +145,8 @@ export async function makeVariations(
   if (!parsed.success) {
     return { error: `Pick 1 to ${moreVariations.maxPerOrder} hooks.` };
   }
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     const { variantIds } = await orderHookVariations(
@@ -172,6 +179,8 @@ export async function translateScript(
 ): Promise<TranslateScriptResult> {
   const parsed = translateSchema.safeParse({ projectId, variantId, language });
   if (!parsed.success) return { error: "Pick a language to translate into." };
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const { workspace } = await getAppContext();
   try {
     return await translateAdScript(
@@ -201,6 +210,8 @@ export async function makeTranslation(
 ): Promise<MakeTranslationResult> {
   const parsed = makeTranslationSchema.safeParse(order);
   if (!parsed.success) return { error: "Check the language, the voice and the text." };
+  const busy = await slowDownFor("generate");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     await orderTranslation({ workspaceId: workspace.id, userId: user.id }, parsed.data);

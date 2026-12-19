@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ outcome: "ok" as string, calls: [] as unknown[][] }));
 
+const limit = vi.hoisted(() => ({ busy: null as string | null, actions: [] as string[] }));
+vi.mock("@/server/rate-limit", () => ({
+  slowDownFor: async (action: string) => (limit.actions.push(action), limit.busy),
+}));
 vi.mock("@/server/dashboard", () => ({
   getAppContext: async () => ({ user: { id: "user-1" }, workspace: { id: "ws-1" } }),
 }));
@@ -155,6 +159,8 @@ const VARIANT = "00000000-0000-4000-8000-000000000123";
 beforeEach(() => {
   state.outcome = "ok";
   state.calls = [];
+  limit.busy = null;
+  limit.actions = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -167,6 +173,13 @@ describe("retryAd", () => {
   it("refuses a bad id without calling anything", async () => {
     expect(await retryAd("nope")).toEqual({ error: "This ad doesn't exist." });
     expect(state.calls).toEqual([]);
+  });
+
+  it("asks people who go too fast to slow down", async () => {
+    limit.busy = "Slow down a little: wait about 5 minutes.";
+    expect(await retryAd(VARIANT)).toEqual({ error: "Slow down a little: wait about 5 minutes." });
+    expect(state.calls).toEqual([]);
+    expect(limit.actions).toEqual(["generate"]);
   });
 
   it("explains missing credits, and treats an already retried ad as done", async () => {

@@ -5,11 +5,15 @@ import { useActionState, useEffect, useRef, useState, useTransition, type FormEv
 import { authContent, otpLength } from "@config/onboarding";
 import { sendEmailCode, signInWithGoogle, verifyEmailCode } from "@/app/(auth)/actions";
 import { GoogleIcon } from "@/components/auth/google-icon";
+import { Turnstile } from "@/components/auth/turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { publicEnv } from "@/lib/env";
 import { emailSchema } from "@/lib/validation/auth";
 
 const RESEND_SECONDS = 60;
+// Empty = no "are you human" check (local development without Turnstile keys).
+const captchaSiteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 function Spinner() {
   return <Loader2Icon aria-hidden className="animate-spin motion-reduce:animate-none" />;
@@ -31,6 +35,9 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
   const [pending, startTransition] = useTransition();
   const [googleState, googleAction, googlePending] = useActionState(signInWithGoogle, null);
   const codeInput = useRef<HTMLInputElement>(null);
+  // Turnstile: the current token (single use) and a counter that asks the widget for a new one
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   // Count down until "Send a new code" can be used again.
   useEffect(() => {
@@ -47,8 +54,14 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
     setError(null);
     setInputInvalid(false);
     setNotice(null);
+    if (captchaSiteKey && !captchaToken) {
+      setError(authContent.captchaNeeded);
+      return;
+    }
     startTransition(async () => {
-      const result = await sendEmailCode(email, next);
+      const result = await sendEmailCode(email, next, captchaToken);
+      // The token has been used (or refused): the widget makes a new one for the next try.
+      if (captchaSiteKey) setCaptchaReset((count) => count + 1);
       if (result && "error" in result) {
         setError(result.error);
         setInputInvalid(true);
@@ -216,6 +229,10 @@ export function AuthForm({ next, initialError }: { next: string; initialError?: 
             </Button>
           </div>
         </form>
+      )}
+
+      {captchaSiteKey && (
+        <Turnstile siteKey={captchaSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} />
       )}
 
       {/* Announced to screen readers when it changes */}

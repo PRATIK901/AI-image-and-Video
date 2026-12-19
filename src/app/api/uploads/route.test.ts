@@ -7,6 +7,13 @@ const state = vi.hoisted(() => ({
   signed: [] as unknown[],
 }));
 
+const limit = vi.hoisted(() => ({
+  block: null as { message: string; retryAfterSeconds: number } | null,
+  who: [] as unknown[],
+}));
+vi.mock("@/server/rate-limit", () => ({
+  slowDown: async (action: string, who: unknown) => (limit.who.push([action, who]), limit.block),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     auth: { getClaims: async () => ({ data: state.claims ? { claims: state.claims } : null }) },
@@ -36,6 +43,8 @@ beforeEach(() => {
   state.claims = { sub: "user-1" };
   state.isMember = true;
   state.signed = [];
+  limit.block = null;
+  limit.who = [];
 });
 
 describe("POST /api/uploads", () => {
@@ -47,6 +56,17 @@ describe("POST /api/uploads", () => {
     expect(ticket.key).toMatch(new RegExp(`^workspaces/${WS}/logos/[0-9a-f-]{36}\\.png$`));
     expect(ticket.publicUrl).toBe(`https://cdn.example.com/${ticket.key}`);
     expect(state.signed).toEqual([{ key: ticket.key, contentType: "image/png", size: 5000 }]);
+  });
+
+  it("counts uploads per user and says when to come back (429)", async () => {
+    expect((await call(valid)).status).toBe(200);
+    expect(limit.who).toEqual([["upload", { userId: "user-1", workspaceId: WS }]]);
+    limit.block = { message: "Slow down a little.", retryAfterSeconds: 120 };
+    const response = await call(valid);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("120");
+    expect(await response.json()).toEqual({ error: "Slow down a little." });
+    expect(state.signed).toHaveLength(1);
   });
 
   it("refuses visitors who aren't signed in", async () => {

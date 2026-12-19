@@ -3,6 +3,10 @@ import type { ScriptRequest } from "@/server/scripts";
 
 // Stand-ins: the current workspace's product and brand kits, and the script writer.
 vi.mock("server-only", () => ({}));
+const limit = vi.hoisted(() => ({ busy: null as string | null, actions: [] as string[] }));
+vi.mock("@/server/rate-limit", () => ({
+  slowDownFor: async (action: string) => (limit.actions.push(action), limit.busy),
+}));
 
 const WS = "11111111-1111-4111-8111-111111111111";
 const PRODUCT = "00000000-0000-4000-8000-000000000081";
@@ -99,6 +103,17 @@ beforeEach(() => {
 });
 
 describe("writeScripts", () => {
+  it("asks people who write too many scripts to slow down", async () => {
+    limit.busy = "Slow down a little: wait about 5 minutes.";
+    expect(await writeScripts(settings)).toEqual({
+      error: "Slow down a little: wait about 5 minutes.",
+    });
+    expect(state.requests).toEqual([]);
+    limit.busy = null;
+    expect(limit.actions).toEqual(["script"]);
+    limit.actions = [];
+  });
+
   it("checks the user's offer and festival before writing", async () => {
     expect(await writeScripts({ ...settings, offer: "Guaranteed results" })).toEqual({
       error: "Blocked: Guaranteed results",

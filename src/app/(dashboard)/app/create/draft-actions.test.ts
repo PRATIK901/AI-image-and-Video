@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Stand-ins for the workspace, the database helpers, credits, the content check and the
 // orchestrator: these tests check the decisions the actions make.
 vi.mock("server-only", () => ({}));
+const limit = vi.hoisted(() => ({ busy: null as string | null, actions: [] as string[] }));
+vi.mock("@/server/rate-limit", () => ({
+  slowDownFor: async (action: string) => (limit.actions.push(action), limit.busy),
+}));
 
 const WS = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
@@ -158,6 +162,14 @@ describe("priceDraft", () => {
 });
 
 describe("generateAd", () => {
+  it("asks people who start too many ads to slow down", async () => {
+    limit.busy = "Slow down a little.";
+    expect(await generateAd(PROJECT, draft)).toEqual({ error: "Slow down a little." });
+    expect(state.started).toEqual([]);
+    limit.busy = null;
+    expect(limit.actions).toEqual(["generate"]);
+  });
+
   it("starts the ad and opens its status page", async () => {
     await expect(generateAd(PROJECT, draft)).rejects.toThrow(`REDIRECT /app/ads/${PROJECT}`);
     expect(state.started).toEqual([
