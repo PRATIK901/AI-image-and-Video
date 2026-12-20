@@ -19,7 +19,9 @@ export function EmailPreferences({ initial }: { initial: Preferences }) {
     const next = { ...preferences, [category]: on };
     setPreferences(next);
     startTransition(async () => {
-      const result = await saveEmailPreferences(next);
+      const result = await saveEmailPreferences(next).catch(() => ({
+        error: "Couldn't save. Check your connection and try again.",
+      }));
       if ("error" in result) {
         setPreferences(before);
         toast.error(result.error);

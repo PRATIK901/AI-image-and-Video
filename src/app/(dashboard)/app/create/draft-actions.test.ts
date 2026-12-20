@@ -29,11 +29,6 @@ const state = vi.hoisted(() => ({
   alreadyStarted: false,
 }));
 
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(`REDIRECT ${url}`);
-  },
-}));
 vi.mock("@/server/dashboard", () => ({
   getAppContext: async () => ({ user: { id: USER }, workspace: { id: WS, currency: "INR" } }),
   listBrandKits: async () => [{ id: KIT }],
@@ -171,7 +166,7 @@ describe("generateAd", () => {
   });
 
   it("starts the ad and opens its status page", async () => {
-    await expect(generateAd(PROJECT, draft)).rejects.toThrow(`REDIRECT /app/ads/${PROJECT}`);
+    expect(await generateAd(PROJECT, draft)).toEqual({ href: `/app/ads/${PROJECT}` });
     expect(state.started).toEqual([
       expect.objectContaining({
         workspaceId: WS,
@@ -186,12 +181,12 @@ describe("generateAd", () => {
   it("asks for a product photo when B-roll is on", async () => {
     state.photos = 0;
     expect(await generateAd(PROJECT, draft)).toMatchObject({ step: 5 });
-    await expect(generateAd(PROJECT, { ...draft, broll: false })).rejects.toThrow("REDIRECT");
+    expect(await generateAd(PROJECT, { ...draft, broll: false })).toHaveProperty("href");
   });
 
   it("forces Standard and a watermark on trial credits", async () => {
     state.trialOnly = true;
-    await expect(generateAd(PROJECT, draft)).rejects.toThrow("REDIRECT");
+    expect(await generateAd(PROJECT, draft)).toHaveProperty("href");
     expect(state.started[0]).toMatchObject({ watermarked: true, draft: { tier: "standard" } });
   });
 
@@ -227,6 +222,6 @@ describe("generateAd", () => {
 
   it("opens the status page when the ad was already started", async () => {
     state.alreadyStarted = true;
-    await expect(generateAd(PROJECT, draft)).rejects.toThrow("REDIRECT");
+    expect(await generateAd(PROJECT, draft)).toHaveProperty("href");
   });
 });

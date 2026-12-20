@@ -54,7 +54,7 @@ function JobPanel({ found }: { found: AdminJob }) {
   return (
     <section aria-labelledby="job-title" className="space-y-4 rounded-2xl glass p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="job-title" className="font-heading text-lg font-bold">
+        <h2 id="job-title" className="font-heading text-lg font-semibold">
           {job.models?.name ?? "Job"} · {job.kind}
         </h2>
         <Badge variant={statusVariant[job.status]}>{job.status}</Badge>

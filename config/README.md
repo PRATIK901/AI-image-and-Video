@@ -29,6 +29,7 @@ Plain settings files that are not secrets.
   monthly summary days) and the preferences / unsubscribe texts.
 - `safety.ts` — the visible "AI-generated" label default (on for India), "Report this ad" reasons
   (match the database enum `report_reason`) and limits, custom presenters ("coming soon").
+- `commands.ts` — command palette (extra search words, quick actions) and the wizard's shortcut list.
 - `templates.ts` — ad templates: 17 recipes that prefill the create-ad wizard (category, season dates for "Trending now", preview, copy, hook styles, tone, music, captions, end-card text, B-roll directions). Trending logic: `src/lib/templates.ts`.
 - `brand-kit.ts` — brand-kit editor choices: curated caption fonts (with Hindi support flag), CTA presets, end-card styles, tones of voice (with preview captions), defaults for a new kit, `MAX_BRAND_KITS`. Tones and end-card styles are also checked by the database.
 - `voices.ts` — voice languages, genders, styles, MiniMax language boosts, the speed range of the voice picker (0.9–1.15×) and the most characters per voice-over. Styles and boosts are checked by the database too.

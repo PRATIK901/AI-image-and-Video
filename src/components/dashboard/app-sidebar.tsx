@@ -53,7 +53,7 @@ function SidebarView({ pathname }: { pathname: string }) {
     <aside
       aria-label="App"
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface/60 backdrop-blur transition-[width] duration-200 motion-reduce:transition-none lg:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface/60 backdrop-blur transition-[width] duration-200 anchored-[app-sidebar] motion-reduce:transition-none lg:flex",
         collapsed ? "w-[4.5rem]" : "w-64",
       )}
     >
@@ -72,16 +72,19 @@ function SidebarView({ pathname }: { pathname: string }) {
                 aria-current={active ? "page" : undefined}
                 aria-label={collapsed ? item.label : undefined}
                 className={cn(
-                  "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+                  "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,filter] outline-none focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none",
                   collapsed && "justify-center px-0",
                   item.highlight
                     ? "mb-3 bg-brand-gradient text-primary-foreground shadow-[0_0_24px_-8px_var(--brand-violet)] hover:brightness-110"
                     : active
-                      ? "bg-white/[0.07] text-foreground"
+                      ? "bg-white/[0.07] text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand-gradient"
                       : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
                 )}
               >
-                <Icon aria-hidden className="size-[1.1rem] shrink-0" />
+                <Icon
+                  aria-hidden
+                  className="size-[1.1rem] shrink-0 transition-transform group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
+                />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );

@@ -52,6 +52,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Billing (provider-agnostic, "manual" for now): `PaymentProvider` interface + a manual provider (the admin records UPI payments at `/admin/billing`: activate / renew a plan, top-up packs, bonus credits, cancel); plan renewals add the plan's credits; credits expire by rule (plan credits roll over 1 month, top-ups 12 months, trial 14 days) with a daily cron; top-up packs 500 / 1,500 / 4,000 in INR and USD; `/app/billing` (plan, balance, next expiry, filtered credit history, invoices list, "Payments coming soon" contact box); low-credit banner under 200                                                                   | Done — 43 SQL checks + 39 new app tests; real online payments wait for the payment company                                                                                             |
 | Emails (Resend + React Email): dark branded templates — welcome (with the free ads), ad ready (poster + link), ad needs a retry (credits refunded), low credits, plan activated, monthly usage summary; queue-safe outbox (never breaks the main flow, sent after the response, retried by cron, each email once); email preferences in `/app/settings` + one-click unsubscribe; admin preview `/admin/emails`                                                                                                                                                                                                                                | Done — 26 SQL checks + 44 new app tests; real sending needs `RESEND_API_KEY` (+ a verified domain in `EMAIL_FROM`)                                                                     |
 | Admin panel `/admin` (only `ADMIN_EMAILS`): overview (signups, active workspaces, ads made today / 7 / 30 days, revenue, provider cost in ₹, gross margin, failure rate per model, daily charts); users & workspaces (search, credit history, credits ± with a note, plan by hand, suspend); jobs (failed / stuck filters, input / output, ask again, stop + refund, retry, refund a finished job); models (on / off, credits, cost, order, badge; tier presets); reports + blocked-content log; audit log of every admin action                                                                                                              | Done — 18 SQL checks + 23 new app tests; checked against the real database                                                                                                             |
+| Polish: page transitions, hover effects, skeletons shaped like each page, instant rename / delete with undo on failure, a toast for every action, confetti for the first ad, counting credit numbers, command palette (Ctrl / Cmd + K), keyboard shortcuts in the wizard, shared titles and spacing, reduced motion everywhere                                                                                                                                                                                                                                                                                                                | Done — checked in a real browser (computer and phone size)                                                                                                                             |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -108,6 +109,7 @@ I am rich/
 │   ├── app.ts               # Signed-in app: sidebar / tab-bar sections, /app home checklist, app links (adHref, createAdHref)
 │   ├── ad-style.ts          # Create-ad wizard: steps, 5 caption styles, music moods, formats, hook variations, tier examples
 │   ├── generation.ts        # Making an ad: timeline stages, typical seconds per stage (estimates), B-roll fallback prompts
+│   ├── commands.ts          # Command palette: search words, quick actions; the wizard's shortcut list
 │   ├── templates.ts         # Ad templates: 17 recipes that prefill the wizard (category, season dates, preview, copy, B-roll directions)
 │   ├── brand-kit.ts         # Brand-kit choices: caption fonts, CTA presets, end-card styles, tones, defaults
 │   ├── products.ts          # Product limits (benefits, photos, imports per hour), form currencies
@@ -180,7 +182,7 @@ I am rich/
     │                        #   index.tsx (registry: props schema, category, subject), samples.ts + test
     ├── components/
     │   ├── ui/              # 19 restyled shadcn/ui components (incl. Sheet, Accordion)
-    │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor
+    │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor, PageTransition / Reveal, AnimatedNumber
     │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo,
     │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
     │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame,
@@ -246,6 +248,10 @@ I am rich/
     │   ├── email-rules.ts   # Disposable email check, normalizeEmail for trials (+ test)
     │   ├── email.ts         # Resend email (sendEmail: idempotency key, headers, reply-to; emailConfigured)
     │   ├── email-dates.ts   # India-time dates of scheduled emails (last month, day of month) (+ test)
+    │   ├── commands.ts      # Command palette: which items fit the typed words (+ test)
+    │   ├── shortcuts.ts     # Create-ad wizard: which key does what (+ test)
+    │   ├── optimistic-removals.ts # Hide a deleted item at once, bring it back if it fails (+ test)
+    │   ├── confetti.ts      # Confetti burst; first-ad.ts: once per workspace, for the first ad (+ test)
     │   ├── admin-stats.ts   # Overview maths: revenue / cost in ₹, margin, failure rate, today / 7 / 30 days (+ test)
     │   ├── admin-format.ts  # Admin pages: India dates, numbers, page links
     │   ├── billing.ts       # Billing rules without network: periods, expiry dates, creditSchedule, history filters (+ test)
@@ -569,7 +575,7 @@ To change the hero words (headline, sub-headline, stats, trust row): edit `confi
 
 - **Sidebar (computers, `lg` and up):** Create ad (gradient, stands out), My ads, Products, Presenters, Brand kit, Image studio, Templates, Billing & credits, Settings. **Collapse** at the bottom shrinks it to icons (names appear as tooltips); the browser remembers the choice. The current page is highlighted.
 - **Phones and tablets:** a bottom tab bar with Create ad, My ads, Products, Presenters and **More** (a sheet from the bottom with the other 5). It leaves room for the iPhone home bar.
-- **Top bar:** workspace switcher (brand initials + name; lists every workspace you belong to and switches with one click), **live credit balance** (updates by itself within a second when credits are added, reserved or refunded — Supabase Realtime on the credit ledger), **Buy credits** (→ Billing), notifications bell (empty for now: "You're all caught up"), and your avatar menu (Settings, Billing & credits, Help & support, Sign out).
+- **Top bar:** **Search** (the command palette, Ctrl / ⌘ + K; see "Polish"), workspace switcher (brand initials + name; lists every workspace you belong to and switches with one click), **live credit balance** (updates by itself within a second when credits are added, reserved or refunded — Supabase Realtime on the credit ledger), **Buy credits** (→ Billing), notifications bell (empty for now: "You're all caught up"), and your avatar menu (Settings, Billing & credits, Help & support, Sign out).
 - **`/app` home:** greeting by the visitor's own clock ("Good morning, Priya"), **Get set up** checklist (brand kit → first product → first ad; ticks itself from real data and hides when all 3 are done), **paste a product link** box (opens Create ad with the link; pre-filled from sign-up's `?url=`), **Recent ads**, a **credits used, last 14 days** mini bar chart (hover a bar for the day's number; screen readers get a table), and **Ad templates for right now** (the templates trending now, then evergreen picks like New launch and Unboxing; see "Ad templates").
 - **Section pages:** each shows real data when there is some (ads, products, brand kits, presenters, credit history, plan) and a friendly **empty state** otherwise, with a **loading skeleton** in the same shape while data loads. Templates lists the 17 ad templates (see "Ad templates"). Billing shows the balance, current plan (free trial), the 3 plans (buttons say "Coming soon" — no payment provider yet) and every credit in and out. Settings shows profile and workspace details and Sign out.
 - **Not built yet (later prompts):** real notifications, editing settings, payments. (The ad studio, product import and image studio were built later: see their sections.)
@@ -621,6 +627,37 @@ No payment company is chosen yet, so billing is built to work with any of them. 
 - **`/admin/billing`** (only for admins: `ADMIN_EMAILS`; everyone else gets "page not found"): search a workspace by owner email, name or id → its balance, plan, latest credits and payments, and forms to **record a plan payment** (plan, currency, amount received — the plan price is filled in, UPI reference / UTR), **record a top-up**, **give bonus credits** (or a negative correction, with a note the customer sees) and **cancel** (end with its month / now). Every change is in `audit_log` with you as the actor.
 - **Contact details** for the coming-soon box: `siteConfig.supportEmail` and `siteConfig.whatsappNumber` in `config/site.ts` (WhatsApp is shown only when the number is filled in).
 - **Adding a payment company later:** write `src/server/billing/<name>.ts` implementing `PaymentProvider` (its checkout opens the company's payment page; its webhook — `POST /api/webhooks/billing` — checks the signature and calls `recordPlanPayment` / `recordTopUpPayment`), add it to `index.ts`, switch `paymentProviderId`. Ask before adding the paid service.
+
+### Polish: movement, feedback and the keyboard
+
+**Command palette (Ctrl + K, or ⌘ K on a Mac; the Search button; on phones: More → Search).** Type to jump to a section, an ad, a draft, a product, a template or another workspace, or to run an action (add a product, buy credits, credit history, email preferences, help, sign out). ↑ ↓ choose, Enter opens, Esc closes. Ads and products are searched on the server, in your workspace only (`src/server/search.ts`). Search words and actions: `config/commands.ts`.
+
+**Keyboard shortcuts in the create-ad wizard** (press **?** or the small keyboard button for the list):
+
+| Keys             | What happens                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| Ctrl / ⌘ + Enter | Next step, also while typing. On Review it only moves to the Generate button: it never spends credits itself |
+| Ctrl / ⌘ + S     | Save the draft now                                                                                           |
+| N / B            | Next step / back one step                                                                                    |
+| 1 – 7            | Open a step (a step you can't reach yet says what is missing)                                                |
+| ?                | Show the list, with a switch to turn the one-key shortcuts off                                               |
+
+One-key shortcuts never work while you type in a field or while a dialog is open.
+
+**Instant changes ("optimistic").** The screen changes at once and the server follows. If the server refuses, the change is undone and a red message says why:
+
+- favourite presenters, ad names, email switches, drafts, brand-kit logos;
+- deleting ads, products, images / videos and brand kits: you are back on the list at once and the item is gone. Example: deleting an ad that is still being made brings it back with "Part of this ad is still being made".
+
+**Messages (toasts).** Every action says how it went. They show at the top, just under the header, so they never cover the buttons or the phone tab bar.
+
+**First ad.** When a workspace's first ad finishes: confetti and "Your first ad is ready!", once (remembered in the browser; also when the ad finished while you were away). With reduced motion: only the message.
+
+**Movement.** Pages fade in; opening a card slides forward and "← All ads" slides back (the browser's own Back button switches without a slide). The sidebar and bars stay still. Cards lift a little under the mouse. Credit numbers count up or down when they change (top bar, home, Billing, Review, More variations, the pricing calculator).
+
+**Loading.** Each page has a grey placeholder with the same boxes, columns and gaps as the real page (`src/components/dashboard/skeletons.tsx`), so little moves when the data arrives.
+
+**Reduced motion.** With "reduce motion" on in Windows / macOS / the phone, all of this is still: no slides, no lift, no counting, no confetti, no spinning.
 
 ### Admin panel (`/admin`)
 
@@ -1234,11 +1271,11 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 | brand-cyan                 | `#22D3EE`                         | `text-brand-cyan`                              |
 | success / warning / danger | `#22C55E` / `#F59E0B` / `#F43F5E` | `text-success`, `bg-warning/10`, `text-danger` |
 
-**Special classes:** `bg-brand-gradient` (violet→cyan background), `text-brand-gradient` (gradient text), `glass` (frosted panel), `glow-brand` (violet glow).
+**Special classes:** `bg-brand-gradient` (violet→cyan background), `text-brand-gradient` (gradient text), `glass` (frosted panel), `glow-brand` (violet glow), `card-hover` (a card that lifts under the mouse; needs a border), `card-zoom` (the picture inside a `group card-hover` card), `anchored-[name]` (a bar that stays still during page transitions; every name once per page).
 
 **Fonts:** headings (`h1`–`h4`) use Space Grotesk automatically; body uses Inter. Use `font-heading` to apply the heading font elsewhere.
 
-**Components** (`src/components/ui`): Button, Card, Badge, Input, Textarea, Select, Tabs, Dialog, Tooltip, Toast (`sonner`), Skeleton, Avatar, Progress, Switch, Slider, DropdownMenu.
+**Components** (`src/components/ui`): Button, Card, Badge, Input, Textarea, Select, Tabs, Dialog, Tooltip, Toast (`sonner`), Skeleton, Avatar, Progress, Switch, Slider, DropdownMenu, Kbd (key caps: `<Kbd keys={["mod", "K"]} />`).
 
 - Button variants: `default` (primary gradient + glow on hover), `glow`, `secondary`, `outline`, `ghost`, `destructive`, `link`. Sizes: `xs`, `sm`, `default` (40px), `lg`, `icon`…
 - Badge variants: `fast`, `hd`, `premium`, `new` (+ `default`, `secondary`, `outline`, `destructive`).
@@ -1246,6 +1283,9 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 - To make a Button act as a link (Base UI): `<Button nativeButton={false} render={<Link href="/pricing" />}>Pricing</Button>`.
 
 **Motion** (`src/components/motion`): `<FadeIn>`, `<StaggerChildren>` + `<StaggerItem>` (pass `as="ol"` / `as="li"` for a numbered list), `<AnimatedGradient />`, `<GlowCursor />`. Hero sections need `className="relative isolate overflow-hidden"`. All respect the visitor's "reduce motion" setting; the glow cursor only runs on devices with a mouse.
+
+- `<PageTransition>` (already inside `PageContainer` and the marketing / sign-in templates), `<Reveal fallback={<MySkeleton />}>` (a `<Suspense>` whose content fades in), `transitionTypes={goDeeper}` on a link that opens one item, `<AnimatedNumber value={credits} />`.
+- App pages: `PageTitle`, `SectionHeading`, `SectionLink` and `BackLink` from `src/components/dashboard/page-header.tsx`; round filter buttons use `filterChipClass(active)`. **Sizes:** page title 24 px (30 px from tablets up), section heading 18 px, text 14–16 px.
 
 ---
 
@@ -1490,6 +1530,18 @@ npm run format:check
 3. **Real run** (needs `FAL_KEY`, R2, `OPENROUTER_API_KEY`, the tunnel): fill `worker/.env`, start the app, then `cd worker && npm run dev`. Generate an ad; when its steps are ✓, the worker log shows `Claimed … Done`, the status page's Assembly turns ✓ and the ad is **Ready**; R2 has `workspaces/<id>/renders/<ad>/ad-9x16.mp4`. In Supabase `render_tasks`: `status succeeded`, `output_key`, `poster_key`; in `ad_variants`: `thumbnail_key` and `ai_label_embedded = true`.
 4. **Retries:** stop the worker mid-render with Ctrl+C → the task is `queued` again. Delete a voice file from R2 and run → `Failed: Missing file…`, retried twice, then the ad shows Needs retry.
 
+**Polish: movement, feedback, keyboard**
+
+1. `/app` → press **Ctrl + K** (⌘ K on a Mac) → type `serum` (or one of your product names) → your ads and products appear; ↓ and **Enter** open one. Type `diwali` → the Diwali template. Type `add` + Enter → Products opens with the "Add a product" window. On a phone: **More → Search**.
+2. Click through the sidebar → pages fade in, the sidebar stays still. Open an ad, then **← All ads** → it slides back. Reload a page → the grey placeholder has the shape of the page.
+3. Open an ad → **Rename** → the new name shows at once, then "Ad renamed.". Now switch the internet off (browser DevTools → Network → Offline) and rename again → the old name comes back with a red message.
+4. **Delete** a finished or failed ad → you are back in My ads at once, the ad is gone, then "deleted". Try it with an ad that is still being made → it comes back and says why. The same works for products, gallery images and brand kits.
+5. `/app/presenters` → click a few hearts → each one pops, one message.
+6. `/app/create` → press **?** → the shortcut list. Close it, pick a product, press **N**, **B**, **2**. Press **6** on an empty ad → "Finish “Product” first". **Ctrl + S** → "Draft saved.". Type `n` in a text field → it only types.
+7. **Counting credits:** open `/app` in one window and give your workspace bonus credits at `/admin/billing` in another → the number in the top bar counts up.
+8. **Confetti:** in a new workspace, wait until the first ad is ready (with its page open or not). To see it again: DevTools → Application → Local storage → delete the `first-ad-celebrated:…` entry and reload (it only shows while no other ad has finished). Or press **Confetti** at `/design` → "Micro-interactions".
+9. **Reduced motion:** Windows: Settings → Ease of Access → Display → "Show animations" off (or DevTools → Rendering → "prefers-reduced-motion: reduce") → nothing slides, counts or spins, no confetti; messages still appear.
+
 **Admin panel**
 
 1. Put your sign-in email in `ADMIN_EMAILS` in `.env.local` (several: separate with commas) and restart `npm run dev`. Open `/admin` → the menu and the overview (numbers, three charts, failure rate per model). Sign in with another account → `/admin` says "page not found".
@@ -1682,6 +1734,9 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 8. Good to know (gotchas)
 
+- **A server action that calls `redirect()` can't show a message or be undone in the browser.** So create / duplicate / generate return `{ href }` and deletes return `{ ok: true }`, and the button opens the page. Do the same for new actions.
+- **Page transitions use the browser's View Transitions** (through React). Browsers without them switch pages at once. Two elements on one page must never have the same `anchored-[…]` name: the browser then skips the whole transition.
+- **The "first ad" confetti is remembered per browser**, so a teammate (or you on your phone) can see it once too.
 - **Changing models now happens in `/admin/models`**, and `npm run db:seed-models` refuses to undo those changes: when it says the database differs, copy the values into `scripts/seed-models.ts` (so the file stays the record) or run `npm run db:seed-models -- --overwrite`. Keep the presenter / lip-sync / image credits equal to `config/pricing.ts` (the page warns you).
 - **Provider cost is an estimate for fal jobs** (fal doesn't report prices): it is right when "Our cost" in `/admin/models` matches fal's price page. Check fal's invoice now and then. Gross margin compares a period's payments with that period's costs (credits bought this month may be used next month).
 - **Suspension takes effect on the next page or action;** a page already open keeps showing until it reloads. Supabase stops their sign-in token from renewing (within an hour).
@@ -1820,6 +1875,29 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 41 — 2026-12-20 — Polish pass
+
+- **Request:** A polish pass across the whole app: page transitions, hover micro-interactions, skeleton loaders that match real layouts, optimistic UI for likes / renames / deletes, toast messages for every action, confetti when the first ad finishes, animated number counters for credits, a command palette (Ctrl / Cmd + K), keyboard shortcuts in the wizard, consistent spacing and typography. Respect reduced motion. List every improvement. Update the documentation.
+- **Done (every improvement):**
+  - **Page transitions:** every app, admin, marketing and sign-in page fades in; opening an item slides forward, "back" links slide back; sidebar, top bars, phone tab bar and toasts stay still; content fades in when its placeholder goes.
+  - **Hover and press:** cards lift with a soft glow and their picture zooms slightly (ads, templates, presenters, products, gallery, plans, credit packs, drafts, setup checklist, admin tiles); buttons press in; sidebar icons grow and the current page has a gradient line; the heart pops; tabs on the phone react to a tap; back arrows and the credit coin move a little.
+  - **Placeholders:** new ones shaped like the real page for home (5 parts), My ads, an ad, the wizard, products, a product, presenters, templates, image studio, creative maker, brand kit, billing (balance, plans, history) and settings. They say "Loading…" to screen readers.
+  - **Instant changes with undo:** renaming an ad, deleting ads / products / images / brand kits, removing a logo (likes, drafts and email switches already were; they now also survive a lost connection).
+  - **Messages added:** favourite added / removed, draft deleted, draft saved (Ctrl + S), workspace switched, ad duplicated, ad / product / image / brand kit deleted, brand kit created, logo saved / removed, photo added, scripts ready, hook rewritten, ad started, retry started, version ready, version failed, A/B pack and image downloads, signing out. Toasts moved from the bottom to the top: at the bottom they covered the phone tab bar and the wizard's and brand kit's button bars.
+  - **Confetti** for a workspace's first finished ad (our own small canvas, no package), once, with a message.
+  - **Counting credit numbers:** top bar, home chart, Billing balance (both now live), Review (price and what is left), More variations, pricing calculator.
+  - **Command palette** and a Search button; `/app/products?add=1` opens "Add a product".
+  - **Wizard shortcuts** with a list and an off switch. Ctrl + Enter on Review never spends credits.
+  - **Spacing and typography:** one page title, section heading, "View all" link, back link and filter button for all pages; the creative maker got a back link; gallery cards look like the other cards; admin headings follow the same sizes.
+  - **Reduced motion:** a safety net in `globals.css` for everything CSS animates, the missing rules on spinners added, no smooth scrolling in the wizard, no counting, no confetti.
+  - **Fixed on the way:** "photos" was cut in the middle of the word in the wizard's "New product?" box on phones.
+- **Files:**
+  - New: `config/commands.ts`; `src/components/dashboard/command-palette.tsx`, `live-credits.tsx`, `removable-item.tsx`, `filter-chip.ts`; `src/components/create/shortcuts-dialog.tsx`; `src/components/motion/page-transition.tsx`, `animated-number.tsx`; `src/components/ui/kbd.tsx`; `src/app/(marketing)/template.tsx`, `src/app/(auth)/template.tsx`; `src/lib/commands.ts`, `shortcuts.ts`, `optimistic-removals.ts`, `first-ad.ts` (each with a test), `confetti.ts`; `src/server/search.ts`
+  - Changed: `src/app/globals.css`; the `/app` pages; the actions (+ tests) of `ads/[adId]`, `products`, `brand-kit`, `create` and `/app`; `src/server/dashboard.ts`; components in `ads/`, `admin/`, `billing/`, `brand-kit/`, `create/`, `dashboard/`, `images/`, `marketing/`, `presenters/`, `products/`, `templates/`, `ui/`; admin pages; `/design`; `CLAUDE.md`, `DOCUMENTATION.md`, READMEs
+- **New env variables / packages / paid services / database changes:** none.
+- **Verified:** format, lint, typecheck, build, 650 app tests (12 new). In a real browser (Chromium) with the built app, the real database and a temporary test user: palette by keyboard and on a phone, page transitions, rename shown before the server answered and undone while offline, a refused ad delete coming back, deletes of an ad / product / brand kit / draft, all wizard shortcuts and the off switch, confetti once and none after a reload, none with reduced motion, credits counting from 600 to 2,000 live, 11 app pages and 4 public pages at 390 px without sideways scrolling, layout shift of 8 pages at most 0.012 (home was 0.106 before its placeholders were corrected). The test user, its workspace and trial claim were deleted; its `audit_log` rows stay, because that table can't be changed by design.
+- **Not checked:** confetti and "version ready" with a real AI-made ad (the provider keys aren't set yet: the test changed the ad's status in the database); the hearts in the browser (there are no presenters in the database yet); Safari and Firefox.
 
 ### Prompt 40 — 2026-12-19 — Admin panel
 

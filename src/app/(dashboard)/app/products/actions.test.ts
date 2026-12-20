@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Stand-ins: the current workspace, the page reader, the text model, R2, redirects and a tiny
+// Stand-ins: the current workspace, the page reader, the text model, R2 and a tiny
 // in-memory database (products + product_images).
 vi.mock("server-only", () => ({}));
 const limit = vi.hoisted(() => ({ busy: null as string | null, actions: [] as string[] }));
@@ -37,11 +37,6 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ refresh: () => (state.refreshed += 1) }));
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw Object.assign(new Error("NEXT_REDIRECT"), { url });
-  },
-}));
 vi.mock("@/server/dashboard", () => ({
   getAppContext: async () => ({
     user: { id: USER },
@@ -416,8 +411,8 @@ describe("addProductPhoto", () => {
 });
 
 describe("deleteProduct", () => {
-  it("deletes the product and its photo files, then opens the list", async () => {
-    await expect(deleteProduct(PRODUCT)).rejects.toMatchObject({ url: "/app/products" });
+  it("deletes the product and its photo files", async () => {
+    expect(await deleteProduct(PRODUCT)).toEqual({ ok: true });
     expect(products().map((row) => row.id)).toEqual([OTHER_PRODUCT]);
     expect(state.deleted.sort()).toEqual([KEY("one"), KEY("two")]);
   });

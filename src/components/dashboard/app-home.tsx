@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import {
   HomeChecklist,
   HomeFestivals,
@@ -8,43 +7,43 @@ import {
   HomeUsage,
 } from "@/components/dashboard/home/home-sections";
 import { PageContainer } from "@/components/dashboard/page-header";
-import { CardGridSkeleton, PanelSkeleton } from "@/components/dashboard/skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  HomeHeaderSkeleton,
+  PasteLinkSkeleton,
+  RecentAdsSkeleton,
+  TemplateRowSkeleton,
+  UsageSkeleton,
+} from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 
 /** /app home: greeting, setup checklist, paste box, recent ads, usage chart, festivals. */
 export function AppHome({ searchParams }: { searchParams: PageProps<"/app">["searchParams"] }) {
   return (
     <PageContainer>
       <div className="space-y-8">
-        <Suspense
-          fallback={
-            <div aria-busy="true" aria-label="Loading" className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-10 w-72" />
-            </div>
-          }
-        >
+        <Reveal fallback={<HomeHeaderSkeleton />}>
           <HomeHeader />
-        </Suspense>
-        <Suspense fallback={<PanelSkeleton className="h-44" />}>
+        </Reveal>
+        {/* No placeholder: once set up, people have no checklist and the page would jump. */}
+        <Reveal fallback={null}>
           <HomeChecklist />
-        </Suspense>
-        <Suspense fallback={<PanelSkeleton className="h-24" />}>
+        </Reveal>
+        <Reveal fallback={<PasteLinkSkeleton />}>
           <HomeQuickStart searchParams={searchParams} />
-        </Suspense>
+        </Reveal>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <Suspense fallback={<CardGridSkeleton count={4} tall />}>
+            <Reveal fallback={<RecentAdsSkeleton />}>
               <HomeRecentAds />
-            </Suspense>
+            </Reveal>
           </div>
-          <Suspense fallback={<PanelSkeleton className="h-72" />}>
+          <Reveal fallback={<UsageSkeleton />}>
             <HomeUsage />
-          </Suspense>
+          </Reveal>
         </div>
-        <Suspense fallback={<CardGridSkeleton count={4} />}>
+        <Reveal fallback={<TemplateRowSkeleton />}>
           <HomeFestivals />
-        </Suspense>
+        </Reveal>
       </div>
     </PageContainer>
   );

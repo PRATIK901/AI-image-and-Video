@@ -5,18 +5,21 @@ import {
   ArrowRightIcon,
   CheckIcon,
   CloudIcon,
+  KeyboardIcon,
   LoaderCircleIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { toast } from "sonner";
 import { wizardSteps } from "@config/ad-style";
 import { createAdHref } from "@config/app";
 import { languageById } from "@config/scripts";
 import { saveDraft } from "@/app/(dashboard)/app/create/draft-actions";
+import { ShortcutsDialog, useSingleKeys } from "@/components/create/shortcuts-dialog";
 import { StepFormats } from "@/components/create/step-formats";
 import { StepPresenter } from "@/components/create/step-presenter";
 import { StepProduct } from "@/components/create/step-product";
-import { StepReview } from "@/components/create/step-review";
+import { generateButtonId, StepReview } from "@/components/create/step-review";
 import { StepScript } from "@/components/create/step-script";
 import { StepStyle } from "@/components/create/step-style";
 import { StepVoice } from "@/components/create/step-voice";
@@ -25,11 +28,13 @@ import { WizardProgress } from "@/components/create/wizard-progress";
 import type { ScriptFlags } from "@/components/scripts/script-editor";
 import { Button } from "@/components/ui/button";
 import { draftProblems, type AdDraft } from "@/lib/ad-draft";
+import { isTypingTarget, wizardShortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 
 // The create-ad wizard (/app/create): 7 steps with a progress bar and sliding transitions.
 // Every change is saved as a draft (ad_projects, status "draft") about a second later, and the
 // address becomes /app/create?draft=<id>, so the user can leave and come back.
+// Keyboard shortcuts ("?" lists them): src/lib/shortcuts.ts.
 
 const SAVE_DELAY_MS = 900;
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -74,6 +79,8 @@ export function AdWizard({
   const [direction, setDirection] = useState(1);
   const [shownProblem, setShownProblem] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>(initialProjectId ? "saved" : "idle");
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const singleKeys = useSingleKeys();
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Saving: one save at a time, the newest draft wins.
@@ -142,7 +149,8 @@ export function AdWizard({
     if (target === draft.step) return;
     setDirection(target > draft.step ? 1 : -1);
     change({ step: target });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
     // move keyboard / screen-reader focus to the new step's heading
     window.requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
   }
@@ -160,10 +168,50 @@ export function AdWizard({
     return projectId.current;
   }
 
+  /** A step by its number key: only when the steps before it are done. */
+  function openStep(target: number) {
+    if (target <= draft.step || reachable(target - 1)) {
+      goTo(target);
+      return;
+    }
+    const missing = wizardSteps.find((item) => problems[item.id]);
+    if (missing) toast.info(`Finish “${missing.label}” first. ${problems[missing.id]}`);
+  }
+
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    // a dialog (or the command palette) is open: its own keys count
+    if (event.defaultPrevented || document.querySelector("[role=dialog]")) return;
+    const shortcut = wizardShortcut(event, {
+      typing: isTypingTarget(event.target),
+      singleKeys,
+      steps: wizardSteps.length,
+    });
+    if (!shortcut) return;
+    event.preventDefault();
+    if (shortcut.type === "help") setShortcutsOpen(true);
+    else if (shortcut.type === "step") openStep(shortcut.step);
+    else if (shortcut.type === "back") goTo(Math.max(1, draft.step - 1));
+    else if (shortcut.type === "save") {
+      void flush().then((id) => {
+        if (id && !dirty.current) toast.success("Draft saved.", { id: "draft-saved" });
+        else toast.error("Couldn't save the draft. Check your connection.", { id: "draft-saved" });
+      });
+    } else if (step.id === "review") {
+      // Generating spends credits: only point at the button, the user presses it.
+      document.getElementById(generateButtonId)?.focus();
+    } else next();
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onShortcut(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+
   const stepProps = { draft, change, data };
 
   return (
     <div className="space-y-6">
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <div className="space-y-3">
         <WizardProgress
           current={draft.step}
@@ -175,7 +223,21 @@ export function AdWizard({
           <p className="text-muted-foreground">
             Step {draft.step} of {wizardSteps.length}
           </p>
-          <SaveStatus state={saveState} onRetry={() => void flush()} />
+          <div className="flex items-center gap-2">
+            <SaveStatus state={saveState} onRetry={() => void flush()} />
+            {/* keyboards only: not on phones and tablets */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="hidden pointer-fine:inline-flex"
+            >
+              <KeyboardIcon aria-hidden />
+            </Button>
+          </div>
         </div>
       </div>
 

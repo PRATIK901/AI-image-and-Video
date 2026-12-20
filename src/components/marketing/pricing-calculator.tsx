@@ -15,6 +15,7 @@ import {
 } from "@config/pricing";
 import { formatPrice, siteConfig } from "@config/site";
 import { useCurrency } from "@/components/marketing/pricing-currency";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import {
@@ -113,7 +114,7 @@ export function PricingCalculator() {
           <p className="text-sm text-muted-foreground">
             {ads} {tierName} {ads === 1 ? "ad" : "ads"} ={" "}
             <span className="font-semibold text-foreground">
-              {formatNumber(creditsNeeded)} credits
+              <AnimatedNumber value={creditsNeeded} /> credits
             </span>{" "}
             a month
           </p>

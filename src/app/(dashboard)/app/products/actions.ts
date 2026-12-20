@@ -1,9 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { appHref } from "@config/app";
 import { productLimits } from "@config/products";
 import { moderationUnavailable } from "@/lib/moderation";
 import { normalizeProductUrl } from "@/lib/product-url";
@@ -497,7 +495,7 @@ export async function addPhotoFromGallery(
 }
 
 /** Deletes a product and its photo files. Ads made from it keep their files. */
-export async function deleteProduct(productId: string): Promise<{ error: string }> {
+export async function deleteProduct(productId: string): Promise<{ ok: true } | { error: string }> {
   const found = await findProduct(productId);
   if (!found) return { error: NOT_FOUND };
   const { data: photos } = await found.supabase
@@ -508,5 +506,5 @@ export async function deleteProduct(productId: string): Promise<{ error: string 
   const { error } = await found.supabase.from("products").delete().eq("id", found.product.id);
   if (error) return { error: "Couldn't delete the product. Please try again." };
   await deleteFiles((photos ?? []).map((photo) => photo.storage_key));
-  redirect(appHref("products"));
+  return { ok: true };
 }

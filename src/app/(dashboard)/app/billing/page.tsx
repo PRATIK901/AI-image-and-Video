@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { appHref, appTitle } from "@config/app";
 import { jobKindLabels, ledgerEntryLabels, ledgerHistory } from "@config/billing";
 import {
@@ -23,9 +22,16 @@ import {
 import { formatPrice } from "@config/site";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { LedgerFilters } from "@/components/billing/ledger-filters";
+import { LiveCredits } from "@/components/dashboard/live-credits";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { ListSkeleton, PanelSkeleton } from "@/components/dashboard/skeletons";
+import { PageContainer, PageHeader, SectionHeading } from "@/components/dashboard/page-header";
+import {
+  BalanceSkeleton,
+  HistorySkeleton,
+  ListSkeleton,
+  PlansSkeleton,
+} from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { Badge } from "@/components/ui/badge";
 import {
   creditSchedule,
@@ -82,7 +88,7 @@ async function BalanceAndPlan() {
         <h2 className="text-sm font-medium text-muted-foreground">Credit balance</h2>
         <p className="mt-2 flex items-center gap-2 font-heading text-4xl font-bold tabular-nums">
           <CoinsIcon aria-hidden className="size-7 text-brand-cyan" />
-          {format(credits)}
+          <LiveCredits workspaceId={workspace.id} initial={credits} name="billing" />
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           About {adsFor(credits)} standard ads ({creditCosts.standardAd.credits} credits each)
@@ -117,7 +123,7 @@ async function PlansAndPacks() {
           return (
             <article
               key={plan.id}
-              className="flex flex-col rounded-2xl border border-border bg-surface p-5"
+              className="flex card-hover flex-col rounded-2xl border border-border bg-surface p-5"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-heading text-lg font-semibold">{plan.name}</h3>
@@ -155,7 +161,7 @@ async function PlansAndPacks() {
           {topUpPacks.map((pack) => (
             <article
               key={pack.id}
-              className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+              className="flex card-hover flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
             >
               <div>
                 <p className="font-heading text-xl font-bold tabular-nums">
@@ -336,32 +342,32 @@ export default function BillingPage({ searchParams }: PageProps<"/app/billing">)
         description="Your balance, plan, extra credits and every credit in and out."
       />
       <div className="space-y-10">
-        <Suspense fallback={<PanelSkeleton className="h-36" />}>
+        <Reveal fallback={<BalanceSkeleton />}>
           <BalanceAndPlan />
-        </Suspense>
+        </Reveal>
         <section aria-labelledby="plans-title">
-          <h2 id="plans-title" className="mb-4 font-heading text-lg font-semibold">
+          <SectionHeading id="plans-title" className="mb-4">
             Plans and credits
-          </h2>
-          <Suspense fallback={<PanelSkeleton className="h-56" />}>
+          </SectionHeading>
+          <Reveal fallback={<PlansSkeleton />}>
             <PlansAndPacks />
-          </Suspense>
+          </Reveal>
         </section>
         <section id="history" aria-labelledby="history-title" className="scroll-mt-20">
-          <h2 id="history-title" className="mb-4 font-heading text-lg font-semibold">
+          <SectionHeading id="history-title" className="mb-4">
             Credit history
-          </h2>
-          <Suspense fallback={<ListSkeleton rows={4} />}>
+          </SectionHeading>
+          <Reveal fallback={<HistorySkeleton />}>
             <CreditHistory searchParams={searchParams} />
-          </Suspense>
+          </Reveal>
         </section>
         <section aria-labelledby="invoices-title">
-          <h2 id="invoices-title" className="mb-4 font-heading text-lg font-semibold">
+          <SectionHeading id="invoices-title" className="mb-4">
             Invoices
-          </h2>
-          <Suspense fallback={<ListSkeleton rows={2} />}>
+          </SectionHeading>
+          <Reveal fallback={<ListSkeleton rows={2} />}>
             <Invoices />
-          </Suspense>
+          </Reveal>
         </section>
       </div>
     </PageContainer>

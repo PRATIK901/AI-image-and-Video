@@ -1,21 +1,20 @@
-import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { adFormats, captionStyles, musicMoods, translations } from "@config/ad-style";
 import { appHref, appTitle, createAdHref } from "@config/app";
 import { labelOf } from "@config/labels";
 import { adLanguageNames, languageById, scriptLanguages, upcomingLanguages } from "@config/scripts";
-import { AdActions } from "@/components/ads/ad-actions";
+import { AdHeader } from "@/components/ads/ad-actions";
 import { AdStatus } from "@/components/ads/ad-status";
-import { PageContainer } from "@/components/dashboard/page-header";
-import { CardGridSkeleton } from "@/components/dashboard/skeletons";
+import { BackLink, PageContainer } from "@/components/dashboard/page-header";
+import { AdSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { readAdDraft } from "@/lib/ad-draft";
 import { mediaBaseOrNull } from "@/lib/r2";
 import {
   getAdProject,
   getAppContext,
+  hasReadyAds,
   listProjectProgress,
   listProjectVariants,
   listVoices,
@@ -34,12 +33,13 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
   // Not sent off yet: continue it in the wizard.
   if (project.status === "draft") redirect(createAdHref({ draft: project.id }));
 
-  const [variants, progress, presets, prices, voices] = await Promise.all([
+  const [variants, progress, presets, prices, voices, otherAdsReady] = await Promise.all([
     listProjectVariants(workspace.id, project.id),
     listProjectProgress(workspace.id, project.id),
     getTierPresets(),
     getCreditPrices(),
     listVoices(),
+    hasReadyAds(workspace.id, project.id),
   ]);
   const settings = readAdDraft(project.settings);
   // "Make more variations": the script's hooks and the tier's extra-hook price (models table)
@@ -82,22 +82,16 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4">
-        <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-bold tracking-tight break-words sm:text-3xl">
-            {project.name}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{details.join(" · ")}</p>
-        </div>
-        <AdActions
-          projectId={project.id}
-          name={project.name}
-          shareUrl={project.share_id ? shareUrl(project.share_id) : null}
-          versions={variants.length}
-        />
-      </div>
+      <AdHeader
+        projectId={project.id}
+        name={project.name}
+        details={details.join(" · ")}
+        shareUrl={project.share_id ? shareUrl(project.share_id) : null}
+        versions={variants.length}
+      />
       <AdStatus
         projectId={project.id}
+        firstAdOf={otherAdsReady ? null : workspace.id}
         brollClips={brollClips}
         variations={variations}
         translations={translationOptions}
@@ -131,16 +125,10 @@ async function AdContent({ params }: { params: PageProps<"/app/ads/[adId]">["par
 export default function AdPage({ params }: PageProps<"/app/ads/[adId]">) {
   return (
     <PageContainer>
-      <Link
-        href={appHref("ads")}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeftIcon aria-hidden className="size-4" />
-        All ads
-      </Link>
-      <Suspense fallback={<CardGridSkeleton count={3} tall />}>
+      <BackLink href={appHref("ads")}>All ads</BackLink>
+      <Reveal fallback={<AdSkeleton />}>
         <AdContent params={params} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

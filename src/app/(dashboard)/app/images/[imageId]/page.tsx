@@ -2,7 +2,6 @@ import { ImageOffIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { appHref, appTitle } from "@config/app";
 import {
   brandKitDefaults,
@@ -12,8 +11,9 @@ import {
 } from "@config/brand-kit";
 import { captionFontFamily } from "@/components/brand-kit/caption-fonts";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { PanelSkeleton } from "@/components/dashboard/skeletons";
+import { BackLink, PageContainer, PageHeader } from "@/components/dashboard/page-header";
+import { CreativeSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { CreativeEditor } from "@/components/images/creative-editor";
 import { Button } from "@/components/ui/button";
 import { publicUrlOrNull } from "@/lib/r2";
@@ -81,13 +81,14 @@ async function Editor({ params }: { params: PageProps<"/app/images/[imageId]">["
 export default function CreativePage({ params }: PageProps<"/app/images/[imageId]">) {
   return (
     <PageContainer>
+      <BackLink href={appHref("images")}>Image studio</BackLink>
       <PageHeader
         title="Ad creative maker"
         description="Add your headline, offer, badge, button and logo, then export for feed and stories."
       />
-      <Suspense fallback={<PanelSkeleton className="h-[70dvh]" />}>
+      <Reveal fallback={<CreativeSkeleton />}>
         <Editor params={params} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

@@ -190,7 +190,7 @@ export function DemoCard({ className }: { className?: string }) {
                 {stage === TYPING && (
                   <span
                     aria-hidden
-                    className="ml-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-foreground"
+                    className="ml-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-foreground motion-reduce:animate-none"
                   />
                 )}
               </p>

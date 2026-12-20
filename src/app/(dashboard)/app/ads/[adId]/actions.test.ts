@@ -68,11 +68,6 @@ vi.mock("@/server/captions", () => ({
   },
 }));
 vi.mock("@/server/credits", () => ({ CreditError: errors.CreditError }));
-vi.mock("next/navigation", () => ({
-  redirect: (to: string) => {
-    throw Object.assign(new Error("NEXT_REDIRECT"), { to });
-  },
-}));
 vi.mock("@/server/ads", () => ({
   AD_NAME_MAX: 120,
   AdActionError: errors.AdActionError,
@@ -267,10 +262,10 @@ describe("share / rename / duplicate / remove", () => {
     expect(await rename(PROJECT, "x".repeat(500))).toMatchObject({ error: expect.any(String) });
   });
 
-  it("opens the wizard with the copy, and goes back to the library after deleting", async () => {
-    await expect(duplicate(PROJECT)).rejects.toMatchObject({ to: "/app/create?draft=draft-9" });
+  it("returns where the copy opens, and says when the ad is deleted", async () => {
+    expect(await duplicate(PROJECT)).toEqual({ href: "/app/create?draft=draft-9" });
     expect(state.calls).toContainEqual(["duplicate", "ws-1", "user-1", PROJECT]);
-    await expect(remove(PROJECT)).rejects.toMatchObject({ to: "/app/ads" });
+    expect(await remove(PROJECT)).toEqual({ ok: true });
     state.outcome = "busy";
     expect(await remove(PROJECT)).toEqual({ error: "Still being made." });
     state.outcome = "boom";

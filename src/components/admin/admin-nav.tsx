@@ -11,7 +11,10 @@ import { cn } from "@/lib/utils";
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin" className="border-b border-border bg-surface/80 backdrop-blur">
+    <nav
+      aria-label="Admin"
+      className="border-b border-border bg-surface/80 backdrop-blur anchored-[admin-nav]"
+    >
       <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm sm:px-6">
         <li className="mr-2 flex items-center font-heading font-bold">Admin</li>
         {adminNav.map((item) => {
@@ -23,7 +26,7 @@ export function AdminNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                  "block rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
                   active && "bg-white/10 text-foreground",
                 )}
               >

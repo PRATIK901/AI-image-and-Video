@@ -1,9 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { appHref, brandKitHref } from "@config/app";
+import { brandKitHref } from "@config/app";
 import { brandKitDefaults, MAX_BRAND_KITS } from "@config/brand-kit";
 import { deleteObject, getObjectInfo } from "@/lib/r2";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -46,8 +45,11 @@ async function deleteFiles(keys: (string | null)[]) {
   }
 }
 
-/** Makes a new kit with the default settings and opens it. The first kit becomes the default. */
-export async function createBrandKit(): Promise<{ error: string }> {
+/**
+ * Makes a new kit with the default settings; `href` opens it in the editor. The first kit
+ * becomes the default.
+ */
+export async function createBrandKit(): Promise<{ href: string } | { error: string }> {
   const { workspace } = await getAppContext();
   const supabase = await createSupabaseServerClient();
   const { count } = await supabase
@@ -81,7 +83,7 @@ export async function createBrandKit(): Promise<{ error: string }> {
     console.error("Brand kit not created:", error?.message);
     return { error: "Couldn't create the brand kit. Please try again." };
   }
-  redirect(brandKitHref(data.id));
+  return { href: brandKitHref(data.id) };
 }
 
 /** Saves everything in the editor except the logos (those save on upload). */
@@ -185,7 +187,7 @@ export async function setDefaultBrandKit(kitId: string): Promise<ActionResult> {
  * Deletes a kit and its logo files. Ads made with it keep their files (the link is cleared).
  * If it was the default, the oldest remaining kit becomes the default.
  */
-export async function deleteBrandKit(kitId: string): Promise<{ error: string }> {
+export async function deleteBrandKit(kitId: string): Promise<{ ok: true } | { error: string }> {
   const found = await findKit(kitId);
   if (!found) return { error: NOT_FOUND };
   const { kit, workspace, supabase } = found;
@@ -204,5 +206,5 @@ export async function deleteBrandKit(kitId: string): Promise<{ error: string }> 
       .maybeSingle();
     if (next) await supabase.rpc("set_default_brand_kit", { p_kit_id: next.id });
   }
-  redirect(appHref("brandKit"));
+  return { ok: true };
 }

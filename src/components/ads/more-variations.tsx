@@ -13,6 +13,7 @@ import {
   type MakeVariationsResult,
 } from "@/app/(dashboard)/app/ads/[adId]/actions";
 import { Badge } from "@/components/ui/badge";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -266,7 +267,7 @@ export function MoreVariations({
           <p aria-live="polite" className="text-sm text-muted-foreground">
             {chosen.length} new ad{chosen.length === 1 ? "" : "s"} ·{" "}
             <span className="font-medium text-foreground">
-              {chosen.length * pricePerHook} credits
+              <AnimatedNumber value={chosen.length * pricePerHook} /> credits
             </span>
           </p>
           <div className="flex gap-2">

@@ -195,10 +195,16 @@ export function BrandKitEditor({
   }, [dirty]);
 
   function removeLogo(variant: LogoVariant) {
+    const before = logos[variant];
+    setLogos((current) => ({ ...current, [variant]: null })); // gone at once
     startSaving(async () => {
       const result = await removeKitLogo(kitId, variant);
-      if (result?.error) toast.error(result.error);
-      else setLogos((current) => ({ ...current, [variant]: null }));
+      if (result?.error) {
+        setLogos((current) => ({ ...current, [variant]: before })); // put it back
+        toast.error(result.error);
+      } else {
+        toast.success("Logo removed.");
+      }
     });
   }
 
@@ -301,6 +307,7 @@ export function BrandKitEditor({
                     const result = await saveKitLogo(kitId, variant, file);
                     if (result?.error) return result;
                     setLogos((current) => ({ ...current, [variant]: file.publicUrl }));
+                    toast.success("Logo saved.");
                     void readPalette(file.publicUrl, true);
                   }}
                   className={cn(variant === "dark" && "[&_img]:bg-black")}

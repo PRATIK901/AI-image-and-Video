@@ -1,10 +1,10 @@
 import { UsersRoundIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { appTitle } from "@config/app";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { CardGridSkeleton } from "@/components/dashboard/skeletons";
+import { PresentersSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { CustomPresenterCard } from "@/components/presenters/custom-presenter-card";
 import { PresenterBrowser } from "@/components/presenters/presenter-browser";
 import { publicUrlOrNull } from "@/lib/r2";
@@ -57,9 +57,9 @@ export default function PresentersPage() {
       <div className="mb-6">
         <CustomPresenterCard />
       </div>
-      <Suspense fallback={<CardGridSkeleton count={10} tall />}>
+      <Reveal fallback={<PresentersSkeleton />}>
         <PresenterLibrary />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

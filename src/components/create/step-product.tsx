@@ -26,11 +26,11 @@ export function StepProduct({ draft, change, data }: StepProps) {
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-gradient text-white">
             <LinkIcon aria-hidden className="size-5" />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="font-medium">
               {data.importUrl ? "Import the product you came with" : "New product?"}
             </p>
-            <p className="text-sm break-all text-muted-foreground">
+            <p className="text-sm wrap-anywhere text-muted-foreground">
               {data.importUrl ||
                 "Paste its link: we read the name, price, photos and benefits for you."}
             </p>
@@ -65,10 +65,8 @@ export function StepProduct({ draft, change, data }: StepProps) {
                 <label
                   key={product.id}
                   className={cn(
-                    "group relative cursor-pointer overflow-hidden rounded-2xl border bg-surface transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring motion-reduce:transition-none",
-                    selected
-                      ? "border-brand-violet ring-1 ring-brand-violet"
-                      : "border-border hover:border-border-strong",
+                    "group relative card-hover cursor-pointer overflow-hidden rounded-2xl border bg-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                    selected ? "border-brand-violet ring-1 ring-brand-violet" : "border-border",
                   )}
                 >
                   <input

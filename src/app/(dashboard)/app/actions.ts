@@ -4,6 +4,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/server/account";
+import { getAppContext } from "@/server/dashboard";
+import { searchWorkspace, type WorkspaceMatches } from "@/server/search";
 
 /**
  * Makes another workspace the current one (profiles.default_workspace_id). Row Level Security
@@ -21,4 +23,12 @@ export async function switchWorkspace(workspaceId: string): Promise<{ error: str
     .eq("id", user.id);
   if (error) return { error: "Couldn't switch workspace." };
   refresh();
+}
+
+/** Ads, drafts and products whose name fits (the command palette). Nothing found on a problem. */
+export async function searchApp(query: string): Promise<WorkspaceMatches> {
+  const text = z.string().max(200).safeParse(query);
+  if (!text.success) return { ads: [], products: [] };
+  const { workspace } = await getAppContext();
+  return searchWorkspace(workspace.id, text.data);
 }

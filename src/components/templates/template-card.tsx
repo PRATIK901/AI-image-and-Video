@@ -35,13 +35,13 @@ export function TemplateCard({
   ];
 
   return (
-    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface hover:border-border-strong has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/60">
+    <article className="group relative isolate flex h-full card-hover flex-col overflow-hidden rounded-2xl border border-border bg-surface has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/60">
       <div className="relative aspect-[4/5] overflow-hidden bg-muted">
         <LazyVideo
           src={template.preview.video}
           poster={template.preview.poster}
           playing={playing}
-          className="size-full object-cover"
+          className="size-full card-zoom object-cover"
         />
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-background/70 to-transparent p-3">
           <span aria-hidden className="text-2xl">

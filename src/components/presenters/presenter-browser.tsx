@@ -78,10 +78,20 @@ export function PresenterBrowser({
         return next;
       });
     update(favorite); // show it at once
-    void setPresenterFavorite(presenter.id, favorite).then((result) => {
+    const saving = setPresenterFavorite(presenter.id, favorite).catch(() => ({
+      error: "Couldn't save your favourite. Check your connection.",
+    }));
+    void saving.then((result) => {
       if ("error" in result) {
         update(!favorite); // put it back
-        toast.error(result.error);
+        toast.error(result.error, { id: "favorite" });
+      } else {
+        toast.success(
+          favorite
+            ? `${presenter.name} added to your favourites.`
+            : `${presenter.name} removed from your favourites.`,
+          { id: "favorite" }, // several hearts in a row share one toast
+        );
       }
     });
   }

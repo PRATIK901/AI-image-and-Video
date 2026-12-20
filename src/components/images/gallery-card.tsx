@@ -25,6 +25,7 @@ import {
   type StudioActionResult,
 } from "@/app/(dashboard)/app/images/actions";
 import { addPhotoFromGallery } from "@/app/(dashboard)/app/products/actions";
+import { filterChipClass } from "@/components/dashboard/filter-chip";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,6 +42,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { removeOptimistically } from "@/lib/optimistic-removals";
 import {
   animateCredits,
   imageDownloadHref,
@@ -120,12 +122,13 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
       return ok;
     });
 
-  const remove = () =>
-    run(async () => {
-      const ok = report(await deleteImage(item.id), "Deleted.", router.push);
-      if (ok) setDialog(null);
-      return ok;
-    });
+  // Optimistic: the card goes at once and comes back if the delete fails.
+  async function remove() {
+    setDialog(null);
+    const result = await removeOptimistically(item.id, () => deleteImage(item.id));
+    if ("error" in result) toast.error(result.error);
+    else toast.success(`${video ? "Video" : "Image"} deleted.`);
+  }
 
   const broll = () =>
     run(async () => {
@@ -146,10 +149,10 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
   const price = (credits: number | null) => (credits === null ? "off" : `${credits} credits`);
 
   return (
-    <article className="group overflow-hidden rounded-2xl glass">
+    <article className="group card-hover overflow-hidden rounded-2xl border border-border bg-surface">
       <div
         className={cn(
-          "relative bg-surface",
+          "relative overflow-hidden bg-surface-elevated",
           item.aspect === "9:16"
             ? "aspect-[9/16]"
             : item.aspect === "4:5"
@@ -175,7 +178,7 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
             alt={`${label}${item.productName ? ` of ${item.productName}` : ""}`}
             loading="lazy"
             className={cn(
-              "size-full object-cover",
+              "size-full card-zoom object-cover",
               item.kind === "cutout" &&
                 "bg-[conic-gradient(var(--color-muted)_25%,transparent_0_50%,var(--color-muted)_0_75%,transparent_0)] bg-[length:16px_16px] object-contain",
             )}
@@ -206,14 +209,17 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
             aria-label={`Actions for ${label}`}
           >
             {pending ? (
-              <LoaderCircleIcon aria-hidden className="animate-spin" />
+              <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
             ) : (
               <EllipsisVerticalIcon aria-hidden />
             )}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
             {ready && (
-              <DropdownMenuItem render={<a href={imageDownloadHref(item.id)} download />}>
+              <DropdownMenuItem
+                render={<a href={imageDownloadHref(item.id)} download />}
+                onClick={() => toast.info("Your download is starting.")}
+              >
                 <DownloadIcon aria-hidden />
                 Download
               </DropdownMenuItem>
@@ -291,10 +297,7 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
                     type="button"
                     aria-pressed={seconds === option}
                     onClick={() => setSeconds(option)}
-                    className={cn(
-                      "rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                      seconds === option ? "border-primary bg-primary/10" : "border-border",
-                    )}
+                    className={filterChipClass(seconds === option)}
                   >
                     {option} seconds
                     {prices.video !== null && ` · ${animateCredits(prices.video, option)} credits`}
@@ -302,7 +305,12 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
                 ))}
               </div>
               <Button size="sm" onClick={animate} disabled={pending || prices.video === null}>
-                {pending && <LoaderCircleIcon aria-hidden className="animate-spin" />}
+                {pending && (
+                  <LoaderCircleIcon
+                    aria-hidden
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
                 Make the video
               </Button>
             </div>
@@ -338,10 +346,10 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(null)} disabled={pending}>
+            <Button variant="outline" onClick={() => setDialog(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={remove} disabled={pending}>
+            <Button variant="destructive" onClick={remove}>
               Delete
             </Button>
           </DialogFooter>

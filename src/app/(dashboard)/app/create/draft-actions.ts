@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { adHref } from "@config/app";
 import { languageById } from "@config/scripts";
@@ -115,9 +114,12 @@ export type GenerateProblem = {
 
 /**
  * "Generate": checks the draft, the libraries, the script's content, the trial rule and the
- * balance, then hands the ad to the orchestrator and opens its status page.
+ * balance, then hands the ad to the orchestrator. `href` = its live status page.
  */
-export async function generateAd(projectId: string, input: unknown): Promise<GenerateProblem> {
+export async function generateAd(
+  projectId: string,
+  input: unknown,
+): Promise<{ href: string } | GenerateProblem> {
   if (!isId(projectId)) return { error: "Your draft isn't saved yet. Please try again." };
   const busy = await slowDownFor("generate");
   if (busy) return { error: busy };
@@ -213,5 +215,5 @@ export async function generateAd(projectId: string, input: unknown): Promise<Gen
       return { error: "Couldn't start your ad. Please try again." };
     }
   }
-  redirect(adHref(projectId));
+  return { href: adHref(projectId) };
 }

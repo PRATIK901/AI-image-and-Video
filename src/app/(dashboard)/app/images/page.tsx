@@ -1,19 +1,20 @@
 import { ImageIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { appHref, appTitle } from "@config/app";
 import { galleryFilters } from "@config/images";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { CardGridSkeleton, PanelSkeleton } from "@/components/dashboard/skeletons";
+import { filterChipClass } from "@/components/dashboard/filter-chip";
+import { PageContainer, PageHeader, SectionHeading } from "@/components/dashboard/page-header";
+import { RemovableItem } from "@/components/dashboard/removable-item";
+import { ImageStudioSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { GalleryCard, type GalleryItem } from "@/components/images/gallery-card";
 import { GalleryLive } from "@/components/images/gallery-live";
 import { ImageSetForm } from "@/components/images/image-set-form";
 import { Button } from "@/components/ui/button";
 import { publicUrlOrNull } from "@/lib/r2";
 import { filterKinds, readGalleryFilter } from "@/lib/studio";
-import { cn } from "@/lib/utils";
 import { getAppContext, listProducts, listStudioImages } from "@/server/dashboard";
 import { getStudioPrices } from "@/server/images";
 
@@ -78,29 +79,26 @@ async function ImageStudio({
       />
 
       <section aria-labelledby="gallery-title" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="gallery-title" className="text-lg font-semibold">
-            Gallery
-          </h2>
-          <nav aria-label="Show" className="flex flex-wrap gap-1.5">
-            {galleryFilters.map((item) => (
-              <Link
-                key={item.id}
-                href={href(item.id === "all" ? {} : { show: item.id })}
-                aria-current={filter === item.id ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-sm transition-colors",
-                  filter === item.id
-                    ? "border-primary bg-primary/10"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <SectionHeading
+          id="gallery-title"
+          action={
+            <nav aria-label="Show" className="flex flex-wrap gap-1.5">
+              {galleryFilters.map((item) => (
+                <Link
+                  key={item.id}
+                  href={href(item.id === "all" ? {} : { show: item.id })}
+                  aria-current={filter === item.id ? "page" : undefined}
+                  scroll={false}
+                  className={filterChipClass(filter === item.id)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          }
+        >
+          Gallery
+        </SectionHeading>
 
         <GalleryLive
           workspaceId={workspace.id}
@@ -120,12 +118,12 @@ async function ImageStudio({
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {items.map((item) => (
-              <li key={item.id}>
+              <RemovableItem key={item.id} id={item.id}>
                 <GalleryCard
                   item={item}
                   prices={{ cutout: prices.cutout, upscale: prices.upscale, video: prices.video }}
                 />
-              </li>
+              </RemovableItem>
             ))}
           </ul>
         )}
@@ -173,16 +171,9 @@ export default function ImageStudioPage({ searchParams }: PageProps<"/app/images
         title={appTitle("images")}
         description="Product photos, ad creatives and short product videos, made with AI."
       />
-      <Suspense
-        fallback={
-          <div className="space-y-8">
-            <PanelSkeleton className="h-96" />
-            <CardGridSkeleton count={8} />
-          </div>
-        }
-      >
+      <Reveal fallback={<ImageStudioSkeleton />}>
         <ImageStudio searchParams={searchParams} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

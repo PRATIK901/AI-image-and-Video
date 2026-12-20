@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveCredits } from "@/components/dashboard/live-credits";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { UsageDay } from "@/server/dashboard";
 
@@ -9,7 +10,15 @@ const format = (credits: number) => credits.toLocaleString("en-IN");
  * Mini bar chart: credits used per day (one series → one colour, no legend). Each bar has a
  * hover / focus tooltip; screen readers get the same numbers as a table.
  */
-export function CreditUsageChart({ days, balance }: { days: UsageDay[]; balance: number }) {
+export function CreditUsageChart({
+  days,
+  balance,
+  workspaceId,
+}: {
+  days: UsageDay[];
+  balance: number;
+  workspaceId: string;
+}) {
   const total = days.reduce((sum, day) => sum + day.used, 0);
   const max = Math.max(...days.map((day) => day.used), 1);
 
@@ -19,7 +28,9 @@ export function CreditUsageChart({ days, balance }: { days: UsageDay[]; balance:
         Credits used, last {days.length} days
       </h2>
       <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{format(total)}</p>
-      <p className="text-xs text-muted-foreground">{format(balance)} credits left</p>
+      <p className="text-xs text-muted-foreground">
+        <LiveCredits workspaceId={workspaceId} initial={balance} name="usage" /> credits left
+      </p>
 
       <div aria-hidden className="mt-5 flex h-28 items-end gap-0.5">
         {days.map((day) => (

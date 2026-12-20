@@ -1,10 +1,11 @@
 "use client";
 
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 import { appNav } from "@config/app";
+import { setCommandPalette } from "@/components/dashboard/command-palette";
 import { isActivePath, navIcons } from "@/components/dashboard/nav-icons";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ const main = appNav.filter((item) => item.mobile);
 const more = appNav.filter((item) => !item.mobile);
 
 const tabClass =
-  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
+  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium transition-[color,scale] outline-none active:scale-95 motion-reduce:scale-100 motion-reduce:transition-none focus-visible:ring-3 focus-visible:ring-ring/60";
 
 /**
  * Bottom tab bar for phones and tablets: 4 main sections + "More" (opens a sheet).
@@ -38,7 +39,7 @@ function TabBarView({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl anchored-[app-tab-bar] lg:hidden"
     >
       <ul className="mx-auto flex h-16 max-w-lg items-stretch gap-1">
         {main.map((item) => {
@@ -93,6 +94,19 @@ function TabBarView({ pathname }: { pathname: string }) {
             >
               <SheetTitle className="px-4 pt-4 font-heading text-lg">More</SheetTitle>
               <ul className="grid gap-1 px-2 pb-2">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setCommandPalette(true);
+                    }}
+                    className="flex h-12 w-full items-center gap-3 rounded-xl px-3 font-medium outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/60"
+                  >
+                    <SearchIcon aria-hidden className="size-5 text-muted-foreground" />
+                    Search
+                  </button>
+                </li>
                 {more.map((item) => {
                   const Icon = navIcons[item.id];
                   const active = isActivePath(pathname, item.href);

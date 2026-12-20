@@ -268,6 +268,7 @@ export function CreativeEditor({
       for (const shape of shapes) {
         download(await render(shape), `${baseName}_${shape.replace(":", "x")}.png`);
       }
+      toast.success(shapes.length === 1 ? "Image downloaded." : "Images downloaded.");
     } catch {
       toast.error("Couldn't export the image. Please reload and try again.");
     }
@@ -351,7 +352,7 @@ export function CreativeEditor({
               onKeyDown={onKeyDown}
               className={cn(
                 "max-h-[70dvh] w-auto max-w-full touch-none rounded-lg shadow-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                !assets && "animate-pulse bg-muted",
+                !assets && "animate-pulse bg-muted motion-reduce:animate-none",
               )}
               style={{ aspectRatio: `${format.width} / ${format.height}` }}
             />
@@ -502,7 +503,7 @@ export function CreativeEditor({
           </Button>
           <Button className="w-full" variant="outline" onClick={save} disabled={!assets || saving}>
             {saving ? (
-              <LoaderCircleIcon aria-hidden className="animate-spin" />
+              <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
             ) : (
               <SaveIcon aria-hidden />
             )}

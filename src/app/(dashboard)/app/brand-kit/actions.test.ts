@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_BRAND_KITS } from "@config/brand-kit";
 
-// Stand-ins: the current workspace, R2, redirects and a tiny in-memory brand_kits table.
+// Stand-ins: the current workspace, R2 and a tiny in-memory brand_kits table.
 const WS = "11111111-1111-4111-8111-111111111111";
 const OTHER_WS = "22222222-2222-4222-8222-222222222222";
 const KIT_A = "00000000-0000-4000-8000-000000000071";
@@ -22,11 +22,6 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ refresh: () => (state.refreshed += 1) }));
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw Object.assign(new Error("NEXT_REDIRECT"), { url });
-  },
-}));
 vi.mock("@/server/dashboard", () => ({
   getAppContext: async () => ({ workspace: { id: WS, name: "Glow Labs" } }),
 }));
@@ -130,8 +125,8 @@ beforeEach(() => {
 describe("createBrandKit", () => {
   it("makes the first kit the default, named after the workspace, and opens it", async () => {
     state.kits = [];
-    await expect(createBrandKit()).rejects.toMatchObject({
-      url: expect.stringMatching(/^\/app\/brand-kit\?kit=/),
+    expect(await createBrandKit()).toEqual({
+      href: expect.stringMatching(/^\/app\/brand-kit\?kit=/),
     });
     expect(state.writes[0]).toEqual([
       "insert",
@@ -148,7 +143,7 @@ describe("createBrandKit", () => {
   });
 
   it("adds more kits for agencies, not as the default", async () => {
-    await expect(createBrandKit()).rejects.toMatchObject({ url: expect.any(String) });
+    expect(await createBrandKit()).toEqual({ href: expect.any(String) });
     expect(state.writes[0]).toEqual([
       "insert",
       expect.objectContaining({ name: "Brand kit 3", is_default: false }),
@@ -283,14 +278,14 @@ describe("setDefaultBrandKit", () => {
 
 describe("deleteBrandKit", () => {
   it("deletes the kit and its logos, and hands the default to the oldest other kit", async () => {
-    await expect(deleteBrandKit(KIT_A)).rejects.toMatchObject({ url: "/app/brand-kit" });
+    expect(await deleteBrandKit(KIT_A)).toEqual({ ok: true });
     expect(kitById(KIT_A)).toBeUndefined();
     expect(state.deleted).toEqual([OLD]);
     expect(state.rpc).toEqual([["set_default_brand_kit", { p_kit_id: KIT_B }]]);
   });
 
   it("leaves the default alone when another kit is deleted", async () => {
-    await expect(deleteBrandKit(KIT_B)).rejects.toMatchObject({ url: "/app/brand-kit" });
+    expect(await deleteBrandKit(KIT_B)).toEqual({ ok: true });
     expect(state.rpc).toEqual([]);
   });
 

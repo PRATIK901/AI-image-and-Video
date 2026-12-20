@@ -191,6 +191,49 @@
     0 4px 24px -8px rgb(34 211 238 / 0.45);
 }
 
+/* A card you can open or pick: on hover it lifts a little, its border gets stronger and it
+   glows softly; it settles when pressed. Use on cards with "border border-border bg-surface".
+   Only with a real mouse (on phones a hover would stick); no movement for reduced motion. */
+@utility card-hover {
+  transition:
+    translate 200ms ease-out,
+    border-color 200ms ease-out,
+    background-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 16px 36px -20px rgb(155 107 255 / 0.55);
+      translate: 0 -2px;
+    }
+    &:active {
+      translate: 0 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      translate: none;
+    }
+  }
+}
+
+/* The picture inside a "group card-hover" card: zooms in very slightly with it. */
+@utility card-zoom {
+  transition: scale 400ms ease-out;
+  @media (hover: hover) {
+    .group:hover & {
+      scale: 1.03;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    .group:hover & {
+      scale: none;
+    }
+  }
+}
+
 /* ------------------------------------------------------------------
    4. Base styles
    ------------------------------------------------------------------ */
@@ -213,5 +256,105 @@
   }
   ::selection {
     background-color: rgb(155 107 255 / 0.35);
+  }
+}
+
+/* ------------------------------------------------------------------
+   5. Page transitions (React <ViewTransition>, see src/components/motion/page-transition.tsx).
+      Browsers without View Transitions simply switch pages at once.
+   ------------------------------------------------------------------ */
+
+/* Clicks go through to the page while it animates. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+/* Frames that stay put while the page between them changes (top bars, sidebar, tab bar) and
+   toasts, which must stay on top. Names are set with the "anchored-*" utilities below. */
+@utility anchored-* {
+  view-transition-name: --value([*]);
+  view-transition-class: anchored;
+}
+[data-sonner-toaster] {
+  view-transition-name: toasts;
+  view-transition-class: anchored;
+}
+::view-transition-group(.anchored) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(.anchored) {
+  display: none;
+}
+::view-transition-new(.anchored) {
+  animation: none;
+}
+
+/* Leaving quickly, arriving a little slower. --vt-x / --vt-y: where it moves from. */
+::view-transition-old(.page),
+::view-transition-old(.page-forward),
+::view-transition-old(.page-back),
+::view-transition-old(.reveal) {
+  animation: vt-fade-out 110ms ease-in both;
+}
+::view-transition-new(.page),
+::view-transition-new(.page-forward),
+::view-transition-new(.page-back),
+::view-transition-new(.reveal) {
+  animation:
+    vt-fade-in 220ms ease-out 70ms both,
+    vt-move-in 320ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+::view-transition-new(.page) {
+  --vt-y: 10px;
+}
+::view-transition-new(.page-forward) {
+  --vt-x: 28px;
+}
+::view-transition-new(.page-back) {
+  --vt-x: -28px;
+}
+::view-transition-new(.reveal) {
+  --vt-y: 6px;
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-move-in {
+  from {
+    translate: var(--vt-x, 0) var(--vt-y, 0);
+  }
+}
+
+/* ------------------------------------------------------------------
+   6. Reduced motion: a safety net under the per-component rules. Anything CSS still animates
+      ends at once (ends, not "none": dialogs and menus wait for their closing animation).
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

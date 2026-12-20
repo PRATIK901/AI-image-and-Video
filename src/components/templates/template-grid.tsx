@@ -4,6 +4,7 @@ import { PauseIcon, PlayIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { templateCategories, type AdTemplate, type TemplateCategory } from "@config/templates";
+import { filterChipClass } from "@/components/dashboard/filter-chip";
 import { TemplateCard } from "@/components/templates/template-card";
 import { Button } from "@/components/ui/button";
 import type { SeasonInfo } from "@/lib/templates";
@@ -39,12 +40,7 @@ export function TemplateGrid({
                 type="button"
                 aria-pressed={category === item.id}
                 onClick={() => setCategory(item.id)}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  category === item.id
-                    ? "border-primary bg-primary/10"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
+                className={filterChipClass(category === item.id)}
               >
                 {item.label}
               </button>

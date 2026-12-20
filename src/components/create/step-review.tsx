@@ -2,7 +2,9 @@
 
 import { LoaderCircleIcon, PencilIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   adFormats,
   captionStyles,
@@ -22,6 +24,7 @@ import {
 import { TrialNote } from "@/components/create/step-style";
 import type { StepProps } from "@/components/create/wizard-types";
 import { FlagList, type ScriptFlags } from "@/components/scripts/script-editor";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Button } from "@/components/ui/button";
 import { adOrder, selectedHooks } from "@/lib/ad-draft";
 import { cn } from "@/lib/utils";
@@ -29,6 +32,9 @@ import { cn } from "@/lib/utils";
 // Step 7: everything at a glance (each part has "Edit"), the live price from estimateCredits()
 // with the balance after, and "Generate". On free-trial credits the ad is Standard and
 // watermarked.
+
+/** Ctrl / Cmd + Enter on this step moves here (it never spends credits by itself). */
+export const generateButtonId = "generate-ad";
 
 export function StepReview({
   draft,
@@ -44,6 +50,7 @@ export function StepReview({
   /** Saves the draft now; returns its id. */
   flush: () => Promise<string | null>;
 }) {
+  const router = useRouter();
   const [price, setPrice] = useState<DraftPrice | null>(null);
   const [priceError, setPriceError] = useState<string | null>(null);
   const [problem, setProblem] = useState<GenerateProblem | null>(null);
@@ -84,8 +91,13 @@ export function StepReview({
         setProblem({ error: "Couldn't save your draft. Check your connection and try again." });
         return;
       }
-      // On success the action opens the ad's status page.
       const result = await generateAd(projectId, draft);
+      if ("href" in result) {
+        toast.success("Your ad is being made. You can watch every step here.");
+        // in the same transition: the button stays busy until the ad's page is open
+        startGenerating(() => router.push(result.href));
+        return;
+      }
       setProblem(result);
       if (result.flags) onFlags({ script: result.flags, hooks: [] });
     });
@@ -188,18 +200,20 @@ export function StepReview({
                   <span className="text-muted-foreground">
                     {line.label} × {line.quantity}
                   </span>
-                  <span>{line.credits}</span>
+                  <span className="tabular-nums">{line.credits}</span>
                 </li>
               ))}
             </ul>
             <div className="space-y-1.5 border-t border-border pt-3 text-sm">
               <p className="flex justify-between gap-3 font-heading text-base font-semibold">
                 <span>Total</span>
-                <span>{price.estimate.total} credits</span>
+                <span>
+                  <AnimatedNumber value={price.estimate.total} from={0} /> credits
+                </span>
               </p>
               <p className="flex justify-between gap-3 text-muted-foreground">
                 <span>Your balance</span>
-                <span>{price.balance}</span>
+                <span className="tabular-nums">{price.balance.toLocaleString("en-IN")}</span>
               </p>
               <p
                 className={cn(
@@ -208,7 +222,7 @@ export function StepReview({
                 )}
               >
                 <span>Balance after</span>
-                <span>{after}</span>
+                <AnimatedNumber value={after ?? 0} from={price.balance} />
               </p>
             </div>
             {short && (
@@ -272,6 +286,7 @@ export function StepReview({
         <Button
           type="button"
           size="lg"
+          id={generateButtonId}
           onClick={generate}
           disabled={generating || unfinished.length > 0 || !price || short}
         >

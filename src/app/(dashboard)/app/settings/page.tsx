@@ -1,14 +1,14 @@
 import { LogOutIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { emailPreferencesContent } from "@config/emails";
 import { appTitle } from "@config/app";
 import { siteConfig } from "@config/site";
 import { signOut } from "@/app/(auth)/actions";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { EmailPreferences } from "@/components/settings/email-preferences";
-import { PanelSkeleton } from "@/components/dashboard/skeletons";
+import { SettingsSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import { getAppContext, getEmailPreferences } from "@/server/dashboard";
 
@@ -88,9 +88,9 @@ export default function SettingsPage() {
   return (
     <PageContainer>
       <PageHeader title={appTitle("settings")} description="Your account and workspace." />
-      <Suspense fallback={<PanelSkeleton className="h-64" />}>
+      <Reveal fallback={<SettingsSkeleton />}>
         <SettingsContent />
-      </Suspense>
+      </Reveal>
       <p className="mt-8 text-sm text-muted-foreground">
         <Link href={siteConfig.links.terms.href} className="underline-offset-4 hover:underline">
           {siteConfig.links.terms.label}

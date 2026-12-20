@@ -39,7 +39,7 @@ async function PersonPanel({ userId }: { userId: string }) {
     <section aria-labelledby="person-title" className="space-y-4">
       <div className="space-y-3 rounded-2xl glass p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="person-title" className="font-heading text-xl font-bold">
+          <h2 id="person-title" className="font-heading text-lg font-semibold">
             {person.email ?? "No email"}
           </h2>
           {isAdmin && <Badge variant="hd">Admin</Badge>}
@@ -103,7 +103,7 @@ async function WorkspacePanel({ workspaceId, page }: { workspaceId: string; page
   return (
     <section aria-labelledby="workspace-title" className="space-y-6">
       <div className="rounded-2xl glass p-5">
-        <h2 id="workspace-title" className="font-heading text-xl font-bold">
+        <h2 id="workspace-title" className="font-heading text-lg font-semibold">
           {workspace.name}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -253,7 +253,9 @@ async function Users({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <h2 className="mb-2 font-heading font-semibold">{q ? "People" : "Newest people"}</h2>
+          <h2 className="mb-2 font-heading text-lg font-semibold">
+            {q ? "People" : "Newest people"}
+          </h2>
           <ul className={`divide-y divide-border text-sm ${panel}`}>
             {people.length === 0 && (
               <li className="px-4 py-3 text-muted-foreground">Nobody found.</li>
@@ -284,7 +286,7 @@ async function Users({
         </div>
         {q && (
           <div>
-            <h2 className="mb-2 font-heading font-semibold">Workspaces</h2>
+            <h2 className="mb-2 font-heading text-lg font-semibold">Workspaces</h2>
             <ul className={`divide-y divide-border text-sm ${panel}`}>
               {workspaces.length === 0 && (
                 <li className="px-4 py-3 text-muted-foreground">No workspace found.</li>

@@ -11,7 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { productHref } from "@config/app";
+import { appHref, productHref } from "@config/app";
 import { supportedStores } from "@config/products";
 import { createProduct, importProduct } from "@/app/(dashboard)/app/products/actions";
 import { FieldError } from "@/components/dashboard/form-parts";
@@ -53,6 +53,7 @@ export function AddProductDialog({
   label = "Add product",
   variant = "default",
   initialUrl = "",
+  defaultOpen = false,
   onAdded,
 }: {
   workspaceId: string;
@@ -61,6 +62,8 @@ export function AddProductDialog({
   variant?: "default" | "outline";
   /** Pre-fills "Paste link" (e.g. a link pasted on the home page). */
   initialUrl?: string;
+  /** Opens by itself (the command palette's "Add a product" → ?add=1). */
+  defaultOpen?: boolean;
   /** Instead of opening the new product's page (e.g. the create-ad wizard picks it). */
   onAdded?: (productId: string) => void;
 }) {
@@ -75,7 +78,7 @@ export function AddProductDialog({
     sourceUrl: "",
   };
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [tab, setTab] = useState<Tab>("link");
   const [url, setUrl] = useState(initialUrl);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -153,7 +156,10 @@ export function AddProductDialog({
       onOpenChange={(next) => {
         if (busy) return; // don't lose an import that is still running
         setOpen(next);
-        if (!next) reset();
+        if (next) return;
+        reset();
+        // take ?add=1 out of the address, so reloading doesn't open it again
+        if (defaultOpen) router.replace(appHref("products"), { scroll: false });
       }}
     >
       <DialogTrigger render={<Button variant={variant} />}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon, HeartIcon, PauseIcon, PlayIcon, UserRoundIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { useRef, useState } from "react";
 import { labelOf } from "@config/labels";
 import { presenterAgeRanges, presenterLanguages, presenterSettings } from "@config/presenters";
@@ -57,7 +58,7 @@ export function PresenterCard({
   return (
     <article
       className={cn(
-        "group relative aspect-[9/16] overflow-hidden rounded-2xl border bg-surface-elevated transition-shadow motion-reduce:transition-none",
+        "group relative aspect-[9/16] card-hover overflow-hidden rounded-2xl border bg-surface-elevated",
         selected ? "border-brand-violet ring-2 ring-brand-violet" : "border-border",
       )}
       onPointerEnter={(event) => {
@@ -134,11 +135,18 @@ export function PresenterCard({
           onClick={() => onFavorite(!favorite)}
           className="absolute top-1 right-1 grid size-11 place-items-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <span className="grid size-8 place-items-center rounded-full bg-black/55 backdrop-blur">
-            <HeartIcon
-              aria-hidden
-              className={cn("size-4", favorite && "fill-danger text-danger")}
-            />
+          <span className="grid size-8 place-items-center rounded-full bg-black/55 backdrop-blur transition-colors hover:bg-black/75 motion-reduce:transition-none">
+            {/* a little heartbeat when it turns red (not when the page opens) */}
+            <motion.span
+              initial={false}
+              animate={{ scale: favorite ? [1, 1.45, 0.9, 1] : 1 }}
+              transition={{ duration: 0.4 }}
+            >
+              <HeartIcon
+                aria-hidden
+                className={cn("size-4", favorite && "fill-danger text-danger")}
+              />
+            </motion.span>
           </span>
         </button>
       )}

@@ -289,6 +289,7 @@ export function ProductEditor({
               setPhotos((current) => [...current, added]);
               // Already saved: it doesn't count as an unsaved change.
               setSaved((current) => ({ ...current, photos: [...current.photos, added] }));
+              toast.success("Photo added.", { id: "photo-added" });
             }}
           />
         )}

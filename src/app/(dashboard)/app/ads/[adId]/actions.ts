@@ -1,10 +1,9 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { captionEdits, moreVariations } from "@config/ad-style";
 import { hookStyleIds } from "@config/hooks";
-import { appHref, createAdHref } from "@config/app";
+import { createAdHref } from "@config/app";
 import { scriptLanguageIds, scriptLimits } from "@config/scripts";
 import {
   AD_NAME_MAX,
@@ -271,27 +270,26 @@ export async function rename(
   }
 }
 
-/** Copies the ad's choices into a new draft and opens it in the create-ad wizard. */
-export async function duplicate(projectId: string): Promise<{ error: string }> {
+/** Copies the ad's choices into a new draft; `href` opens it in the create-ad wizard. */
+export async function duplicate(projectId: string): Promise<{ href: string } | { error: string }> {
   if (!isId(projectId)) return { error: "This ad doesn't exist." };
   const { user, workspace } = await getAppContext();
-  let draftId: string;
   try {
-    draftId = await duplicateAd(workspace.id, user.id, projectId);
+    const draft = await duplicateAd(workspace.id, user.id, projectId);
+    return { href: createAdHref({ draft }) };
   } catch (error) {
     return { error: actionProblem("copy", error) };
   }
-  redirect(createAdHref({ draft: draftId }));
 }
 
-/** Deletes the ad and its files, then goes back to the library. */
-export async function remove(projectId: string): Promise<{ error: string }> {
+/** Deletes the ad and its files. The browser has already gone back to the library. */
+export async function remove(projectId: string): Promise<{ ok: true } | { error: string }> {
   if (!isId(projectId)) return { error: "This ad doesn't exist." };
   const { workspace } = await getAppContext();
   try {
     await deleteAd(workspace.id, projectId);
+    return { ok: true };
   } catch (error) {
     return { error: actionProblem("delete", error) };
   }
-  redirect(appHref("ads"));
 }

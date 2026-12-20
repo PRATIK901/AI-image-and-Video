@@ -275,6 +275,15 @@ All via **fal.ai** unless noted.
 - One model row per endpoint and type: reuse an endpoint for a new purpose with its own type and price (e.g. `kling-3.0-standard-animate`, type `animation`).
 - "Use as B-roll" copies the image into the product's photos only through `addPhotoFromGallery` (products/actions.ts). Creatives are saved only through `saveCreative()` (upload kind `creative`, text moderated). Downloads go through `/api/images/[id]/download` (`imageDownloadHref()`), which writes the AI note into the file (`withAiMetadata()`); the creative editor always draws the "AI-generated" label. Link to the editor with `creativeHref(id)`.
 
+**Polish rules (built in Prompt 41):**
+
+- Every action says how it went with a toast (`sonner`). Server actions return values (`{ href }` to open a page, `{ ok: true }`, `{ error }`), never `redirect()`: the button opens the page, shows the toast or undoes the change.
+- Renames, likes and deletes are optimistic: change the screen first, undo it with an error toast if the action fails. Deletes: `router.push(list)`, then `removeOptimistically(id, action)` (`src/lib/optimistic-removals.ts`); the list renders its items as `<RemovableItem id>`.
+- App pages use `PageContainer` (has the page transition), `PageHeader` / `PageTitle`, `SectionHeading`, `SectionLink`, `BackLink` (`page-header.tsx`), `filterChipClass()` and `<Reveal fallback={<MySkeleton />}>` instead of `<Suspense>` around page content, with a skeleton of the same boxes in `skeletons.tsx`: change a page's layout and its skeleton together. Links that open one item get `transitionTypes={goDeeper}`.
+- Cards you can open: `card-hover` (+ `group` and `card-zoom` on the picture). Fixed bars get a unique `anchored-[name]`. Changing credit numbers: `<AnimatedNumber>` / `<LiveCredits>`.
+- Command palette words and actions live in `config/commands.ts`; sections and templates appear by themselves. Wizard keys: `wizardShortcut()` (`src/lib/shortcuts.ts`) + `wizardShortcutList`. A shortcut never spends credits or deletes anything.
+- Everything that moves stops for reduced motion (safety net in `globals.css`; JavaScript animations check it themselves).
+
 ---
 
 ## 8. Design

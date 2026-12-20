@@ -115,6 +115,7 @@ Never import anything from here into a client component (`"use client"`).
   payments, cancel, daily maintenance; `BillingError`), `manual.ts` (the provider in use: "contact
   us" checkout; the admin's `activatePlan`, `addTopUp`, `grantBonus`), `index.ts`
   (`getPaymentProvider()`). Tests: `manual.test.ts`; SQL: `supabase/tests/billing.test.sql`.
+- `search.ts` — `searchWorkspace()`: ads, drafts and products for the command palette (user's own client, RLS).
 - `admin.ts` — `requireAdmin()` / `isAdminEmail()` / `adminEmails()`: admins are the emails in
   `ADMIN_EMAILS` (else `ADMIN_EMAIL`; 404 for everyone else); `AdminError`, `AdminResult`,
   `adminProblem()`. Tests: `admin.test.ts`.

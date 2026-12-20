@@ -32,7 +32,7 @@ export function OnboardingChecklist({ done }: { done: Record<ChecklistId, boolea
               <Link
                 href={step.href}
                 className={cn(
-                  "group flex h-full items-start gap-3 rounded-xl border border-border p-3 outline-none hover:border-border-strong hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/60",
+                  "group flex h-full card-hover items-start gap-3 rounded-xl border border-border p-3 outline-none hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/60",
                   isDone && "opacity-60",
                 )}
               >

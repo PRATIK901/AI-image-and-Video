@@ -72,6 +72,20 @@ export async function getChecklist(workspaceId: string): Promise<Record<Checklis
   };
 }
 
+/** Does the workspace have a finished ad outside this project? (No = its first ad: confetti.) */
+export async function hasReadyAds(workspaceId: string, exceptProjectId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("ad_variants")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .eq("status", "ready")
+    .neq("project_id", exceptProjectId)
+    .limit(1);
+  // a failed query counts as "yes": better no confetti than confetti every time
+  return data === null || data.length > 0;
+}
+
 export type AdCard = {
   id: string;
   /** The ad project (its status page: adHref(projectId)). */

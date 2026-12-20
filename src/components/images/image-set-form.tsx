@@ -15,6 +15,8 @@ import {
   type ImageShape,
 } from "@config/images";
 import { makeImageSet } from "@/app/(dashboard)/app/images/actions";
+import { filterChipClass } from "@/components/dashboard/filter-chip";
+import { SectionHeading } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -109,17 +111,12 @@ export function ImageSetForm({
 
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-5 rounded-2xl glass p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id={`${id}-title`} className="text-lg font-semibold">
-            Make product images
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {imageSet.size} images from your product photo, in the scenes you pick. Labelled as
-            AI-generated.
-          </p>
-        </div>
-      </div>
+      <SectionHeading
+        id={`${id}-title`}
+        description={`${imageSet.size} images from your product photo, in the scenes you pick. Labelled as AI-generated.`}
+      >
+        Make product images
+      </SectionHeading>
 
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <div className="space-y-1.5">
@@ -182,7 +179,9 @@ export function ImageSetForm({
                 onClick={() => toggle(preset.id)}
                 className={cn(
                   "relative rounded-xl border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50",
-                  on ? "border-primary bg-primary/10" : "border-border hover:bg-surface",
+                  on
+                    ? "border-brand-violet bg-brand-violet/15"
+                    : "border-border hover:border-border-strong",
                 )}
               >
                 <span className="block text-sm font-medium">{preset.label}</span>
@@ -206,10 +205,7 @@ export function ImageSetForm({
               aria-pressed={shape === item}
               disabled={pending}
               onClick={() => setShape(item)}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                shape === item ? "border-primary bg-primary/10" : "border-border hover:bg-surface",
-              )}
+              className={filterChipClass(shape === item)}
             >
               {imageShapes[item].label}
             </button>
@@ -248,7 +244,7 @@ export function ImageSetForm({
           )}
           <Button onClick={submit} disabled={pending || problem !== null}>
             {pending ? (
-              <LoaderCircleIcon aria-hidden className="animate-spin" />
+              <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
             ) : (
               <SparklesIcon aria-hidden />
             )}

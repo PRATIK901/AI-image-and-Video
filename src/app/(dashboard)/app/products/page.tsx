@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { appTitle, productHref } from "@config/app";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
+import { RemovableItem } from "@/components/dashboard/removable-item";
 import { ProductListSkeleton } from "@/components/dashboard/skeletons";
+import { goDeeper, Reveal } from "@/components/motion/page-transition";
 import { AddProductDialog } from "@/components/products/add-product-dialog";
 import { Button } from "@/components/ui/button";
 import { formatProductPrice } from "@/lib/products";
@@ -15,9 +17,21 @@ import { getAppContext, listProducts } from "@/server/dashboard";
 export const metadata: Metadata = { title: appTitle("products") };
 
 /** "Add product" for the header (needs the workspace, so it loads inside <Suspense>). */
-async function AddProductButton() {
+async function AddProductButton({
+  searchParams,
+}: {
+  searchParams: PageProps<"/app/products">["searchParams"];
+}) {
+  const { add } = await searchParams;
   const { workspace } = await getAppContext();
-  return <AddProductDialog workspaceId={workspace.id} defaultCurrency={workspace.currency} />;
+  return (
+    <AddProductDialog
+      key={add ? "open" : "closed"}
+      workspaceId={workspace.id}
+      defaultCurrency={workspace.currency}
+      defaultOpen={Boolean(add)}
+    />
+  );
 }
 
 async function ProductList() {
@@ -44,10 +58,11 @@ async function ProductList() {
         const photo = publicUrlOrNull(product.product_images[0]?.storage_key);
         const price = formatProductPrice(product.price, product.currency);
         return (
-          <li key={product.id}>
+          <RemovableItem key={product.id} id={product.id}>
             <Link
               href={productHref(product.id)}
-              className="group flex h-full gap-4 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+              transitionTypes={goDeeper}
+              className="group flex h-full card-hover gap-4 rounded-2xl border border-border bg-surface p-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {photo ? (
                 // Product photo from our storage: plain <img>.
@@ -77,14 +92,14 @@ async function ProductList() {
                 </p>
               </div>
             </Link>
-          </li>
+          </RemovableItem>
         );
       })}
     </ul>
   );
 }
 
-export default function ProductsPage() {
+export default function ProductsPage({ searchParams }: PageProps<"/app/products">) {
   return (
     <PageContainer>
       <PageHeader title={appTitle("products")} description="The products your ads are about.">
@@ -96,12 +111,12 @@ export default function ProductsPage() {
             </Button>
           }
         >
-          <AddProductButton />
+          <AddProductButton searchParams={searchParams} />
         </Suspense>
       </PageHeader>
-      <Suspense fallback={<ProductListSkeleton />}>
+      <Reveal fallback={<ProductListSkeleton />}>
         <ProductList />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

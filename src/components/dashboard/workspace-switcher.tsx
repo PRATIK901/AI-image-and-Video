@@ -42,11 +42,12 @@ export function WorkspaceSwitcher({
 }) {
   const [pending, startTransition] = useTransition();
 
-  function choose(id: string) {
+  function choose({ id, name }: Workspace) {
     if (id === current.id) return;
     startTransition(async () => {
       const result = await switchWorkspace(id);
       if (result?.error) toast.error(result.error);
+      else toast.success(`Switched to ${name}.`);
     });
   }
 
@@ -65,7 +66,7 @@ export function WorkspaceSwitcher({
         <DropdownMenuGroup>
           <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
           {workspaces.map((workspace) => (
-            <DropdownMenuItem key={workspace.id} onClick={() => choose(workspace.id)}>
+            <DropdownMenuItem key={workspace.id} onClick={() => choose(workspace)}>
               <WorkspaceAvatar name={workspace.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{workspace.name}</span>

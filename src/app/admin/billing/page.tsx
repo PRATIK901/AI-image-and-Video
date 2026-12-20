@@ -42,7 +42,7 @@ async function WorkspacePanel({ workspaceId }: { workspaceId: string }) {
   return (
     <section aria-labelledby="workspace-title" className="space-y-6">
       <div className="rounded-2xl glass p-5">
-        <h2 id="workspace-title" className="font-heading text-xl font-bold">
+        <h2 id="workspace-title" className="font-heading text-lg font-semibold">
           {workspace.name}
         </h2>
         <p className="text-sm text-muted-foreground">

@@ -1,11 +1,11 @@
-import { ArrowLeftIcon, ExternalLinkIcon, SparklesIcon } from "lucide-react";
+import { ExternalLinkIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { appHref, appTitle, createAdHref } from "@config/app";
-import { PageContainer } from "@/components/dashboard/page-header";
+import { BackLink, PageContainer, PageTitle } from "@/components/dashboard/page-header";
 import { ProductSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { DeleteProductButton } from "@/components/products/delete-product-button";
 import { ProductEditor } from "@/components/products/product-editor";
 import { Button } from "@/components/ui/button";
@@ -44,9 +44,7 @@ async function ProductContent({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-            {product.name}
-          </h1>
+          <PageTitle>{product.name}</PageTitle>
           {product.source_url && (
             <a
               href={product.source_url}
@@ -93,16 +91,10 @@ async function ProductContent({
 export default function ProductPage({ params }: PageProps<"/app/products/[productId]">) {
   return (
     <PageContainer>
-      <Link
-        href={appHref("products")}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeftIcon aria-hidden className="size-4" />
-        All products
-      </Link>
-      <Suspense fallback={<ProductSkeleton />}>
+      <BackLink href={appHref("products")}>All products</BackLink>
+      <Reveal fallback={<ProductSkeleton />}>
         <ProductContent params={params} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

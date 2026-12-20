@@ -12,7 +12,8 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { toast } from "sonner";
 import { appHref } from "@config/app";
 import { retryAd, type RetryResult } from "@/app/(dashboard)/app/ads/[adId]/actions";
 import { AdPlayer, type PlayerItem } from "@/components/ads/ad-player";
@@ -26,6 +27,7 @@ import { secondsLeft, variantTimeline, type StageState, type TimelineStage } fro
 import { readCaptions } from "@/lib/captions";
 import { mediaUrl, outputUrls } from "@/lib/media-url";
 import { useAdProgress, type AdProgress, type LiveVariant } from "@/lib/use-ad-progress";
+import { celebrateFirstAd } from "@/lib/first-ad";
 import { cn } from "@/lib/utils";
 import type { VariationHook } from "@/lib/variations";
 import { orderVersions, versionLabel } from "@/lib/versions";
@@ -135,7 +137,13 @@ function RetryButton({ variantId }: { variantId: string }) {
       <Button
         size="sm"
         disabled={pending}
-        onClick={() => startTransition(async () => setResult(await retryAd(variantId)))}
+        onClick={() =>
+          startTransition(async () => {
+            const next = await retryAd(variantId);
+            setResult(next);
+            if ("ok" in next) toast.success("Making the failed part again. The rest was kept.");
+          })
+        }
       >
         {pending ? (
           <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
@@ -270,8 +278,34 @@ export type VariationOptions = {
   defaultStyle: VariationHook["style"];
 };
 
+/**
+ * Says it when a version finishes or fails while the page is open, and celebrates the
+ * workspace's very first finished ad with confetti (once, also when it finished while away).
+ */
+function useFinishedToasts(
+  versions: { id: string; label: string; status: string }[],
+  firstAdOf: string | null,
+) {
+  const seen = useRef<Map<string, string> | null>(null);
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = new Map(versions.map((version) => [version.id, version.status]));
+    const ready = versions.some((version) => version.status === "ready");
+    const celebrated = firstAdOf !== null && ready && celebrateFirstAd(firstAdOf);
+    for (const { id, label, status } of versions) {
+      const was = before?.get(id);
+      if (!was || was === status) continue;
+      if (status === "ready" && !celebrated) toast.success(`${label} is ready to watch.`);
+      if (status === "failed") {
+        toast.error(`Part of ${label} didn't work. You can retry it below.`);
+      }
+    }
+  }, [versions, firstAdOf]);
+}
+
 export function AdStatus({
   projectId,
+  firstAdOf,
   initial,
   brollClips,
   variations,
@@ -279,6 +313,8 @@ export function AdStatus({
   mediaBase,
 }: {
   projectId: string;
+  /** The workspace's id when this is its first ad (no other ad has finished yet), else null. */
+  firstAdOf: string | null;
   initial: AdProgress;
   /** The public address of stored files (R2_PUBLIC_URL), or null when R2 isn't set up. */
   mediaBase: string | null;
@@ -314,6 +350,18 @@ export function AdStatus({
         ? "This version needs a retry (see its card below)."
         : "This version is still being made. It plays here when it's ready.",
   }));
+  useFinishedToasts(
+    useMemo(
+      () =>
+        orderVersions(variants).map((version) => ({
+          id: version.variant.id,
+          label: versionLabel(version),
+          status: version.variant.status,
+        })),
+      [variants],
+    ),
+    firstAdOf,
+  );
   const play = (id: string) => {
     setSelected(id);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -371,6 +419,7 @@ export function AdStatus({
             variant="outline"
             nativeButton={false}
             render={<a href={abPackHref(projectId)} download />}
+            onClick={() => toast.info("Packing your videos. The ZIP download starts by itself.")}
           >
             <DownloadIcon aria-hidden />
             Download A/B pack

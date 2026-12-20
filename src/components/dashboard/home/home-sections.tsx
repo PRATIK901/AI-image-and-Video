@@ -9,6 +9,7 @@ import { CreditUsageChart } from "@/components/dashboard/home/credit-usage-chart
 import { Greeting } from "@/components/dashboard/home/greeting";
 import { OnboardingChecklist } from "@/components/dashboard/home/onboarding-checklist";
 import { PasteLinkBox } from "@/components/dashboard/home/paste-link-box";
+import { SectionHeading, SectionLink } from "@/components/dashboard/page-header";
 import { TemplateGrid } from "@/components/templates/template-grid";
 import { Button } from "@/components/ui/button";
 import { normalizeProductUrl } from "@/lib/product-url";
@@ -73,19 +74,13 @@ export async function HomeRecentAds() {
   const ads = await getRecentAds(workspace.id, 4);
   return (
     <section aria-labelledby="recent-title" className="h-full">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 id="recent-title" className="font-heading text-lg font-semibold">
-          Recent ads
-        </h2>
-        {ads.length > 0 && (
-          <Link
-            href={appHref("ads")}
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            View all
-          </Link>
-        )}
-      </div>
+      <SectionHeading
+        id="recent-title"
+        className="mb-3"
+        action={ads.length > 0 && <SectionLink href={appHref("ads")}>View all</SectionLink>}
+      >
+        Recent ads
+      </SectionHeading>
       {ads.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {ads.map((ad) => (
@@ -110,7 +105,13 @@ export async function HomeRecentAds() {
 
 export async function HomeUsage() {
   const { workspace, credits } = await getAppContext();
-  return <CreditUsageChart days={await getCreditUsage(workspace.id)} balance={credits} />;
+  return (
+    <CreditUsageChart
+      days={await getCreditUsage(workspace.id)}
+      balance={credits}
+      workspaceId={workspace.id}
+    />
+  );
 }
 
 export async function HomeFestivals() {
@@ -123,17 +124,13 @@ export async function HomeFestivals() {
   }));
   return (
     <section aria-labelledby="festivals-title">
-      <div className="mb-1 flex items-center justify-between">
-        <h2 id="festivals-title" className="font-heading text-lg font-semibold">
-          Ad templates for right now
-        </h2>
-        <Link
-          href={appHref("templates")}
-          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          All templates
-        </Link>
-      </div>
+      <SectionHeading
+        id="festivals-title"
+        className="mb-3"
+        action={<SectionLink href={appHref("templates")}>All templates</SectionLink>}
+      >
+        Ad templates for right now
+      </SectionHeading>
       <TemplateGrid items={items} />
     </section>
   );

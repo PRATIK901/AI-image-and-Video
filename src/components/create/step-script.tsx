@@ -79,6 +79,8 @@ export function StepScript({
       onFlags({ script: moderation.reasons, hooks: [] });
       if (regenerated && moderation.allowed) {
         toast.info("We rewrote one draft to keep it within our content rules.");
+      } else {
+        toast.success(`${hooks.length} hooks and a script are ready. Edit anything you like.`);
       }
     });
   }
@@ -115,6 +117,7 @@ export function StepScript({
       const hookFlags = [...flags.hooks];
       hookFlags[index] = result.moderation.reasons;
       onFlags({ ...flags, hooks: hookFlags });
+      toast.success(`Hook ${index + 1} rewritten.`);
     } finally {
       setBusyHook(null);
     }
@@ -242,7 +245,7 @@ export function StepScript({
 
       {script && (
         <section aria-labelledby={`${id}-script`} className="space-y-3">
-          <h3 id={`${id}-script`} className="font-heading text-xl font-semibold">
+          <h3 id={`${id}-script`} className="font-heading text-lg font-semibold">
             Your script
           </h3>
           {otherLanguage && (

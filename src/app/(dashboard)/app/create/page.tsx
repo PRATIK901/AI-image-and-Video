@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { tierExamples } from "@config/ad-style";
 import { adHref, appTitle, createAdHref } from "@config/app";
 import { toneIds, type ToneId } from "@config/brand-kit";
@@ -13,7 +12,8 @@ import { AdWizard } from "@/components/create/ad-wizard";
 import { DraftList } from "@/components/create/draft-list";
 import type { WizardData } from "@/components/create/wizard-types";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { PanelSkeleton } from "@/components/dashboard/skeletons";
+import { WizardSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { defaultScriptSettings, readAdDraft, type AdDraft } from "@/lib/ad-draft";
 import { productCategory } from "@/lib/presenter-recommend";
 import { normalizeProductUrl } from "@/lib/product-url";
@@ -170,9 +170,9 @@ export default function CreateAdPage({ searchParams }: PageProps<"/app/create">)
         title="Create an ad"
         description="Seven quick steps from product to a ready-to-run video ad. Your choices save as you go."
       />
-      <Suspense fallback={<PanelSkeleton className="h-96" />}>
+      <Reveal fallback={<WizardSkeleton />}>
         <CreateContent searchParams={searchParams} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

@@ -1,7 +1,6 @@
 import { ClapperboardIcon, SearchXIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { adLibrary } from "@config/ad-library";
 import { appHref, appTitle } from "@config/app";
 import { adTiers } from "@config/pricing";
@@ -11,7 +10,9 @@ import { LibraryFilters } from "@/components/ads/library-filters";
 import { LibraryLive } from "@/components/ads/library-live";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { CardGridSkeleton } from "@/components/dashboard/skeletons";
+import { RemovableItem } from "@/components/dashboard/removable-item";
+import { LibrarySkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import { adFiltersQuery, isFiltered, readAdFilters } from "@/lib/ad-library";
 import { listLibraryAds } from "@/server/ad-library";
@@ -76,14 +77,14 @@ async function AdsLibrary({
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {ads.map((ad) => (
-            <li key={ad.id}>
+            <RemovableItem key={ad.id} id={ad.id}>
               <LibraryCard
                 ad={ad}
                 languageName={scriptLanguages.find((item) => item.id === ad.language)?.name ?? null}
                 tierName={adTiers.find((item) => item.id === ad.tier)?.label ?? null}
                 date={dateText(ad.createdAt)}
               />
-            </li>
+            </RemovableItem>
           ))}
         </ul>
       )}
@@ -116,9 +117,9 @@ export default function AdsPage({ searchParams }: PageProps<"/app/ads">) {
         title={appTitle("ads")}
         description="Watch, share and download your ads. Hover a card to preview it."
       />
-      <Suspense fallback={<CardGridSkeleton count={8} tall />}>
+      <Reveal fallback={<LibrarySkeleton />}>
         <AdsLibrary searchParams={searchParams} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

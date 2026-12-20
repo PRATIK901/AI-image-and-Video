@@ -11,8 +11,10 @@ import {
   Trash2Icon,
   ZapIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AnimatedGradient } from "@/components/motion/animated-gradient";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { FadeIn } from "@/components/motion/fade-in";
 import { GlowCursor } from "@/components/motion/glow-cursor";
 import { StaggerChildren, StaggerItem } from "@/components/motion/stagger-children";
@@ -47,6 +49,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import {
   Select,
@@ -61,6 +64,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { confetti } from "@/lib/confetti";
 
 // Colour swatches. Class names are written out in full so Tailwind can find them.
 const colours = [
@@ -84,6 +88,40 @@ const languages = [
   { value: "hi", label: "Hindi" },
   { value: "hinglish", label: "Hinglish" },
 ];
+
+/** card-hover + card-zoom, <AnimatedNumber>, confetti() and <Kbd>. */
+function MicroInteractions() {
+  const [credits, setCredits] = useState(600);
+  return (
+    <div className="grid items-start gap-4 sm:grid-cols-3">
+      <div className="group card-hover overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="h-24 card-zoom bg-brand-gradient" />
+        <p className="p-4 text-sm">card-hover + card-zoom</p>
+      </div>
+      <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+        <p className="font-heading text-3xl font-bold">
+          <AnimatedNumber value={credits} />
+        </p>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setCredits(credits - 200)}>
+            −200
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setCredits(credits + 2000)}>
+            +2,000
+          </Button>
+        </div>
+      </div>
+      <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+        <Button size="sm" onClick={confetti}>
+          Confetti
+        </Button>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Kbd keys={["mod", "K"]} /> &lt;Kbd&gt;
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function Section({
   title,
@@ -193,7 +231,10 @@ export function DesignShowcase() {
               <DownloadIcon />
             </Button>
             <Button disabled>
-              <Loader2Icon data-icon="inline-start" className="animate-spin" />
+              <Loader2Icon
+                data-icon="inline-start"
+                className="animate-spin motion-reduce:animate-none"
+              />
               Generating…
             </Button>
           </div>
@@ -416,6 +457,13 @@ export function DesignShowcase() {
               </StaggerItem>
             ))}
           </StaggerChildren>
+        </Section>
+
+        <Section
+          title="Micro-interactions"
+          description="Hover the card, change the number, press the button. Reduced motion turns the movement off."
+        >
+          <MicroInteractions />
         </Section>
 
         <Section title="Site config" description="config/site.ts">

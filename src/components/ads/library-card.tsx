@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { adStates } from "@config/ad-library";
 import { adHref } from "@config/app";
+import { goDeeper } from "@/components/motion/page-transition";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { LibraryAd } from "@/server/ad-library";
@@ -54,7 +55,7 @@ export function LibraryCard({
       onPointerLeave={stop}
       onFocus={play}
       onBlur={stop}
-      className="group relative overflow-hidden rounded-2xl border border-border bg-surface transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-border-strong motion-reduce:transition-none"
+      className="group relative card-hover overflow-hidden rounded-2xl border border-border bg-surface focus-within:ring-2 focus-within:ring-ring"
     >
       <div className="relative aspect-[9/16] overflow-hidden bg-surface-elevated">
         {ad.poster ? (
@@ -65,7 +66,7 @@ export function LibraryCard({
             alt=""
             loading="lazy"
             decoding="async"
-            className="absolute inset-0 size-full object-cover"
+            className="absolute inset-0 size-full card-zoom object-cover"
           />
         ) : (
           <>
@@ -87,7 +88,7 @@ export function LibraryCard({
             playsInline
             preload="none"
             aria-hidden
-            className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:hidden"
+            className="absolute inset-0 size-full card-zoom object-cover opacity-0 transition-opacity duration-300 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:hidden"
           />
         )}
         <div className="absolute inset-x-2 top-2 flex justify-between gap-1">
@@ -108,6 +109,7 @@ export function LibraryCard({
           {/* the whole card is the link (stretched over it) */}
           <Link
             href={adHref(ad.id)}
+            transitionTypes={goDeeper}
             className="outline-none after:absolute after:inset-0 after:content-['']"
           >
             {ad.name}

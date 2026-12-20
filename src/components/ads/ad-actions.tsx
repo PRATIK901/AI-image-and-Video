@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { appHref } from "@config/app";
 import {
   duplicate,
   remove,
@@ -18,6 +19,8 @@ import {
   shareLink,
   stopSharing,
 } from "@/app/(dashboard)/app/ads/[adId]/actions";
+import { PageTitle } from "@/components/dashboard/page-header";
+import { goBack } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,10 +32,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { removeOptimistically } from "@/lib/optimistic-removals";
 
 // The ad as a whole, on /app/ads/<id>: copy its public view-only link (/v/<id>, or stop
 // sharing), rename it, duplicate it into a new draft (opens the create-ad wizard) and delete
-// it with all its files.
+// it with all its files. Renaming and deleting show at once and are undone if they fail.
 
 const NAME_MAX = 120;
 
@@ -107,27 +111,15 @@ function ShareButton({ projectId, initialUrl }: { projectId: string; initialUrl:
   );
 }
 
-function RenameButton({ projectId, name }: { projectId: string; name: string }) {
+function RenameButton({ name, onRename }: { name: string; onRename: (name: string) => void }) {
   const id = useId();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(name);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await rename(projectId, value);
-      if ("error" in result) {
-        setError(result.error);
-        return;
-      }
-      setOpen(false);
-      toast.success("Ad renamed.");
-      router.refresh();
-    });
+    setOpen(false);
+    onRename(value);
   }
 
   return (
@@ -135,10 +127,7 @@ function RenameButton({ projectId, name }: { projectId: string; name: string }) 
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) {
-          setValue(name);
-          setError(null);
-        }
+        if (next) setValue(name);
       }}
     >
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
@@ -160,24 +149,14 @@ function RenameButton({ projectId, name }: { projectId: string; name: string }) 
               value={value}
               maxLength={NAME_MAX}
               required
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${id}-error` : undefined}
               onChange={(event) => setValue(event.target.value)}
             />
-            {error && (
-              <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending || !value.trim()}>
-              {pending && (
-                <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
-              )}
+            <Button type="submit" disabled={!value.trim()}>
               Save
             </Button>
           </DialogFooter>
@@ -188,6 +167,7 @@ function RenameButton({ projectId, name }: { projectId: string; name: string }) 
 }
 
 function DuplicateButton({ projectId }: { projectId: string }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -196,9 +176,13 @@ function DuplicateButton({ projectId }: { projectId: string }) {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          // on success the action opens the wizard; it only comes back with a problem
           const result = await duplicate(projectId);
-          if (result?.error) toast.error(result.error);
+          if ("error" in result) {
+            toast.error(result.error);
+            return;
+          }
+          toast.success("Ad copied into a new draft. Change anything you like.");
+          router.push(result.href);
         })
       }
     >
@@ -212,28 +196,34 @@ function DuplicateButton({ projectId }: { projectId: string }) {
   );
 }
 
-function DeleteButton({ projectId, versions }: { projectId: string; versions: number }) {
+function DeleteButton({
+  projectId,
+  name,
+  versions,
+}: {
+  projectId: string;
+  name: string;
+  versions: number;
+}) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
-  function confirm() {
-    setError(null);
-    startTransition(async () => {
-      // on success the action goes back to the library
-      const result = await remove(projectId);
-      if (result?.error) setError(result.error);
-    });
+  // Optimistic: back to the library at once, where the ad is already gone. If the delete is
+  // refused (part of it is still being made), it comes back with a message.
+  async function confirm() {
+    setOpen(false);
+    router.push(appHref("ads"), { transitionTypes: goBack });
+    const result = await removeOptimistically(projectId, () => remove(projectId));
+    if ("error" in result) {
+      toast.error(`“${name}” wasn't deleted. ${result.error}`);
+    } else {
+      toast.success(`“${name}” deleted.`);
+      router.refresh();
+    }
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) setError(null);
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
         <Trash2Icon aria-hidden />
         Delete
@@ -247,19 +237,11 @@ function DeleteButton({ projectId, versions }: { projectId: string; versions: nu
             aren&apos;t refunded.
           </DialogDescription>
         </DialogHeader>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+          <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={confirm} disabled={pending}>
-            {pending && (
-              <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
-            )}
+          <Button variant="destructive" onClick={confirm}>
             Delete ad
           </Button>
         </DialogFooter>
@@ -268,24 +250,62 @@ function DeleteButton({ projectId, versions }: { projectId: string; versions: nu
   );
 }
 
-export function AdActions({
+/** The ad's name, a line about it and its buttons. A new name shows before it is saved. */
+export function AdHeader({
   projectId,
-  name,
+  name: savedName,
+  details,
   shareUrl,
   versions,
 }: {
   projectId: string;
   name: string;
+  /** "Hinglish · Bold pop captions · …" */
+  details: string;
   /** The public link when the ad is shared, else null. */
   shareUrl: string | null;
   versions: number;
 }) {
+  const router = useRouter();
+  const [name, setName] = useState(savedName);
+  // A new server render brings the saved name.
+  const [lastSaved, setLastSaved] = useState(savedName);
+  if (savedName !== lastSaved) {
+    setLastSaved(savedName);
+    setName(savedName);
+  }
+
+  async function changeName(text: string) {
+    const next = text.trim().replace(/\s+/g, " ");
+    if (!next || next === name) return;
+    const before = name;
+    setName(next);
+    const result = await rename(projectId, next).catch(() => ({
+      error: "Check your connection and try again.",
+    }));
+    if ("error" in result) {
+      setName(before);
+      toast.error(`The name wasn't changed. ${result.error}`, {
+        action: { label: "Try again", onClick: () => void changeName(next) },
+      });
+    } else {
+      toast.success("Ad renamed.");
+      router.refresh();
+    }
+  }
+
   return (
-    <div className="flex flex-wrap items-start gap-2">
-      <ShareButton projectId={projectId} initialUrl={shareUrl} />
-      <RenameButton projectId={projectId} name={name} />
-      <DuplicateButton projectId={projectId} />
-      <DeleteButton projectId={projectId} versions={versions} />
+    <div className="space-y-4">
+      <div className="min-w-0">
+        <PageTitle>{name}</PageTitle>
+        <p className="mt-1 text-sm text-muted-foreground">{details}</p>
+      </div>
+      <div className="flex flex-wrap items-start gap-2">
+        <ShareButton projectId={projectId} initialUrl={shareUrl} />
+        <RenameButton name={name} onRename={(next) => void changeName(next)} />
+        <DuplicateButton projectId={projectId} />
+        <DeleteButton projectId={projectId} name={name} versions={versions} />
+      </div>
     </div>
   );
 }

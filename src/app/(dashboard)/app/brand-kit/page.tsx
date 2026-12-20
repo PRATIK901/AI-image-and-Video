@@ -1,7 +1,6 @@
 import { PaletteIcon, StarIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { appTitle, brandKitHref } from "@config/app";
 import {
   brandKitDefaults,
@@ -13,10 +12,12 @@ import {
 import { BrandKitActions, NewBrandKitButton } from "@/components/brand-kit/brand-kit-actions";
 import { BrandKitEditor } from "@/components/brand-kit/brand-kit-editor";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { filterChipClass } from "@/components/dashboard/filter-chip";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
+import { RemovableItem } from "@/components/dashboard/removable-item";
 import { BrandKitSkeleton } from "@/components/dashboard/skeletons";
+import { Reveal } from "@/components/motion/page-transition";
 import { publicUrlOrNull } from "@/lib/r2";
-import { cn } from "@/lib/utils";
 import type { BrandKitInput } from "@/lib/validation/brand-kit";
 import { getAppContext, listBrandKits, type BrandKitRow } from "@/server/dashboard";
 
@@ -69,6 +70,10 @@ async function BrandKitContent({
     kits.find((candidate) => candidate.id === wanted) ??
     kits.find((candidate) => candidate.is_default) ??
     kits[0];
+  // Shown after deleting this one: the default, or (deleting the default) the oldest other kit,
+  // which then becomes the default (see deleteBrandKit).
+  const others = kits.filter((candidate) => candidate.id !== kit.id);
+  const nextKit = others.find((candidate) => candidate.is_default) ?? others[0];
 
   return (
     <div className="space-y-5">
@@ -78,16 +83,11 @@ async function BrandKitContent({
           {kits.map((item) => {
             const current = item.id === kit.id;
             return (
-              <li key={item.id} className="shrink-0">
+              <RemovableItem key={item.id} id={item.id} className="shrink-0">
                 <Link
                   href={brandKitHref(item.id)}
                   aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 max-w-52 items-center gap-2 rounded-full border px-3 text-sm transition-colors motion-reduce:transition-none",
-                    current
-                      ? "border-brand-violet bg-brand-violet/15 text-foreground"
-                      : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
-                  )}
+                  className={filterChipClass(current, "max-w-52")}
                 >
                   {/* The kit's main colour as a dot (user data, so inline style). */}
                   <span
@@ -103,7 +103,7 @@ async function BrandKitContent({
                     </>
                   )}
                 </Link>
-              </li>
+              </RemovableItem>
             );
           })}
         </ul>
@@ -117,7 +117,12 @@ async function BrandKitContent({
             : "New ads can use this kit when you pick it."}{" "}
           {kits.length} of {MAX_BRAND_KITS} kits.
         </p>
-        <BrandKitActions kitId={kit.id} kitName={kit.name} isDefault={kit.is_default} />
+        <BrandKitActions
+          kitId={kit.id}
+          kitName={kit.name}
+          isDefault={kit.is_default}
+          nextKitId={nextKit?.id ?? null}
+        />
       </div>
 
       <BrandKitEditor
@@ -142,9 +147,9 @@ export default function BrandKitPage({ searchParams }: PageProps<"/app/brand-kit
         title={appTitle("brandKit")}
         description="Logos, colours, caption font, call to action and tone used on every ad."
       />
-      <Suspense fallback={<BrandKitSkeleton />}>
+      <Reveal fallback={<BrandKitSkeleton />}>
         <BrandKitContent searchParams={searchParams} />
-      </Suspense>
+      </Reveal>
     </PageContainer>
   );
 }

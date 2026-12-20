@@ -33,7 +33,9 @@ export function DraftList({ drafts }: { drafts: DraftSummary[] }) {
   function remove(draft: DraftSummary) {
     setRemoved((current) => new Set(current).add(draft.id)); // hide at once
     startDelete(async () => {
-      const result = await deleteDraft(draft.id);
+      const result = await deleteDraft(draft.id).catch(() => ({
+        error: "Couldn't delete the draft. Check your connection.",
+      }));
       if ("error" in result) {
         setRemoved((current) => {
           const next = new Set(current);
@@ -42,6 +44,7 @@ export function DraftList({ drafts }: { drafts: DraftSummary[] }) {
         });
         toast.error(result.error);
       } else {
+        toast.success(`Draft “${draft.name}” deleted.`);
         router.refresh();
       }
     });
@@ -52,11 +55,11 @@ export function DraftList({ drafts }: { drafts: DraftSummary[] }) {
       <h2 id="draft-list" className="text-sm font-medium text-muted-foreground">
         Continue a draft
       </h2>
-      <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
+      <ul className="flex snap-x gap-3 overflow-x-auto py-1">
         {shown.map((draft) => (
           <li
             key={draft.id}
-            className="flex min-w-60 snap-start items-center gap-2 rounded-2xl border border-border bg-surface p-2 pl-3"
+            className="flex min-w-60 card-hover snap-start items-center gap-2 rounded-2xl border border-border bg-surface p-2 pl-3"
           >
             <FileClockIcon aria-hidden className="size-5 shrink-0 text-brand-violet" />
             <Link

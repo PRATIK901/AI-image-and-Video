@@ -41,7 +41,10 @@ function Tile({
     </>
   );
   return href ? (
-    <Link href={href} className="block rounded-2xl glass p-4 hover:bg-white/5">
+    <Link
+      href={href}
+      className="block card-hover rounded-2xl glass p-4 outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/60"
+    >
       {body}
     </Link>
   ) : (
