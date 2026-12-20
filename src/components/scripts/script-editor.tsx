@@ -323,18 +323,30 @@ export function ScriptEditor({
         />
       </FormSection>
 
+      {/* On phones outside the bar below, which would cover too much of the small screen. */}
+      <Button type="button" variant="outline" onClick={copy} className="w-full sm:hidden">
+        <ClipboardCopyIcon aria-hidden />
+        Copy script
+      </Button>
+
       {/* Length check for the main hook, always in view (above the wizard's Back / Next bar). */}
-      <div className="sticky bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-20 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl lg:bottom-24">
+      <div className="sticky bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-20 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl max-sm:py-2 lg:bottom-24">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status" aria-live="polite" className="text-sm">
             <span className={cn("font-medium", !timing.fits && "text-warning")}>
               About {timing.total} s of {duration} s
             </span>{" "}
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground max-sm:sr-only">
               (hook {timing.hook} s + body {timing.body} s + CTA {timing.cta} s)
             </span>
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={copy}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={copy}
+            className="max-sm:hidden"
+          >
             <ClipboardCopyIcon aria-hidden />
             Copy script
           </Button>

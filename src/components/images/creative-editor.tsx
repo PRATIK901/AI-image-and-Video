@@ -326,7 +326,7 @@ export function CreativeEditor({
               aria-pressed={state.shape === shape}
               onClick={() => setState((current) => ({ ...current, shape }))}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "inline-flex items-center rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:min-h-11 touch:min-w-11 touch:justify-center",
                 state.shape === shape ? "border-primary bg-primary/10" : "border-border",
               )}
             >
@@ -373,7 +373,7 @@ export function CreativeEditor({
               aria-pressed={selected === item}
               onClick={() => setSelected(item)}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "inline-flex items-center rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:min-h-11 touch:min-w-11 touch:justify-center",
                 selected === item ? "border-primary bg-primary/10" : "border-border",
                 !state.layers[item].on && "text-muted-foreground",
               )}
@@ -475,7 +475,7 @@ export function CreativeEditor({
                     aria-pressed={layer.color === color}
                     onClick={() => setLayer(selected, { color })}
                     className={cn(
-                      "size-8 rounded-full border border-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      "size-8 rounded-full border border-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:size-11",
                       layer.color === color &&
                         "ring-2 ring-primary ring-offset-2 ring-offset-background",
                     )}

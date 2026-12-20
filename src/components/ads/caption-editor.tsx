@@ -82,7 +82,7 @@ export function CaptionEditor({
           You&apos;ve used all {captionEdits.maxRerenders} caption edits for this ad.
         </p>
       )}
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit captions</DialogTitle>
           <DialogDescription>

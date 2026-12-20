@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { useKeyboardInset } from "@/lib/use-keyboard-inset";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,14 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   );
 }
 
+function KeyboardInset() {
+  useKeyboardInset();
+  return null;
+}
+
+// Phones: a sheet at the bottom of the screen, as wide as the screen and within reach of the
+// thumb, that moves up with the on-screen keyboard. From `sm` up: a window in the middle.
+// Higher than the screen? It scrolls, and <DialogFooter> keeps the buttons in view.
 function DialogContent({
   className,
   children,
@@ -50,11 +59,14 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-popover p-5 text-sm text-popover-foreground shadow-2xl ring-1 ring-border-strong duration-150 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed z-50 flex w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-popover p-5 text-sm text-popover-foreground shadow-2xl ring-1 ring-border-strong outline-none *:shrink-0 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+          "max-sm:inset-x-0 max-sm:bottom-[var(--keyboard-inset,0px)] max-sm:max-h-[calc(92dvh-var(--keyboard-inset,0px))] max-sm:rounded-t-2xl max-sm:duration-250 max-sm:data-open:slide-in-from-bottom-16 max-sm:data-closed:slide-out-to-bottom-16",
+          "sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:duration-150 sm:data-open:zoom-in-95 sm:data-closed:zoom-out-95",
           className,
         )}
         {...props}
       >
+        <KeyboardInset />
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
@@ -88,7 +100,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-5 -mb-5 flex flex-col-reverse gap-2 rounded-b-2xl border-t bg-white/[0.02] p-5 sm:flex-row sm:justify-end",
+        "sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t bg-popover p-5 sm:flex-row sm:justify-end sm:rounded-b-2xl",
         className,
       )}
       {...props}
@@ -105,7 +117,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-heading text-base leading-none font-medium", className)}
+      className={cn("pr-10 font-heading text-base leading-tight font-medium", className)}
       {...props}
     />
   );

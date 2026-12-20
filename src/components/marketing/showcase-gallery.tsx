@@ -47,7 +47,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:min-h-11 touch:min-w-11",
         active
           ? "border-transparent bg-brand-gradient font-medium text-primary-foreground"
           : "border-border bg-white/[0.03] text-muted-foreground hover:border-border-strong hover:text-foreground",

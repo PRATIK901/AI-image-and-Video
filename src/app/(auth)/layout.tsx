@@ -19,12 +19,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <main id="main" className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-md">{children}</div>
         </main>
-        <footer className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <footer className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground touch:gap-y-0">
           {[links.terms, links.privacy, links.acceptableUse, links.aiContentPolicy].map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex items-center underline-offset-4 hover:text-foreground hover:underline touch:min-h-11"
             >
               {link.label}
             </Link>

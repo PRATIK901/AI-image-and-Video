@@ -6,7 +6,8 @@ import { suspendReasons } from "@config/admin";
 import { adminSuspendUser, adminUnsuspendUser } from "@/app/admin/users/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adminSelectClass, useAdminAction } from "@/components/admin/use-admin-action";
+import { adminSelectClass } from "@/components/admin/select-class";
+import { useAdminAction } from "@/components/admin/use-admin-action";
 
 // Suspend / unsuspend one person on /admin/users. Suspending blocks their sign-in and every
 // page of the app (they see the "account suspended" page).

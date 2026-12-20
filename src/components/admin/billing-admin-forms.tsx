@@ -12,14 +12,12 @@ import {
   adminGrantBonus,
   type AdminResult,
 } from "@/app/admin/billing/actions";
+import { adminSelectClass } from "@/components/admin/select-class";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 // The admin's forms for one workspace on /admin/billing: record a UPI payment for a plan or a
 // top-up pack, give bonus credits, cancel the plan. Each asks the server and shows the answer.
-
-const selectClass =
-  "h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -86,7 +84,7 @@ export function BillingAdminForms({
   const currencyField = (
     <Field label="Currency paid">
       <select
-        className={selectClass}
+        className={adminSelectClass}
         value={currency}
         onChange={(event) => setCurrency(event.target.value as Currency)}
       >
@@ -119,7 +117,7 @@ export function BillingAdminForms({
         >
           <Field label="Plan">
             <select
-              className={selectClass}
+              className={adminSelectClass}
               value={planId}
               onChange={(event) => setPlanId(event.target.value as PlanId)}
             >
@@ -170,7 +168,7 @@ export function BillingAdminForms({
         >
           <Field label="Pack">
             <select
-              className={selectClass}
+              className={adminSelectClass}
               value={packId}
               onChange={(event) => setPackId(event.target.value as TopUpPackId)}
             >

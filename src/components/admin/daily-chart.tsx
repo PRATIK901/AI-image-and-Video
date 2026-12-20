@@ -116,7 +116,9 @@ export function DailyChart({
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-xs text-muted-foreground">Show as table</summary>
+        <summary className="cursor-pointer text-xs text-muted-foreground touch:py-3.5">
+          Show as table
+        </summary>
         <div className="mt-2 max-h-60 overflow-auto">
           <table className="w-full text-left text-xs">
             <thead className="text-muted-foreground">

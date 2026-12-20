@@ -6,7 +6,8 @@ import { adminUpdateModel, adminUpdatePreset } from "@/app/admin/models/actions"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { adminSelectClass, useAdminAction } from "@/components/admin/use-admin-action";
+import { adminSelectClass } from "@/components/admin/select-class";
+import { useAdminAction } from "@/components/admin/use-admin-action";
 
 // Editors on /admin/models: one row per model (on / off, credits, our cost, order, badge) and
 // one form per ad tier (which models it uses). Each saves on its own and is written to the

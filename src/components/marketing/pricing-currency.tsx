@@ -48,7 +48,7 @@ export function CurrencyToggle({ label }: { label: string }) {
           aria-pressed={currency === option.value}
           onClick={() => setCurrency(option.value)}
           className={cn(
-            "rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:min-h-11",
             currency === option.value
               ? "bg-brand-gradient text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",

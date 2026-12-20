@@ -53,6 +53,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Emails (Resend + React Email): dark branded templates — welcome (with the free ads), ad ready (poster + link), ad needs a retry (credits refunded), low credits, plan activated, monthly usage summary; queue-safe outbox (never breaks the main flow, sent after the response, retried by cron, each email once); email preferences in `/app/settings` + one-click unsubscribe; admin preview `/admin/emails`                                                                                                                                                                                                                                | Done — 26 SQL checks + 44 new app tests; real sending needs `RESEND_API_KEY` (+ a verified domain in `EMAIL_FROM`)                                                                     |
 | Admin panel `/admin` (only `ADMIN_EMAILS`): overview (signups, active workspaces, ads made today / 7 / 30 days, revenue, provider cost in ₹, gross margin, failure rate per model, daily charts); users & workspaces (search, credit history, credits ± with a note, plan by hand, suspend); jobs (failed / stuck filters, input / output, ask again, stop + refund, retry, refund a finished job); models (on / off, credits, cost, order, badge; tier presets); reports + blocked-content log; audit log of every admin action                                                                                                              | Done — 18 SQL checks + 23 new app tests; checked against the real database                                                                                                             |
 | Polish: page transitions, hover effects, skeletons shaped like each page, instant rename / delete with undo on failure, a toast for every action, confetti for the first ad, counting credit numbers, command palette (Ctrl / Cmd + K), keyboard shortcuts in the wizard, shared titles and spacing, reduced motion everywhere                                                                                                                                                                                                                                                                                                                | Done — checked in a real browser (computer and phone size)                                                                                                                             |
+| Mobile pass: checked every page at 360, 390 and 768 px; tap targets of at least 44 px, dialogs as bottom sheets on phones, wizard buttons always in reach, one preview video at a time on phones, loading / offline / try-again messages for slow networks                                                                                                                                                                                                                                                                                                                                                                                    | Done — checked in a real browser (computer and phone size)                                                                                                                             |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -182,7 +183,7 @@ I am rich/
     │                        #   index.tsx (registry: props schema, category, subject), samples.ts + test
     ├── components/
     │   ├── ui/              # 19 restyled shadcn/ui components (incl. Sheet, Accordion)
-    │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor, PageTransition / Reveal, AnimatedNumber
+    │   ├── motion/          # FadeIn, StaggerChildren, AnimatedGradient, GlowCursor, PageTransition / Reveal, AnimatedNumber, NavigationProgress
     │   ├── marketing/       # Navbar, MobileMenu, Footer, Logo, Hero, HeroForm, VideoWall, LazyVideo,
     │   │                    #   SectionHeading, HowItWorks, DemoCard, FeaturesBento, UseCasesTabs,
     │   │                    #   LanguageSwitcher, ComparisonTable, FinalCta, PhoneFrame,
@@ -249,6 +250,9 @@ I am rich/
     │   ├── email.ts         # Resend email (sendEmail: idempotency key, headers, reply-to; emailConfigured)
     │   ├── email-dates.ts   # India-time dates of scheduled emails (last month, day of month) (+ test)
     │   ├── commands.ts      # Command palette: which items fit the typed words (+ test)
+    │   ├── video-rules.ts, video-in-view.ts # Which preview videos may play (one on phones, none with data saver; + test)
+    │   ├── use-connection.ts # offline / slow / ok, live
+    │   ├── use-keyboard-inset.ts # Keeps a bottom sheet above the phone's keyboard
     │   ├── shortcuts.ts     # Create-ad wizard: which key does what (+ test)
     │   ├── optimistic-removals.ts # Hide a deleted item at once, bring it back if it fails (+ test)
     │   ├── confetti.ts      # Confetti burst; first-ad.ts: once per workspace, for the first ad (+ test)
@@ -658,6 +662,29 @@ One-key shortcuts never work while you type in a field or while a dialog is open
 **Loading.** Each page has a grey placeholder with the same boxes, columns and gaps as the real page (`src/components/dashboard/skeletons.tsx`), so little moves when the data arrives.
 
 **Reduced motion.** With "reduce motion" on in Windows / macOS / the phone, all of this is still: no slides, no lift, no counting, no confetti, no spinning.
+
+### Phones, tablets and slow networks
+
+**Touch sizes.** Everything you can tap is at least 44 × 44 px on phones, on tablets and on any touch screen; with a mouse on a computer the sizes are as before. It is one Tailwind variant, `touch:` (`src/app/globals.css`): `h-10 touch:h-11`. The shared buttons, fields, menus, tabs, switches and filter buttons already have it. Links inside a sentence are the exception.
+
+**Bottom sheets.** Every dialog (`src/components/ui/dialog.tsx`) is a sheet at the bottom of the screen on phones: as wide as the screen, its buttons always visible, long ones scroll, and it moves up with the on-screen keyboard. From 640 px up it is the window in the middle, as before.
+
+**Create-ad wizard.** Back and the next step's button stay above the tab bar on all 7 steps; on phones the main button fills the bar. On Review the bar also says why Generate is off ("Finish script first.", "Not enough credits for this ad.").
+
+**Preview videos** (home, showcase, use cases, templates, the wizard's quality examples). `LazyVideo` decides by itself:
+
+| Where                                    | What plays                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| Phones, tablets, mobile data, 3G         | only the one most in view, after you stop scrolling; pictures elsewhere |
+| "Data saver" on, or a 2G-like connection | nothing: pictures only, no video is downloaded                          |
+| Computer on a normal connection          | every one on the screen, as before                                      |
+| While you watch a video with sound       | no previews                                                             |
+
+iPhones don't tell websites whether they are on mobile data, so a phone always gets "one at a time". In My ads a tap just opens the ad (no preview download).
+
+**Video players** (`src/components/ads/video-player.tsx`; ad page, share page, showcase, image studio): "Loading video…", after 8 seconds "Slow connection, still loading…", "Try again" when a file can't load, never two with sound at once, and on a slow connection nothing downloads before you press play.
+
+**Slow or lost connection.** A thin line at the top from the tap on a link until the new page is there (after 6 seconds also in words); a message in `/app` while the phone is offline and when it is back; "1.2 MB of 4 MB" and a "keep this page open" note for uploads; a "This page didn't load" page with **Try again** (`error.tsx`), with the menu still there in `/app`.
 
 ### Admin panel (`/admin`)
 
@@ -1277,7 +1304,7 @@ To add a navbar link: add it to `links` and `nav` in `config/site.ts`, nothing e
 
 **Components** (`src/components/ui`): Button, Card, Badge, Input, Textarea, Select, Tabs, Dialog, Tooltip, Toast (`sonner`), Skeleton, Avatar, Progress, Switch, Slider, DropdownMenu, Kbd (key caps: `<Kbd keys={["mod", "K"]} />`).
 
-- Button variants: `default` (primary gradient + glow on hover), `glow`, `secondary`, `outline`, `ghost`, `destructive`, `link`. Sizes: `xs`, `sm`, `default` (40px), `lg`, `icon`…
+- Button variants: `default` (primary gradient + glow on hover), `glow`, `secondary`, `outline`, `ghost`, `destructive`, `link`. Sizes: `xs`, `sm`, `default` (40px), `lg`, `icon`…; all at least 44px on touch screens (`touch:` variant, see "Phones, tablets and slow networks").
 - Badge variants: `fast`, `hd`, `premium`, `new` (+ `default`, `secondary`, `outline`, `destructive`).
 - Show a toast: `import { toast } from "sonner"; toast.success("Ad ready!")`.
 - To make a Button act as a link (Base UI): `<Button nativeButton={false} render={<Link href="/pricing" />}>Pricing</Button>`.
@@ -1541,6 +1568,17 @@ npm run format:check
 7. **Counting credits:** open `/app` in one window and give your workspace bonus credits at `/admin/billing` in another → the number in the top bar counts up.
 8. **Confetti:** in a new workspace, wait until the first ad is ready (with its page open or not). To see it again: DevTools → Application → Local storage → delete the `first-ad-celebrated:…` entry and reload (it only shows while no other ad has finished). Or press **Confetti** at `/design` → "Micro-interactions".
 9. **Reduced motion:** Windows: Settings → Ease of Access → Display → "Show animations" off (or DevTools → Rendering → "prefers-reduced-motion: reduce") → nothing slides, counts or spins, no confetti; messages still appear.
+
+**Phones, tablets, slow networks**
+
+In Chrome on your computer: press **F12**, then the phone icon (**Ctrl + Shift + M**), pick "Responsive" and type the width: 360, 390, then 768. Reload after changing it. Or open the site on your phone.
+
+1. `/`, `/showcase`, `/app`, `/app/ads`, `/app/products`, `/app/billing` at each width → no sideways scrolling; all buttons are easy to hit with a thumb.
+2. `/showcase` at 390 → scroll slowly: only one video moves at a time; the others show their picture.
+3. Open an ad → **Rename**, and **Delete** → a sheet comes up from the bottom, its buttons are at the bottom. Type in it on a real phone → the sheet sits above the keyboard.
+4. `/app/create` → go through the 7 steps and scroll each one: Back / next stay above the tab bar. On Review with something missing, the bar says what.
+5. DevTools → **Network** → "No throttling" → **3G** → tap a link in the tab bar → the thin line runs at the top until the page is there. Play a video → "Loading video…".
+6. Network → **Offline** → "You're offline…" in `/app`; back to "No throttling" → "You're back online.".
 
 **Admin panel**
 
@@ -1870,11 +1908,50 @@ There is no page for these yet, so they are tested in the terminal:
 - **The time left is an estimate** (`typicalStageSeconds` in `config/generation.ts`). After the first real runs, set them to what fal actually takes.
 - **Drafts are `ad_projects` rows** with status `draft` (choices in `settings`). The database rows of a started ad (`ad_variants`) are written only by the server (admin client) so users can't set their own status or watermark. Old drafts stay until deleted: add a clean-up (e.g. drafts untouched for 60 days) when the table grows.
 - **The draft id goes into the address with `window.history.replaceState`** (Next.js 16 keeps its router in sync), so saving a draft never reloads the page.
+- **`touch:` means "phone, tablet or touch screen"** (narrower than 1024 px, or a touch screen of any size). The same rule in JavaScript is `handheldQuery` in `src/lib/video-in-view.ts`: change both together.
+- **Never import a plain text (like a list of classes) from a `"use client"` file into a server page:** the page gets a reference instead of the text, without any error. The filters of `/admin/jobs` had no styling because of this; their classes now live in `src/components/admin/select-class.ts`.
 - **`npm run typecheck`** runs `next typegen` first, because Next.js 16 generates some types (like `LayoutProps`) automatically.
 
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 42 — 2026-12-20 — Mobile pass (360, 390 and 768 px)
+
+- **Request:** Audit every page at 360 px, 390 px and 768 px widths. Fix overflow, tap targets (min 44 px), sticky bottom actions in the wizard, mobile video players, bottom sheets instead of dialogs on mobile, and slow-network behaviour (show progress, avoid autoplaying many videos on mobile data: play only the one in view). Give a before/after list. Update the documentation.
+- **How it was measured:** a script opened 43 pages (marketing, sign-in, share page, the app, all 7 wizard steps, admin) in Chromium as a touch phone / tablet at the three widths and measured each page's width and the real tappable size of every button, link and field, before and after.
+- **Before → after:**
+
+| What                                                  | Before                                                              | After                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Tap targets under 44 px, 43 pages at 360 px           | 820 of 1,183                                                        | 0 of 1,221                                                                                           |
+| … at 390 px                                           | 838 of 1,209                                                        | 0 of 1,221                                                                                           |
+| … at 768 px                                           | 900 of 1,332                                                        | 0 of 1,351                                                                                           |
+| Sideways scrolling                                    | the wizard was up to 16 px too wide while a step slid in            | none on any page                                                                                     |
+| Dialogs on phones                                     | floating in the middle, 16 px from the edges, small ✕               | bottom sheets, full width, buttons always in view, above the keyboard                                |
+| Long dialogs                                          | some could be higher than the screen                                | all scroll inside, buttons stay                                                                      |
+| Wizard: Back / next                                   | a small Next button at the right of a half-empty bar                | main button fills the bar, in view at the top, middle and end of all 7 steps                         |
+| Wizard: Review                                        | Generate greyed out, the reason further up the page                 | the reason is in the bar                                                                             |
+| Wizard: script length bar on phones                   | two rows with "Copy script", covering the text                      | one thin row; "Copy script" above it                                                                 |
+| Wizard: recommended presenters on phones              | 3 cards of about 100 px, names cut to "M…"                          | wider cards, swipe sideways                                                                          |
+| Preview videos playing at once: showcase (phone)      | 10 (3 off screen), 987 KB of video                                  | 1, 230 KB                                                                                            |
+| … home page                                           | 9 (3 off screen), 489 KB                                            | 1, about 250 KB                                                                                      |
+| … use-case page / templates / wizard quality examples | 4 / 3 / 3                                                           | 1 / 1 / 1                                                                                            |
+| Data saver or 2G                                      | data saver: pictures only; 2G: all videos                           | pictures only for both                                                                               |
+| My ads: tapping an ad                                 | started downloading its video just before leaving the page          | only opens the ad                                                                                    |
+| Video players                                         | a black or still picture while loading, nothing said when it failed | "Loading video…", "Slow connection…", "Try again"; one at a time; no early download on slow networks |
+| Tapping a link on a slow network                      | nothing happened until the page came                                | a thin line at the top at once, words after 6 seconds                                                |
+| No internet                                           | saving just failed                                                  | "You're offline…" until it is back                                                                   |
+| Uploads                                               | "45%"                                                               | "1.2 MB of 4 MB", a note when it takes long                                                          |
+| A page that fails to load                             | plain white "This page couldn't load"                               | our own page with "Try again"; the app's menu stays                                                  |
+
+- **Fixed on the way:** the two filter menus on `/admin/jobs` had no styling at all (22 px high); "Main photo" covered "Use" on small product photos; presenter pictures now zoom under the mouse as the polish pass said.
+- **Files:**
+  - New: `src/lib/video-rules.ts` (+ test), `video-in-view.ts`, `use-connection.ts`, `use-keyboard-inset.ts`; `src/components/ads/video-player.tsx`; `src/components/motion/navigation-progress.tsx`; `src/components/dashboard/connection-toasts.tsx`, `load-error.tsx`; `src/components/admin/select-class.ts`; `src/app/error.tsx`, `src/app/(dashboard)/app/error.tsx`
+  - Changed: `src/app/globals.css` (`touch:` variant, the loading line), `src/app/layout.tsx`, the `/app` and sign-in layouts; `src/components/ui/` (button, dialog, dropdown-menu, input, select, slider, switch, tabs); `lazy-video.tsx`; components in `admin/`, `ads/`, `billing/`, `brand-kit/`, `create/`, `dashboard/` (incl. `skeletons.tsx`, `uploader.tsx`), `images/`, `legal/`, `marketing/`, `presenters/`, `products/`, `scripts/`, `voices/`; admin pages, contact, blog post, share page, product page, `/design`; `CLAUDE.md`, `DOCUMENTATION.md`, `src/lib/README.md`
+- **New env variables / packages / paid services / database changes:** none.
+- **Verified:** format, lint, typecheck, build, 657 app tests (7 new). In Chromium with the built app, the real database and a temporary test user: the page audit at the three widths (0 small targets, no page wider than the screen; the tablet logo fixed last was re-measured on 6 pages), 12 dialogs at 360 and 768 px, a sheet moving up by a simulated 300 px keyboard, the wizard bar on all 7 steps, the number of playing videos on 9 pages while scrolling, data saver and 2G (no video downloaded), a computer (all visible previews still play), reduced motion (none play), a slow link, offline and back online, a slow and a missing video with "Try again". The test user, its workspace and trial claim were deleted; its `audit_log` rows stay, because that table can't be changed by design.
+- **Not checked:** a real phone (the widths were simulated in Chromium): please try the bottom sheets with the on-screen keyboard on an iPhone and an Android phone. Presenters and voices in the test were made up, because there are none in the database yet.
 
 ### Prompt 41 — 2026-12-20 — Polish pass
 

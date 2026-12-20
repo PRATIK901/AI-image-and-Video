@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 type Option<T> = { value: T; label: string; hint?: string };
 
 const chipClass =
-  "relative inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-white/[0.02] px-3.5 text-sm transition-colors hover:border-border-strong motion-reduce:transition-none has-[:checked]:border-brand-violet has-[:checked]:bg-brand-violet/15 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring";
+  "relative inline-flex min-h-10 touch:min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-white/[0.02] px-3.5 text-sm transition-colors hover:border-border-strong motion-reduce:transition-none has-[:checked]:border-brand-violet has-[:checked]:bg-brand-violet/15 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring";
 
 export function ChoiceChips<T extends string | number>({
   legend,

@@ -76,7 +76,7 @@ export function PresenterCard({
           alt={`${presenter.name}, AI presenter`}
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 size-full object-cover"
+          className="absolute inset-0 size-full card-zoom object-cover"
         />
       ) : (
         <div className="absolute inset-0 grid place-items-center">
@@ -96,7 +96,7 @@ export function PresenterCard({
           preload="none"
           aria-hidden
           className={cn(
-            "absolute inset-0 size-full object-cover transition-opacity duration-300 motion-reduce:transition-none",
+            "absolute inset-0 size-full card-zoom object-cover transition-opacity duration-300 motion-reduce:transition-none",
             playing ? "opacity-100" : "opacity-0",
           )}
         />
@@ -159,7 +159,7 @@ export function PresenterCard({
               type="button"
               onClick={() => (playing ? stop() : play())}
               aria-label={`${playing ? "Stop" : "Play"} ${presenter.name}'s preview`}
-              className="pointer-events-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="pointer-events-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:size-11"
             >
               {playing ? (
                 <PauseIcon aria-hidden className="size-4" />

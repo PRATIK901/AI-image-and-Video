@@ -34,7 +34,7 @@ export default function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
       <div className="mx-auto max-w-[68ch]">
         <Link
           href={siteConfig.links.blog.href}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground touch:min-h-11"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
           {blogContent.back}

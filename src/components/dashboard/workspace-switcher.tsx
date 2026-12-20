@@ -56,7 +56,7 @@ export function WorkspaceSwitcher({
       <DropdownMenuTrigger
         aria-label={`Workspace: ${current.name}. Switch workspace`}
         disabled={pending}
-        className="flex h-10 max-w-56 min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-medium outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-60"
+        className="flex h-10 max-w-56 min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-medium outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-60 touch:h-11"
       >
         <WorkspaceAvatar name={current.name} />
         <span className="truncate">{current.name}</span>

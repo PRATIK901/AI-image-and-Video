@@ -12,7 +12,8 @@ import type { LibraryAd } from "@/server/ad-library";
 
 // One ad in the library (/app/ads): the main ad's poster, which plays (muted) while the pointer
 // is over the card or it has keyboard focus, and stops when it leaves. Nothing plays for
-// people who asked for less motion, and the video only downloads on the first hover.
+// people who asked for less motion or on touch screens (a tap opens the ad, it would only cost
+// data), and the video only downloads on the first hover.
 
 const badgeVariant = { ready: "new", failed: "destructive", rendering: "secondary" } as const;
 
@@ -51,9 +52,9 @@ export function LibraryCard({
   const rendering = ad.state === "rendering";
   return (
     <article
-      onPointerEnter={play}
+      onPointerEnter={(event) => event.pointerType === "mouse" && play()}
       onPointerLeave={stop}
-      onFocus={play}
+      onFocus={(event) => event.target.matches(":focus-visible") && play()}
       onBlur={stop}
       className="group relative card-hover overflow-hidden rounded-2xl border border-border bg-surface focus-within:ring-2 focus-within:ring-ring"
     >

@@ -16,7 +16,7 @@ export function CreditPill({ workspaceId, initial }: { workspaceId: string; init
     <Link
       href={appHref("billing")}
       aria-label={`${format(balance)} credits. Open billing and credits`}
-      className="group inline-flex h-9 items-center gap-1.5 rounded-full glass px-3 text-sm font-semibold transition-colors outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/60"
+      className="group inline-flex h-9 items-center gap-1.5 rounded-full glass px-3 text-sm font-semibold transition-colors outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-ring/60 touch:h-11"
     >
       <CoinsIcon
         aria-hidden

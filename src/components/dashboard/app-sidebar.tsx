@@ -72,7 +72,7 @@ function SidebarView({ pathname }: { pathname: string }) {
                 aria-current={active ? "page" : undefined}
                 aria-label={collapsed ? item.label : undefined}
                 className={cn(
-                  "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,filter] outline-none focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none",
+                  "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,filter] outline-none focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none touch:h-11",
                   collapsed && "justify-center px-0",
                   item.highlight
                     ? "mb-3 bg-brand-gradient text-primary-foreground shadow-[0_0_24px_-8px_var(--brand-violet)] hover:brightness-110"

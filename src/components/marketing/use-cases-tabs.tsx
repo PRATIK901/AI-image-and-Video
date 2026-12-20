@@ -36,7 +36,11 @@ export function UseCasesTabs() {
             {/* Wraps onto two rows on small phones, so every tab stays visible */}
             <TabsList className="mx-auto h-auto! max-w-full flex-wrap gap-1">
               {cases.map((useCase) => (
-                <TabsTrigger key={useCase.id} value={useCase.id} className="h-9 flex-none px-4">
+                <TabsTrigger
+                  key={useCase.id}
+                  value={useCase.id}
+                  className="h-9 flex-none px-4 touch:h-11"
+                >
                   {useCase.label}
                 </TabsTrigger>
               ))}

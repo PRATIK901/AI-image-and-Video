@@ -5,6 +5,15 @@
 /* The site is dark-only for now: <html class="dark"> is set in layout.tsx. */
 @custom-variant dark (&:is(.dark *));
 
+/* Fingers, not a mouse: phones and tablets (below `lg`, where the app has its tab bar) and any
+   touch screen. Everything you can tap is at least 44px there: `h-10 touch:h-11`.
+   Same rule in JavaScript: handheldQuery in src/lib/video-in-view.ts. */
+@custom-variant touch {
+  @media (pointer: coarse), (width < 64rem) {
+    @slot;
+  }
+}
+
 /* ------------------------------------------------------------------
    1. Design tokens (CSS variables). Change colours HERE only.
    ------------------------------------------------------------------ */
@@ -334,6 +343,20 @@
 @keyframes vt-move-in {
   from {
     translate: var(--vt-x, 0) var(--vt-y, 0);
+  }
+}
+
+/* The thin line at the top while a page is on its way (NavigationProgress): quick at first,
+   then slower and slower, and it never quite arrives until the page does. */
+@utility animate-nav-progress {
+  animation: nav-progress 12s cubic-bezier(0.1, 0.7, 0.3, 1) 150ms both;
+}
+@keyframes nav-progress {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 0.95 1;
   }
 }
 

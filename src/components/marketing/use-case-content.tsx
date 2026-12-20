@@ -134,7 +134,7 @@ export async function UseCaseContent({ params }: { params: Promise<{ slug: strin
               <li key={other}>
                 <Link
                   href={pathForUseCase(other)}
-                  className="inline-flex rounded-full border border-border bg-surface px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground touch:min-h-11"
                 >
                   {siteConfig.useCasePages[other]}
                 </Link>

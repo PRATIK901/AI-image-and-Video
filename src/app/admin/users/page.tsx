@@ -127,7 +127,7 @@ async function WorkspacePanel({ workspaceId, page }: { workspaceId: string; page
             <li key={member.id}>
               <Link
                 href={adminHref("users", { user: member.id })}
-                className="inline-block rounded-full border border-border px-2.5 py-1 hover:bg-white/5"
+                className="inline-flex items-center rounded-full border border-border px-2.5 py-1 hover:bg-white/5 touch:min-h-11"
               >
                 {member.email} · {member.role}
                 {member.suspended_at ? " · suspended" : ""}

@@ -58,9 +58,10 @@ export function StepPresenter({ draft, change, data }: StepProps) {
                 : `Good fits for ${language.name} ads.`}
             </p>
           </div>
-          <ul className="grid grid-cols-3 gap-3 sm:max-w-xl sm:gap-4">
+          {/* phones: wide enough to read, swipe sideways for the third one */}
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:max-w-xl sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:p-0">
             {recommended.map((presenter) => (
-              <li key={presenter.id}>
+              <li key={presenter.id} className="w-36 shrink-0 snap-start sm:w-auto">
                 <PresenterCard
                   presenter={presenter}
                   selected={presenter.id === draft.presenterId}

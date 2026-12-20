@@ -43,8 +43,8 @@ export function LowCreditBanner({
       </p>
       <Button
         variant="ghost"
-        size="icon"
-        className="size-7 shrink-0"
+        size="icon-xs"
+        className="shrink-0 touch:-my-2 touch:-mr-2"
         aria-label="Hide this message"
         onClick={() => setHidden(true)}
       >

@@ -50,7 +50,7 @@ async function ProductContent({
               href={product.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground touch:mt-0 touch:min-h-11"
             >
               <span className="truncate">{new URL(product.source_url).hostname}</span>
               <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0" />

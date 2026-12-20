@@ -76,7 +76,7 @@ export function SectionHeading({
 export function SectionLink(props: React.ComponentProps<typeof Link>) {
   return (
     <Link
-      className="rounded text-sm text-muted-foreground underline-offset-4 transition-colors outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
+      className="inline-flex items-center rounded text-sm text-muted-foreground underline-offset-4 transition-colors outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/60 touch:-my-2 touch:min-h-11 touch:min-w-11 touch:justify-end"
       {...props}
     />
   );
@@ -88,7 +88,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
     <Link
       href={href}
       transitionTypes={goBack}
-      className="group mb-4 inline-flex items-center gap-1.5 rounded text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
+      className="group mb-4 inline-flex items-center gap-1.5 rounded text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 touch:-mt-3 touch:mb-1 touch:min-h-11"
     >
       <ArrowLeftIcon
         aria-hidden

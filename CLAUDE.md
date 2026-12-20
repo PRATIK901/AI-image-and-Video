@@ -284,6 +284,14 @@ All via **fal.ai** unless noted.
 - Command palette words and actions live in `config/commands.ts`; sections and templates appear by themselves. Wizard keys: `wizardShortcut()` (`src/lib/shortcuts.ts`) + `wizardShortcutList`. A shortcut never spends credits or deletes anything.
 - Everything that moves stops for reduced motion (safety net in `globals.css`; JavaScript animations check it themselves).
 
+**Mobile rules (built in Prompt 42):**
+
+- Check every new page at 360, 390 and 768 px: no sideways scrolling. Anything you can tap is at least 44px on touch: use the shared components, or `touch:` (`globals.css`), e.g. `h-9 touch:h-11`, `size-8 touch:size-11`, links `touch:min-h-11`. Only links inside a sentence are exempt. A changed height changes its skeleton too.
+- Dialogs: only `DialogContent` (a bottom sheet below `sm`, with its own max height and scrolling: don't add `max-h` / `overflow`), widths as `sm:max-w-*`, buttons in `DialogFooter` (stays in view). Page actions that must stay in reach: `sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))]` with `lg:bottom-4`, the main button `max-sm:flex-1`, and say why it is disabled.
+- Muted previews: only `LazyVideo` (phones and mobile data: one at a time; data saver: none; rules in `src/lib/video-rules.ts`). Videos to watch: only `VideoPlayer` (`src/components/ads/video-player.tsx`) inside a `relative` box. Hover previews start only for `pointerType === "mouse"`.
+- Slow networks: every wait shows something (button spinner, skeleton, `NavigationProgress` for links, `useConnection()` for offline / slow). Page errors use `LoadError` in an `error.tsx`.
+- Plain values shared with server components never live in a `"use client"` file.
+
 ---
 
 ## 8. Design

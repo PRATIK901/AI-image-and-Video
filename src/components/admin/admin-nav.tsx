@@ -26,7 +26,7 @@ export function AdminNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
+                  "flex items-center rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground touch:min-h-11",
                   active && "bg-white/10 text-foreground",
                 )}
               >

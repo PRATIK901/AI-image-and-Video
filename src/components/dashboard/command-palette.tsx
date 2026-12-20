@@ -101,7 +101,7 @@ export function CommandPalette({
     <Dialog open={isOpen} onOpenChange={setCommandPalette}>
       <DialogContent
         showCloseButton={false}
-        className="top-[12dvh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
+        className="gap-0 overflow-hidden p-0 max-sm:h-[calc(85dvh-var(--keyboard-inset,0px))] sm:top-[12dvh] sm:max-w-xl sm:translate-y-0"
       >
         <DialogTitle className="sr-only">Search and commands</DialogTitle>
         <DialogDescription className="sr-only">
@@ -306,7 +306,7 @@ function PaletteBody({ workspaces, currentId }: { workspaces: Workspace[]; curre
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
-        className="max-h-[min(24rem,60dvh)] scroll-py-2 overflow-y-auto overscroll-contain p-2"
+        className="scroll-py-2 overflow-y-auto overscroll-contain p-2 max-sm:min-h-0 max-sm:shrink sm:max-h-[min(24rem,60dvh)]"
       >
         {groups.map((group) => (
           <div key={group.title} role="group" aria-label={group.title}>
@@ -324,7 +324,7 @@ function PaletteBody({ workspaces, currentId }: { workspaces: Workspace[]; curre
                   onPointerMove={() => !selected && setActive(all.indexOf(command))}
                   onClick={() => choose(command)}
                   className={cn(
-                    "flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm",
+                    "flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm touch:min-h-11",
                     selected ? "bg-accent text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -376,7 +376,7 @@ export function CommandPaletteButton() {
       type="button"
       onClick={() => setCommandPalette(true)}
       aria-keyshortcuts="Control+K Meta+K"
-      className="hidden h-9 items-center gap-2 rounded-full border border-border bg-white/[0.02] px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-border-strong hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 sm:inline-flex"
+      className="hidden h-9 items-center gap-2 rounded-full border border-border bg-white/[0.02] px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-border-strong hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 sm:inline-flex touch:h-11"
     >
       <SearchIcon aria-hidden className="size-4" />
       <span>Search</span>

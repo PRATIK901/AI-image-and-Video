@@ -103,7 +103,9 @@ export function AuditList({ rows }: { rows: AuditRow[] }) {
           </p>
           {summary(row.details) && <p className="break-words">{summary(row.details)}</p>}
           <details>
-            <summary className="cursor-pointer text-xs text-muted-foreground">All details</summary>
+            <summary className="cursor-pointer text-xs text-muted-foreground touch:py-3.5">
+              All details
+            </summary>
             <pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-background p-2 text-xs">
               {JSON.stringify(row.details, null, 2)}
             </pre>

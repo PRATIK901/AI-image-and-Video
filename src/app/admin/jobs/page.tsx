@@ -5,7 +5,7 @@ import { adminConfig, adminHref } from "@config/admin";
 import { siteConfig } from "@config/site";
 import { JobActions } from "@/components/admin/job-actions";
 import { Pager } from "@/components/admin/pager";
-import { adminSelectClass } from "@/components/admin/use-admin-action";
+import { adminSelectClass } from "@/components/admin/select-class";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Badge } from "@/components/ui/badge";
@@ -118,13 +118,13 @@ function JobPanel({ found }: { found: AdminJob }) {
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <details open>
-          <summary className="cursor-pointer text-sm font-medium">Input</summary>
+          <summary className="cursor-pointer text-sm font-medium touch:py-3">Input</summary>
           <pre className="mt-2 max-h-96 overflow-auto rounded-lg bg-background p-3 text-xs">
             {json(job.input)}
           </pre>
         </details>
         <details open>
-          <summary className="cursor-pointer text-sm font-medium">Output</summary>
+          <summary className="cursor-pointer text-sm font-medium touch:py-3">Output</summary>
           <pre className="mt-2 max-h-96 overflow-auto rounded-lg bg-background p-3 text-xs">
             {job.output ? json(job.output) : "No output."}
           </pre>
@@ -183,7 +183,7 @@ async function Jobs({ searchParams }: { searchParams: PageProps<"/admin/jobs">["
             href={adminHref("jobs", { ...keep, filter: id === "all" ? undefined : id })}
             aria-current={id === filter ? "page" : undefined}
             className={cn(
-              "rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-white/5",
+              "inline-flex items-center rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-white/5 touch:min-h-11 touch:min-w-11 touch:justify-center",
               id === filter && "bg-white/10 text-foreground",
             )}
           >
@@ -198,7 +198,7 @@ async function Jobs({ searchParams }: { searchParams: PageProps<"/admin/jobs">["
           name="kind"
           defaultValue={kind ?? ""}
           aria-label="Kind"
-          className={`${adminSelectClass} w-40`}
+          className={cn(adminSelectClass, "w-40")}
         >
           <option value="">Every kind</option>
           {jobKinds.map((item) => (
@@ -209,7 +209,7 @@ async function Jobs({ searchParams }: { searchParams: PageProps<"/admin/jobs">["
           name="model"
           defaultValue={query.modelId ?? ""}
           aria-label="Model"
-          className={`${adminSelectClass} w-64`}
+          className={cn(adminSelectClass, "w-64")}
         >
           <option value="">Every model</option>
           {models.map((model) => (

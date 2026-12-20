@@ -62,7 +62,7 @@ export default function SharedAdPage({ params }: PageProps<"/v/[shareId]">) {
         <Logo />
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-elevated"
+          className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-elevated touch:min-h-11"
         >
           <SparklesIcon aria-hidden className="size-3.5 text-brand-violet" />
           Made with {siteConfig.name}

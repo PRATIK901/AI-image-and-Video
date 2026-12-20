@@ -50,7 +50,7 @@ export function LanguageSwitcher() {
               <p id="language-switcher-label" className="mb-3 text-sm text-muted-foreground">
                 Choose a language
               </p>
-              <TabsList aria-labelledby="language-switcher-label" className="h-11!">
+              <TabsList aria-labelledby="language-switcher-label" className="h-[3.25rem]!">
                 {options.map((option) => (
                   <TabsTrigger
                     key={option.language}

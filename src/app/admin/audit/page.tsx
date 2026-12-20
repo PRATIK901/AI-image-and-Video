@@ -54,7 +54,7 @@ async function Audit({
             href={adminHref("audit", { kind: id, workspace, actor })}
             aria-current={id === kind ? "page" : undefined}
             className={cn(
-              "rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-white/5",
+              "inline-flex items-center rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-white/5 touch:min-h-11 touch:min-w-11 touch:justify-center",
               id === kind && "bg-white/10 text-foreground",
             )}
           >
@@ -64,7 +64,7 @@ async function Audit({
         {(workspace || actor) && (
           <Link
             href={adminHref("audit", { kind })}
-            className="px-2 py-1 text-sm text-muted-foreground underline underline-offset-4"
+            className="inline-flex items-center px-2 py-1 text-sm text-muted-foreground underline underline-offset-4 touch:min-h-11"
           >
             Filtered to one {workspace ? "workspace" : "person"} · show all
           </Link>

@@ -53,12 +53,12 @@ type LegalPageProps = {
 // table of contents (sticky on desktop, foldable on mobile) and the sections.
 export function LegalPage({ doc, children }: LegalPageProps) {
   const toc = (
-    <ol className="space-y-2 text-sm">
+    <ol className="space-y-2 text-sm touch:space-y-0">
       {doc.sections.map((section) => (
         <li key={section.id}>
           <a
             href={`#${section.id}`}
-            className="text-muted-foreground transition-colors hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:text-foreground touch:flex touch:min-h-11 touch:items-center"
           >
             {section.title}
           </a>
@@ -94,15 +94,15 @@ export function LegalPage({ doc, children }: LegalPageProps) {
 
           <div className="max-w-[68ch] min-w-0">
             {/* Table of contents: foldable on mobile */}
-            <details className="group mb-8 rounded-xl border border-border bg-surface px-4 py-3 lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <details className="group mb-8 rounded-xl border border-border bg-surface px-4 lg:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">
                 On this page
                 <ChevronDownIcon
                   aria-hidden="true"
                   className="size-4 transition-transform group-open:rotate-180"
                 />
               </summary>
-              <nav aria-label="On this page" className="mt-3 pb-1">
+              <nav aria-label="On this page" className="pb-3">
                 {toc}
               </nav>
             </details>
@@ -149,12 +149,12 @@ export function LegalPage({ doc, children }: LegalPageProps) {
 
             <footer className="mt-14 border-t border-border pt-8">
               <h2 className="text-sm font-semibold">Related policies</h2>
-              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm touch:gap-y-0">
                 {doc.related.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      className="inline-flex items-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline touch:min-h-11"
                     >
                       {link.label}
                     </Link>

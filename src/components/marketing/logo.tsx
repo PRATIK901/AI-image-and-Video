@@ -21,7 +21,8 @@ export function Logo({ className, href = "/", iconOnly = false, onClick }: LogoP
       onClick={onClick}
       aria-label={`${siteConfig.name} home`}
       className={cn(
-        "inline-flex items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+        "inline-flex items-center gap-2 rounded-lg font-heading text-lg font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/60 touch:min-h-11",
+        iconOnly && "justify-center touch:min-w-11",
         className,
       )}
     >

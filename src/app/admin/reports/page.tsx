@@ -125,7 +125,7 @@ async function Reports({
           href={item.href}
           aria-current={item.id === tab ? "page" : undefined}
           className={cn(
-            "rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-white/5",
+            "inline-flex items-center rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-white/5 touch:min-h-11",
             item.id === tab && "bg-white/10 text-foreground",
           )}
         >
@@ -161,7 +161,7 @@ async function Reports({
             href={adminHref("reports", { filter: id === "open" ? undefined : id })}
             aria-current={id === filter ? "page" : undefined}
             className={cn(
-              "rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-white/5",
+              "inline-flex items-center rounded-full border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-white/5 touch:min-h-11 touch:min-w-11 touch:justify-center",
               id === filter && "bg-white/10 text-foreground",
             )}
           >

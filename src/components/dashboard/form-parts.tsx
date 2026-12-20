@@ -2,7 +2,7 @@
 
 /** Classes for a native <select> that matches <Input> (phones get their own picker). */
 export const nativeSelectClass =
-  "h-10 w-full rounded-lg border border-input bg-input/30 px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
+  "h-10 w-full touch:h-11 rounded-lg border border-input bg-input/30 px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
 /** Section with a heading; `as="fieldset"` for a group of choices. */
 export function FormSection({

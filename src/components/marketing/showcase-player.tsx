@@ -4,6 +4,7 @@ import { ArrowRightIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { languageCodes, showcaseContent, type ShowcaseItem } from "@config/showcase";
 import { siteConfig } from "@config/site";
+import { VideoPlayer } from "@/components/ads/video-player";
 import { TierBadge } from "@/components/marketing/tier-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -22,24 +23,21 @@ type ShowcasePlayerProps = {
 export function ShowcasePlayer({ item, open, onOpenChange }: ShowcasePlayerProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto p-0 sm:max-w-3xl">
+      <DialogContent className="gap-0 p-0 sm:max-w-3xl">
         {item && (
           <div className="grid md:grid-cols-[auto_1fr]">
-            <div className="grid place-items-center bg-black md:rounded-l-2xl">
+            <div className="relative grid place-items-center bg-black md:rounded-l-2xl">
               {/* Opened by a click, so browsers allow it to start with sound */}
-              <video
+              <VideoPlayer
                 key={item.id}
                 src={item.video}
                 poster={item.poster}
-                controls
                 autoPlay
-                playsInline
-                preload="metadata"
                 className="max-h-[45dvh] w-auto max-w-full md:max-h-[80dvh]"
                 style={{ aspectRatio: item.aspect.replace(":", " / ") }}
               >
                 Your browser can&apos;t play this video.
-              </video>
+              </VideoPlayer>
             </div>
 
             <div className="flex flex-col gap-5 p-5 sm:p-6 md:w-80">

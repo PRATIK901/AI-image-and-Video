@@ -166,7 +166,7 @@ export function MoreVariations({
           </p>
         )}
       </div>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Make more variations</DialogTitle>
           <DialogDescription>

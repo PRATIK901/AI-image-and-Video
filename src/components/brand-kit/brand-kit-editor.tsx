@@ -346,7 +346,7 @@ export function BrandKitEditor({
                     aria-label={`${label}: colour picker`}
                     value={(isHex(values[field]) ? values[field] : saved[field]).toLowerCase()}
                     onChange={(event) => set(field, event.target.value.toUpperCase())}
-                    className="size-10 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-transparent p-0.5"
+                    className="size-10 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-transparent p-0.5 touch:size-11"
                   />
                   <Input
                     id={ids(field).input}
@@ -389,7 +389,7 @@ export function BrandKitEditor({
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         aria-label={`Use ${color}`}
-                        className="size-9 rounded-lg ring-1 ring-border-strong outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                        className="size-9 rounded-lg ring-1 ring-border-strong outline-none focus-visible:ring-3 focus-visible:ring-ring touch:size-11"
                         style={{ backgroundColor: color }}
                       />
                       <DropdownMenuContent align="start">

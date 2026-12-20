@@ -3,6 +3,7 @@
 import { ClapperboardIcon, DownloadIcon } from "lucide-react";
 import { useState } from "react";
 import { adFormats } from "@config/ad-style";
+import { VideoPlayer } from "@/components/ads/video-player";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -81,13 +82,10 @@ export function AdPlayer({
         >
           {src ? (
             // captions are burned into the video itself
-            <video
+            <VideoPlayer
               key={src}
               src={src}
               poster={item.poster ?? undefined}
-              controls
-              playsInline
-              preload="metadata"
               className="size-full object-contain"
             />
           ) : (

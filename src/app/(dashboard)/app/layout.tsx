@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LowCreditBanner } from "@/components/billing/low-credit-banner";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { AppTopBar } from "@/components/dashboard/app-top-bar";
+import { ConnectionToasts } from "@/components/dashboard/connection-toasts";
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 import { getAppContext } from "@/server/dashboard";
 
@@ -39,6 +40,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         </main>
       </div>
       <MobileTabBar />
+      <ConnectionToasts />
     </div>
   );
 }

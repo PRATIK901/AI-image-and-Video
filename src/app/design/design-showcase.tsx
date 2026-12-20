@@ -475,7 +475,7 @@ export function DesignShowcase() {
             <dt className="text-muted-foreground">Support email</dt>
             <dd>
               <a
-                className="text-brand-violet hover:underline"
+                className="inline-flex items-center text-brand-violet hover:underline touch:min-h-11"
                 href={`mailto:${siteConfig.supportEmail}`}
               >
                 {siteConfig.supportEmail}
@@ -486,7 +486,7 @@ export function DesignShowcase() {
               {Object.entries(siteConfig.social).map(([network, url]) => (
                 <a
                   key={network}
-                  className="text-brand-violet capitalize hover:underline"
+                  className="inline-flex items-center text-brand-violet capitalize hover:underline touch:min-h-11 touch:min-w-11"
                   href={url}
                 >
                   {network}

@@ -106,7 +106,7 @@ const templateGrid = "grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-col
 const FieldSkeleton = ({ className }: { className?: string }) => (
   <div className={cn("space-y-1.5", className)}>
     <Line className="h-3 w-16" />
-    <Skeleton className="h-10 rounded-lg" />
+    <Skeleton className="h-10 rounded-lg touch:h-11" />
   </div>
 );
 
@@ -171,7 +171,7 @@ export function TemplateRowSkeleton() {
   return (
     <Loading>
       <Line className="h-7 w-60" />
-      <Skeleton className="mt-3 mb-3 ml-auto h-8 w-32" />
+      <Skeleton className="mt-3 mb-3 ml-auto h-8 w-32 touch:h-11" />
       <div className={templateGrid}>
         {times(4).map((index) => (
           <TemplateCardSkeleton key={index} />
@@ -188,7 +188,7 @@ export function LibrarySkeleton() {
   return (
     <Loading className="space-y-5">
       <div className="space-y-3">
-        <Skeleton className="h-10 rounded-lg" />
+        <Skeleton className="h-10 rounded-lg touch:h-11" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {times(5).map((index) => (
             <FieldSkeleton key={index} />
@@ -216,7 +216,7 @@ export function AdSkeleton() {
         </div>
         <div className="flex flex-wrap gap-2">
           {["w-36", "w-24", "w-26", "w-22"].map((width) => (
-            <Skeleton key={width} className={cn("h-8", width)} />
+            <Skeleton key={width} className={cn("h-8 touch:h-11", width)} />
           ))}
         </div>
       </div>
@@ -229,7 +229,7 @@ export function AdSkeleton() {
           <Skeleton className="aspect-[9/16] w-[min(100%,calc(70dvh*9/16))] rounded-xl" />
         </div>
         <Line className="w-3/4 max-w-md" />
-        <Skeleton className="h-10 w-40 rounded-xl" />
+        <Skeleton className="h-10 w-40 rounded-xl touch:h-11" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {times(3).map((index) => (
             <div key={index} className={cn("space-y-3 p-4", panel)}>
@@ -317,8 +317,8 @@ export function ProductSkeleton() {
           <Line className="w-36" />
         </div>
         <div className="flex gap-2">
-          <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-8 w-20 touch:h-11" />
+          <Skeleton className="h-8 w-32 touch:h-11" />
         </div>
       </div>
       <div className="space-y-4">
@@ -373,10 +373,10 @@ export function BrandKitSkeleton() {
     <Loading className="space-y-5">
       <div className="flex items-start gap-2">
         <div className="flex flex-1 gap-2">
-          <Skeleton className="h-9 w-32 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
+          <Skeleton className="h-9 w-32 rounded-full touch:h-11" />
+          <Skeleton className="h-9 w-28 rounded-full touch:h-11" />
         </div>
-        <Skeleton className="h-10 w-36" />
+        <Skeleton className="h-10 w-36 touch:h-11" />
       </div>
       <Line className="h-5 w-80 max-w-full" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
@@ -413,13 +413,13 @@ export function ImageStudioSkeleton() {
         </div>
         <div className="flex gap-2">
           {times(3).map((index) => (
-            <Skeleton key={index} className="h-9 w-24 rounded-full" />
+            <Skeleton key={index} className="h-9 w-24 rounded-full touch:h-11" />
           ))}
         </div>
         <Skeleton className="h-16 rounded-lg" />
         <div className="flex justify-between">
           <Line className="w-36 self-center" />
-          <Skeleton className="h-10 w-36" />
+          <Skeleton className="h-10 w-36 touch:h-11" />
         </div>
       </div>
       <div className="space-y-4">
@@ -427,7 +427,7 @@ export function ImageStudioSkeleton() {
           <Line className="h-7 w-20" />
           <div className="flex gap-1.5">
             {times(4).map((index) => (
-              <Skeleton key={index} className="h-9 w-16 rounded-full" />
+              <Skeleton key={index} className="h-9 w-16 rounded-full touch:h-11" />
             ))}
           </div>
         </div>
@@ -456,7 +456,7 @@ export function CreativeSkeleton() {
         {times(5).map((index) => (
           <FieldSkeleton key={index} />
         ))}
-        <Skeleton className="h-10" />
+        <Skeleton className="h-10 touch:h-11" />
       </div>
     </Loading>
   );
@@ -468,7 +468,7 @@ export function TemplatesSkeleton() {
   return (
     <Loading className="space-y-3">
       <Line className="h-7 w-36" />
-      <Skeleton className="ml-auto h-8 w-32" />
+      <Skeleton className="ml-auto h-8 w-32 touch:h-11" />
       <div className={templateGrid}>
         {times(8).map((index) => (
           <TemplateCardSkeleton key={index} />
@@ -504,7 +504,7 @@ export function PlansSkeleton() {
             <Line className="h-9 w-32" />
             <Line className="w-full" />
             <Line className="h-10 w-full" />
-            <Skeleton className="h-10" />
+            <Skeleton className="h-10 touch:h-11" />
           </div>
         ))}
       </div>
@@ -516,7 +516,7 @@ export function PlansSkeleton() {
             <div key={index} className={cn("space-y-3 p-4", panel)}>
               <Line className="h-7 w-32" />
               <Line className="w-40" />
-              <Skeleton className="h-10" />
+              <Skeleton className="h-10 touch:h-11" />
             </div>
           ))}
         </div>
@@ -562,7 +562,7 @@ export function SettingsSkeleton() {
               </div>
             ))}
           </div>
-          <Skeleton className="mt-4 h-10 w-32" />
+          <Skeleton className="mt-4 h-10 w-32 touch:h-11" />
         </div>
       ))}
       <div className="rounded-2xl glass p-6 md:col-span-2">

@@ -178,7 +178,7 @@ export function VoicePicker({
                     disabled={!voice.sampleUrl}
                     aria-label={`${isPlaying ? "Stop" : "Play"} ${voice.name} (${voice.accent ?? voice.language}) sample`}
                     title={voice.sampleText ?? undefined}
-                    className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40 motion-reduce:transition-none"
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40 motion-reduce:transition-none touch:size-11"
                   >
                     {isPlaying ? (
                       <PauseIcon aria-hidden className="size-4" />

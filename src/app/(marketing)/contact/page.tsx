@@ -55,7 +55,7 @@ export default function ContactPage() {
                 <p className="mt-1 text-sm text-muted-foreground">{text}</p>
                 <a
                   href={`mailto:${email}`}
-                  className="mt-3 inline-block text-sm font-medium underline decoration-brand-violet/60 underline-offset-4 hover:decoration-brand-violet"
+                  className="mt-3 inline-flex items-center text-sm font-medium underline decoration-brand-violet/60 underline-offset-4 hover:decoration-brand-violet touch:mt-1 touch:min-h-11"
                 >
                   {email}
                 </a>
@@ -69,7 +69,7 @@ export default function ContactPage() {
               </p>
               <Link
                 href={siteConfig.links.grievance.href}
-                className="mt-3 inline-block text-sm font-medium underline decoration-brand-violet/60 underline-offset-4 hover:decoration-brand-violet"
+                className="mt-3 inline-flex items-center text-sm font-medium underline decoration-brand-violet/60 underline-offset-4 hover:decoration-brand-violet touch:mt-1 touch:min-h-11"
               >
                 {siteConfig.links.grievance.label} details
               </Link>

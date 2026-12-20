@@ -1,6 +1,12 @@
 "use client";
 
-import { LoaderCircleIcon, PencilIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  LoaderCircleIcon,
+  PencilIcon,
+  SparklesIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -241,12 +247,6 @@ export function StepReview({
         )}
       </section>
 
-      {unfinished.length > 0 && (
-        <p className="text-sm text-warning">
-          Finish {unfinished.map((step) => step.label.toLowerCase()).join(", ")} first.
-        </p>
-      )}
-
       {problem && (
         <div
           role="alert"
@@ -279,28 +279,40 @@ export function StepReview({
         </div>
       )}
 
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl lg:bottom-4">
-        <Button type="button" variant="ghost" onClick={() => onEdit(wizardSteps.length - 1)}>
-          Back
-        </Button>
-        <Button
-          type="button"
-          size="lg"
-          id={generateButtonId}
-          onClick={generate}
-          disabled={generating || unfinished.length > 0 || !price || short}
-        >
-          {generating ? (
-            <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
-          ) : (
-            <SparklesIcon aria-hidden />
-          )}
-          {generating
-            ? "Starting…"
-            : price
-              ? `Generate · ${price.estimate.total} credits`
-              : "Generate"}
-        </Button>
+      {/* Back / Generate, always in reach, with the reason when Generate is off. */}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl max-sm:p-2 lg:bottom-4">
+        {(unfinished.length > 0 || short) && (
+          <p role="status" className="px-1 text-sm text-warning">
+            {unfinished.length > 0
+              ? `Finish ${unfinished.map((step) => step.label.toLowerCase()).join(", ")} first.`
+              : "Not enough credits for this ad."}
+          </p>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <Button type="button" variant="ghost" onClick={() => onEdit(wizardSteps.length - 1)}>
+            <ArrowLeftIcon aria-hidden />
+            Back
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            id={generateButtonId}
+            onClick={generate}
+            className="max-sm:flex-1"
+            disabled={generating || unfinished.length > 0 || !price || short}
+          >
+            {generating ? (
+              <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
+            ) : (
+              <SparklesIcon aria-hidden />
+            )}
+            {generating
+              ? "Starting…"
+              : price
+                ? `Generate · ${price.estimate.total} credits`
+                : "Generate"}
+          </Button>
+        </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">
         Every ad is made with AI and labelled as AI-generated.

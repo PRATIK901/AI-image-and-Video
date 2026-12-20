@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { Suspense } from "react";
 import { siteConfig } from "@config/site";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { NavigationProgress } from "@/components/motion/navigation-progress";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -47,6 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <TooltipProvider>{children}</TooltipProvider>
         </MotionProvider>
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <Toaster />
       </body>
     </html>

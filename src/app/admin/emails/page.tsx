@@ -49,7 +49,7 @@ async function Preview({
             href={`${PATH}?template=${id}`}
             aria-current={id === template ? "page" : undefined}
             className={cn(
-              "rounded-full border border-border px-3 py-1.5 text-sm",
+              "inline-flex items-center rounded-full border border-border px-3 py-1.5 text-sm touch:min-h-11",
               id === template
                 ? "bg-surface-elevated text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -82,7 +82,7 @@ async function Preview({
             className="h-[760px] w-full rounded-2xl border border-border bg-background"
           />
           <details className="rounded-2xl border border-border bg-surface p-4 text-sm">
-            <summary className="cursor-pointer">Plain-text version</summary>
+            <summary className="cursor-pointer touch:py-3">Plain-text version</summary>
             <pre className="mt-3 whitespace-pre-wrap text-muted-foreground">{email.text}</pre>
           </details>
         </section>

@@ -220,7 +220,7 @@ export function ProductEditor({
                       {label}
                     </div>
                   )}
-                  <label className="absolute top-2 left-2 flex cursor-pointer items-center gap-1.5 rounded-full bg-background/80 px-2 py-1 text-xs font-medium backdrop-blur has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                  <label className="absolute top-2 left-2 flex cursor-pointer items-center gap-1.5 rounded-full bg-background/80 px-2 py-1 text-xs font-medium backdrop-blur has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring touch:min-h-11 touch:px-3">
                     <input
                       type="checkbox"
                       checked={photo.selected}
@@ -241,7 +241,9 @@ export function ProductEditor({
                     Use<span className="sr-only"> {label.toLowerCase()}</span>
                   </label>
                   {photo.id === mainId && (
-                    <Badge className="absolute top-2 right-2">Main photo</Badge>
+                    <Badge className="absolute top-2 right-2 touch:top-15 touch:right-auto touch:left-2">
+                      Main photo
+                    </Badge>
                   )}
                   <div className="flex items-center justify-between gap-1 border-t border-border p-1">
                     <Button

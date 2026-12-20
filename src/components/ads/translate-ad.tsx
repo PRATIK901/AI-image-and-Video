@@ -186,7 +186,7 @@ export function TranslateAd({
         <LanguagesIcon aria-hidden />
         Translate
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Translate {label}</DialogTitle>
           <DialogDescription>

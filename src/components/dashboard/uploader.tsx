@@ -28,6 +28,9 @@ import { cn } from "@/lib/utils";
 //
 //   <Uploader workspaceId={workspace.id} kind="logo" onUploaded={saveBrandLogo} />
 
+/** An upload that takes longer than this gets a "slow connection" note. */
+const slowAfterMs = 8000;
+
 type Status = "uploading" | "saving" | "done" | "error";
 type Item = {
   id: string;
@@ -36,6 +39,8 @@ type Item = {
   progress: number;
   status: Status;
   error: string | null;
+  /** Still uploading after a while: say so, so nobody closes the page. */
+  slow?: boolean;
   /** Set once the file is stored and accepted. */
   uploaded?: UploadedFile;
 };
@@ -139,7 +144,8 @@ export function Uploader({
     setItems((current) => current.map((item) => (item.id === id ? { ...item, ...change } : item)));
 
   async function upload(item: Item) {
-    update(item.id, { status: "uploading", progress: 0, error: null });
+    update(item.id, { status: "uploading", progress: 0, error: null, slow: false });
+    const slowTimer = window.setTimeout(() => update(item.id, { slow: true }), slowAfterMs);
     try {
       const ticket = await requestTicket(workspaceId, kind, item.file);
       await putFile(ticket, item.file, (progress) => update(item.id, { progress }));
@@ -153,6 +159,8 @@ export function Uploader({
       const message = error instanceof Error ? error.message : "Upload failed.";
       update(item.id, { status: "error", error: message });
       setAnnouncement(`${item.file.name}: ${message}`);
+    } finally {
+      window.clearTimeout(slowTimer);
     }
   }
 
@@ -285,7 +293,7 @@ export function Uploader({
                   )}
                 >
                   {item.status === "uploading" &&
-                    `${item.progress}% · ${formatBytes(item.file.size)}`}
+                    `${formatBytes((item.file.size * item.progress) / 100)} of ${formatBytes(item.file.size)}${item.slow ? " · Slow connection, keep this page open" : ""}`}
                   {item.status === "saving" && (
                     <>
                       <LoaderCircleIcon

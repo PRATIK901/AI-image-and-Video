@@ -135,7 +135,7 @@ export function PresenterBrowser({
             onClick={() =>
               setFilters((current) => ({ ...current, favoritesOnly: !current.favoritesOnly }))
             }
-            className={cn("h-10 w-full", filters.favoritesOnly && "border-danger/60 bg-danger/10")}
+            className={cn("w-full", filters.favoritesOnly && "border-danger/60 bg-danger/10")}
           >
             <HeartIcon
               aria-hidden

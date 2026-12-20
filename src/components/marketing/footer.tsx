@@ -36,12 +36,12 @@ function FooterColumn({ title, links }: { title: string; links: NavLink[] }) {
   return (
     <div>
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      <ul className="mt-4 space-y-3">
+      <ul className="mt-4 space-y-3 touch:mt-2 touch:space-y-0">
         {links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
-              className="rounded text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
+              className="rounded text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 touch:flex touch:min-h-11 touch:items-center"
             >
               {link.label}
             </Link>

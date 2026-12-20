@@ -7,6 +7,7 @@ import {
   CloudIcon,
   KeyboardIcon,
   LoaderCircleIcon,
+  RotateCcwIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -241,7 +242,8 @@ export function AdWizard({
         </div>
       </div>
 
-      <div className="relative">
+      {/* steps slide in from the side: don't let them widen the page on phones */}
+      <div className="relative -mx-4 overflow-x-clip px-4 sm:-mx-6 sm:px-6">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.section
             key={step.id}
@@ -283,7 +285,7 @@ export function AdWizard({
 
       {/* Back / Next, always in reach on phones (above the tab bar). */}
       {step.id !== "review" && (
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl lg:bottom-4">
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 space-y-2 rounded-2xl border border-border-strong bg-background/85 p-3 backdrop-blur-xl max-sm:p-2 lg:bottom-4">
           {shownProblem && (
             <p role="alert" className="text-sm text-warning">
               {shownProblem}
@@ -299,7 +301,7 @@ export function AdWizard({
               <ArrowLeftIcon aria-hidden />
               Back
             </Button>
-            <Button type="button" size="lg" onClick={next}>
+            <Button type="button" size="lg" onClick={next} className="max-sm:flex-1">
               {wizardSteps[stepIndex + 1]?.label ?? "Next"}
               <ArrowRightIcon aria-hidden />
             </Button>
@@ -313,9 +315,10 @@ export function AdWizard({
 function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
   if (state === "error") {
     return (
-      <button type="button" onClick={onRetry} className="text-warning underline underline-offset-3">
+      <Button type="button" variant="ghost" size="sm" onClick={onRetry} className="text-warning">
+        <RotateCcwIcon aria-hidden />
         Not saved. Try again
-      </button>
+      </Button>
     );
   }
   return (

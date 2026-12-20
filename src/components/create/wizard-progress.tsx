@@ -52,7 +52,7 @@ export function WizardProgress({
                 aria-current={isCurrent ? "step" : undefined}
                 onClick={() => onPick(index)}
                 className={cn(
-                  "flex w-full flex-col items-center gap-1 rounded-lg p-1 text-center text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed motion-reduce:transition-none sm:text-xs",
+                  "flex w-full flex-col items-center justify-center gap-1 rounded-lg p-1 text-center text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed motion-reduce:transition-none sm:text-xs touch:min-h-11",
                   isCurrent ? "text-foreground" : "text-muted-foreground",
                   open && !isCurrent && "hover:text-foreground",
                 )}

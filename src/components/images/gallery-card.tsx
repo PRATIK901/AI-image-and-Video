@@ -26,6 +26,7 @@ import {
 } from "@/app/(dashboard)/app/images/actions";
 import { addPhotoFromGallery } from "@/app/(dashboard)/app/products/actions";
 import { filterChipClass } from "@/components/dashboard/filter-chip";
+import { VideoPlayer } from "@/components/ads/video-player";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -161,13 +162,10 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
         )}
       >
         {ready && video ? (
-          <video
+          <VideoPlayer
             src={item.url!}
-            controls
             muted
-            playsInline
             loop
-            preload="metadata"
             className="size-full object-cover"
             aria-label={label}
           />

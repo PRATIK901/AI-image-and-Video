@@ -13,7 +13,7 @@ export function NotificationsMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Notifications"
-        className="grid size-9 place-items-center rounded-full text-muted-foreground outline-none hover:bg-white/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
+        className="grid size-9 place-items-center rounded-full text-muted-foreground outline-none hover:bg-white/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 touch:size-11"
       >
         <BellIcon aria-hidden className="size-[1.1rem]" />
       </DropdownMenuTrigger>

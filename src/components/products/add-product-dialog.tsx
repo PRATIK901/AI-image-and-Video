@@ -166,7 +166,7 @@ export function AddProductDialog({
         <PlusIcon aria-hidden />
         {label}
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add a product</DialogTitle>
           <DialogDescription>
