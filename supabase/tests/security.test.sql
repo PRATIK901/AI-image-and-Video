@@ -111,6 +111,9 @@ insert into public.invite_redemptions (invite_code_id, workspace_id, ledger_id) 
 insert into public.referral_codes (workspace_id, code) values ('00000000-0000-4000-8000-0000000000a9', 'sectest01');
 insert into public.referrals (referrer_workspace_id, referred_workspace_id) values
   ('00000000-0000-4000-8000-0000000000a9', '00000000-0000-4000-8000-0000000000b9');
+-- contact form (no workspace: visitors)
+insert into public.contact_messages (name, email, topic, message) values
+  ('Security Test', 'visitor@example.com', 'Something else', 'Security test message');
 
 -- ---------- 1. B can't read any of A's rows, in any table that has a workspace ----------
 -- Every table with a workspace_id is checked, also tables added later.
@@ -150,6 +153,11 @@ select pg_temp.check((select count(*) from public.workspace_credit_balance
 -- beta tables without a workspace_id column: server only
 select pg_temp.check_error($$select count(*) from public.invite_codes$$, 'permission denied', 'users can''t read invite codes');
 select pg_temp.check_error($$select count(*) from public.referrals$$, 'permission denied', 'users can''t read referrals');
+select pg_temp.check_error($$select count(*) from public.contact_messages$$, 'permission denied',
+  'users can''t read contact messages');
+select pg_temp.check_error($$insert into public.contact_messages (name, email, topic, message)
+  values ('x', 'x@example.com', 'Something else', 'x')$$, 'permission denied',
+  'users can''t write contact messages');
 select pg_temp.check((select count(*) from public.workspaces where id = '00000000-0000-4000-8000-0000000000b9') = 1,
   'B still sees its own workspace (the checks above aren''t empty by accident)');
 select pg_temp.act_as(null);
@@ -160,6 +168,15 @@ select pg_temp.check((select count(*) from public.products where workspace_id = 
   and (select count(*) from public.ad_variants where workspace_id = '00000000-0000-4000-8000-0000000000a9') = 1,
   'A''s member sees A''s products and ads');
 select pg_temp.act_as(null);
+
+-- visitors (not signed in) can't read or write contact messages either
+set local role anon;
+select pg_temp.check_error($$select count(*) from public.contact_messages$$, 'permission denied',
+  'visitors can''t read contact messages');
+select pg_temp.check_error($$insert into public.contact_messages (name, email, topic, message)
+  values ('x', 'x@example.com', 'Something else', 'x')$$, 'permission denied',
+  'visitors can''t write contact messages');
+reset role;
 
 -- ---------- 2. B can't change or join workspace A ----------
 

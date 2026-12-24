@@ -2,7 +2,13 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
-import { rateLimits, signInLimits, type LimitTier, type RateAction } from "@config/limits";
+import {
+  contactLimits,
+  rateLimits,
+  signInLimits,
+  type LimitTier,
+  type RateAction,
+} from "@config/limits";
 import { isPlanId } from "@config/pricing";
 import { normalizeEmail } from "@/lib/email-rules";
 import { createMemoryLimiter, slowDownMessage, type LimitVerdict } from "@/lib/rate-limit";
@@ -70,7 +76,10 @@ async function hit(check: Check): Promise<LimitVerdict> {
 }
 
 /** Counts one request on every check; blocked if any is over (wait = the longest). */
-async function check(checks: Check[], action: RateAction | "signIn"): Promise<RateBlock> {
+async function check(
+  checks: Check[],
+  action: RateAction | "signIn" | "contact",
+): Promise<RateBlock> {
   const verdicts = await Promise.all(checks.map(hit));
   const waits = verdicts.flatMap((verdict) => (verdict.ok ? [] : [verdict.retryAfterSeconds]));
   if (waits.length === 0) return null;
@@ -147,4 +156,20 @@ export async function signInSlowDown(email: string): Promise<RateBlock> {
   if (ip)
     checks.push({ key: `signin:ip:${keyPart(ip)}`, limit: signInLimits.perIp, windowSeconds });
   return check(checks, "signIn");
+}
+
+/** The public contact form: per IP and per sender address. null = go ahead. */
+export async function contactSlowDown(email: string): Promise<RateBlock> {
+  const ip = await requestIp();
+  const { windowSeconds } = contactLimits;
+  const checks: Check[] = [
+    {
+      key: `contact:email:${keyPart(normalizeEmail(email))}`,
+      limit: contactLimits.perEmail,
+      windowSeconds,
+    },
+  ];
+  if (ip)
+    checks.push({ key: `contact:ip:${keyPart(ip)}`, limit: contactLimits.perIp, windowSeconds });
+  return check(checks, "contact");
 }

@@ -2,18 +2,33 @@
 
 import { CheckIcon, RotateCcwIcon } from "lucide-react";
 import { adminSetFeedbackStatus } from "@/app/admin/feedback/actions";
+import { adminSetContactStatus } from "@/app/admin/messages/actions";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import { Button } from "@/components/ui/button";
 
-/** "Done" / "Back to read" on one feedback message in /admin/feedback. */
-export function FeedbackActions({ id, status }: { id: string; status: "new" | "done" }) {
+const setters = {
+  feedback: adminSetFeedbackStatus,
+  contact: adminSetContactStatus,
+};
+
+/** "Done" / "Back to read" on one message in /admin/feedback or /admin/messages. */
+export function FeedbackActions({
+  id,
+  status,
+  kind = "feedback",
+}: {
+  id: string;
+  status: "new" | "done";
+  kind?: keyof typeof setters;
+}) {
   const { pending, run } = useAdminAction();
+  const setStatus = setters[kind];
   return status === "new" ? (
     <Button
       size="sm"
       variant="outline"
       disabled={pending}
-      onClick={() => run(() => adminSetFeedbackStatus({ id, status: "done" }))}
+      onClick={() => run(() => setStatus({ id, status: "done" }))}
     >
       <CheckIcon aria-hidden />
       Done
@@ -23,7 +38,7 @@ export function FeedbackActions({ id, status }: { id: string; status: "new" | "d
       size="sm"
       variant="ghost"
       disabled={pending}
-      onClick={() => run(() => adminSetFeedbackStatus({ id, status: "new" }))}
+      onClick={() => run(() => setStatus({ id, status: "new" }))}
     >
       <RotateCcwIcon aria-hidden />
       Back to read

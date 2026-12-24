@@ -15,10 +15,16 @@ export function waitText(seconds: number): string {
 }
 
 /** The message people see when they hit a limit. */
-export function slowDownMessage(action: RateAction | "signIn", retryAfterSeconds: number): string {
+export function slowDownMessage(
+  action: RateAction | "signIn" | "contact",
+  retryAfterSeconds: number,
+): string {
   const wait = waitText(retryAfterSeconds);
   if (action === "signIn") {
     return `Too many sign-in codes were asked for. Please wait ${wait} and try again.`;
+  }
+  if (action === "contact") {
+    return `You've sent us several messages already. Please wait ${wait} and try again, or email us.`;
   }
   return `Slow down a little: you've ${rateLimits[action].did} in the last hour. Please wait ${wait} and try again.`;
 }

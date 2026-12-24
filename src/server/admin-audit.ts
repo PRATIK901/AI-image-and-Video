@@ -20,6 +20,7 @@ export type AdminAction =
   | "admin.report_updated"
   | "admin.share_stopped"
   | "admin.feedback_updated"
+  | "admin.contact_message_updated"
   | "admin.invite_created"
   | "admin.invite_updated";
 

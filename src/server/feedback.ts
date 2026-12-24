@@ -75,14 +75,6 @@ export async function sendFeedback(
     return { error: "Couldn't send your feedback. Please try again." };
   }
 
-  const email = feedbackEmail({
-    id: data.id,
-    message,
-    page,
-    from: user.email,
-    workspaceName: workspace.name,
-    screenshotUrl: screenshotKey ? getPublicUrl(screenshotKey) : null,
-  });
   await track({
     event: "feedback_sent",
     userId: user.id,
@@ -90,6 +82,15 @@ export async function sendFeedback(
   });
   after(async () => {
     try {
+      // built here: a missing ADMIN_EMAIL must not turn saved feedback into an error
+      const email = feedbackEmail({
+        id: data.id,
+        message,
+        page,
+        from: user.email,
+        workspaceName: workspace.name,
+        screenshotUrl: screenshotKey ? getPublicUrl(screenshotKey) : null,
+      });
       await sendEmail(email);
     } catch (cause) {
       console.error(`Feedback ${data.id}: admin email failed`, cause);

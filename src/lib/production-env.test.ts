@@ -6,6 +6,7 @@ const good = {
   NEXT_PUBLIC_SUPABASE_URL: "https://prodref.supabase.co",
   R2_PUBLIC_URL: "https://files.yourbrand.in",
   R2_BUCKET: "yourbrand-media-prod",
+  ADMIN_EMAIL: "owner@example.com",
   ADMIN_EMAILS: "owner@example.com",
   RESEND_API_KEY: "re_123",
   EMAIL_FROM: "YourBrand <hello@yourbrand.in>",
@@ -48,6 +49,7 @@ describe("productionProblems", () => {
     expect(
       keys({
         ...good,
+        ADMIN_EMAIL: "",
         ADMIN_EMAILS: "",
         R2_PUBLIC_URL: "https://pub-123.r2.dev",
         EMAIL_FROM: "",
@@ -66,6 +68,8 @@ describe("productionProblems", () => {
     expect(keys({ ...good, RESEND_API_KEY: "", EMAIL_FROM: "" })).toEqual([
       "warning:RESEND_API_KEY",
     ]);
+    // admins set, but no address for the contact-form and feedback emails
+    expect(keys({ ...good, ADMIN_EMAIL: "" })).toEqual(["warning:ADMIN_EMAIL"]);
   });
 
   it("spots values copied from development (.env.local)", () => {

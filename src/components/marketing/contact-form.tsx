@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCircle2Icon, SendIcon } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CheckCircle2Icon, Loader2Icon, SendIcon } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { contactContent } from "@config/company";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { contactSchema, type ContactInput } from "@/lib/validation/contact";
+import { submitContact } from "@/app/(marketing)/contact/actions";
 
 type Field = keyof ContactInput;
 type Values = Omit<ContactInput, "topic"> & { topic: ContactInput["topic"] | "" };
@@ -70,14 +72,18 @@ function FormField({
   );
 }
 
-// Contact form. For now it only checks the fields (zod) and shows a thank-you message.
-// TODO: send the message by email (Resend) from a Server Action that re-checks it with
-// contactSchema and is rate-limited (Upstash).
+// Contact form: checks the fields (zod) here for quick hints, then sends them to the server
+// action, which checks everything again, saves the message and emails the team
+// (src/server/contact.ts).
 export function ContactForm() {
   const [values, setValues] = useState<Values>(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, startSending] = useTransition();
+  // hidden from people; bots that fill in every field fill this one too
+  const [trap, setTrap] = useState("");
   const successRef = useRef<HTMLHeadingElement>(null);
 
   // Move keyboard / screen-reader focus to the thank-you message once it appears.
@@ -102,7 +108,18 @@ export function ContactForm() {
       if (firstInvalid) document.getElementById(firstInvalid)?.focus();
       return;
     }
-    setSentTo(data.email);
+    setSendError(null);
+    startSending(async () => {
+      const result = await submitContact(data, trap).catch(() => ({
+        error: "Couldn't reach us. Check your connection and try again.",
+      }));
+      if ("error" in result) {
+        setSendError(result.error);
+        toast.error(result.error);
+        return;
+      }
+      setSentTo(data.email);
+    });
   }
 
   function reset() {
@@ -110,6 +127,7 @@ export function ContactForm() {
     setErrors({});
     setSubmitted(false);
     setSentTo(null);
+    setSendError(null);
   }
 
   const a11y = (field: Field) => ({
@@ -139,7 +157,25 @@ export function ContactForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-5 rounded-2xl glass p-5 sm:p-8">
+    <form
+      noValidate
+      onSubmit={handleSubmit}
+      aria-busy={sending}
+      className="space-y-5 rounded-2xl glass p-5 sm:p-8"
+    >
+      {/* the trap field: off screen, out of the tab order, hidden from screen readers */}
+      <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={trap}
+          onChange={(e) => setTrap(e.target.value)}
+        />
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField id="name" label="Your name" error={errors.name}>
           <Input
@@ -211,11 +247,19 @@ export function ContactForm() {
         />
       </FormField>
 
+      <p role="alert" className="text-sm text-destructive empty:hidden">
+        {sendError}
+      </p>
+
       <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">{contactContent.replyTime}</p>
-        <Button type="submit" size="lg" className="w-full sm:w-auto">
-          <SendIcon aria-hidden="true" />
-          Send message
+        <Button type="submit" size="lg" disabled={sending} className="w-full sm:w-auto">
+          {sending ? (
+            <Loader2Icon aria-hidden="true" className="animate-spin" />
+          ) : (
+            <SendIcon aria-hidden="true" />
+          )}
+          {sending ? "Sending…" : "Send message"}
         </Button>
       </div>
     </form>

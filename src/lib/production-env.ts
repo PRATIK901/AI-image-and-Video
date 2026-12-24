@@ -46,6 +46,11 @@ export function productionProblems(values: Values, dev: Values = {}): Production
   }
   if (!get("ADMIN_EMAILS") && !get("ADMIN_EMAIL")) {
     error("ADMIN_EMAILS", "is empty (and so is ADMIN_EMAIL): nobody could open /admin");
+  } else if (!get("ADMIN_EMAIL")) {
+    warn(
+      "ADMIN_EMAIL",
+      "is empty: contact-form and feedback emails go nowhere (still saved in /admin)",
+    );
   }
 
   if (!get("RESEND_API_KEY")) warn("RESEND_API_KEY", "is empty: no emails are sent");

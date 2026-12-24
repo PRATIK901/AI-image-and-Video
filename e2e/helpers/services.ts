@@ -20,6 +20,8 @@ type FakeState = {
   falJobs: { id: string; endpoint: string; failed: boolean }[];
   webhooks: { requestId: string; endpoint: string; status: number }[];
   textCalls: string[];
+  /** How many emails were "sent" through the fake Resend. */
+  emails: number;
 };
 
 export async function fakeState(): Promise<FakeState> {

@@ -95,8 +95,12 @@ models.
       grievance email (`config/company.ts`), all read by someone.
 - [ ] `EMAIL_FROM` and `ADMIN_EMAIL` set in production; a welcome email reaches a Gmail tester and
       isn't in spam.
-- [ ] The contact form on `/contact` really sends its message (today it only says thanks — see
-      "Top 10", item 5).
+- [x] The contact form on `/contact` saves each message (`/admin/messages`) and emails
+      `ADMIN_EMAIL` (Reply-To = the visitor), limited per IP and sender (2026-12-24).
+- [ ] Send one test message from `/contact` on the live site: it shows in `/admin/messages`
+      and the email reaches `ADMIN_EMAIL` (Reply answers the visitor).
+- [ ] Privacy policy mentions what the contact form keeps (name, email, company, message; no
+      IP address) and for how long (`config/legal/privacy.ts`, with the lawyer).
 - [ ] WhatsApp number in `config/site.ts` (optional; empty hides it).
 
 ## 7. Demo videos on the landing page
@@ -151,10 +155,10 @@ From a review of the whole project on 2026-12-24, most important first.
 4. **Finish the legal side.** `config/company.ts` is full of `[placeholders]` (company name, CIN,
    GSTIN, address, Grievance Officer), and the 6 legal pages are templates waiting for a lawyer.
    This is required for an Indian company selling online (IT Rules, DPDP Rules, consumer rules).
-5. **Own domain, real inboxes and a working contact form.** Without a domain, emails reach only
-   you, sign-in codes can't reach customers and `support@yourbrand.com` isn't a real inbox. The
-   `/contact` form only shows a thank-you: messages are lost. Send it through Resend from a
-   rate-limited server action (like the feedback form).
+5. **Own domain, real inboxes** ~~and a working contact form~~. Without a domain, emails reach
+   only you, sign-in codes can't reach customers and `support@yourbrand.com` isn't a real inbox.
+   The contact form was fixed on 2026-12-24 (saved + emailed, read in `/admin/messages`); the
+   domain and inboxes are still to do when you buy the domain.
 6. **Account deletion and data export.** Settings says "Deleting your account … coming soon".
    Under the DPDP Rules people can ask for their data to be erased: add a "Delete my account"
    flow (or at least an admin tool that deletes a workspace's rows and R2 folders, reusing

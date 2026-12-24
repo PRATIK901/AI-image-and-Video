@@ -71,6 +71,17 @@ export const rateLimits: Record<RateAction, RateRule> = {
   },
 };
 
+/**
+ * The public contact form (visitors aren't signed in): per IP and per sender address. Each
+ * message is saved and emailed to the team, so keep these low.
+ */
+export const contactLimits = {
+  windowSeconds: HOUR,
+  perIp: 5,
+  /** Messages from one email address. */
+  perEmail: 3,
+} as const;
+
 /** "Send code" on the sign-in form (Supabase also has its own email limits). */
 export const signInLimits = {
   windowSeconds: HOUR,

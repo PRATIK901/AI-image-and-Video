@@ -31,7 +31,8 @@ const channels = [
   },
 ];
 
-// /contact — contact form (zod-checked; email sending comes later) and other ways to reach us.
+// /contact — contact form (saved + emailed to the team: src/server/contact.ts) and other ways to
+// reach us.
 // Words: config/company.ts (contactContent).
 export default function ContactPage() {
   return (

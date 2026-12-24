@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { contactContent } from "@config/company";
 
-// Rules for the contact form. Shared by the form (browser) and — later — the server code
-// that sends the email, so both always check the same things.
+// Rules for the contact form. Shared by the form (browser) and the server code that saves and
+// emails it (src/server/contact.ts), so both always check the same things.
 export const contactSchema = z.object({
   name: z
     .string()
