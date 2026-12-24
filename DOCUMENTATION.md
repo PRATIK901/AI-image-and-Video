@@ -58,7 +58,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Error tracking + analytics: Sentry (web + worker, source maps, secrets and personal data removed before sending), PostHog (page views + 12 product events sent by the server, only with consent), cookie banner ("Accept analytics" / "Only necessary", "Cookie settings" in the footer and Settings), funnel guide                                                                                                                                                                                                                                                                                                                           | Done — turns on when the Sentry / PostHog keys are set (see "Error tracking and analytics")                                                                                            |
 | Automated tests: unit tests (Vitest), end-to-end tests in a real browser with every provider faked (Playwright), GitHub Actions on every push                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Done — see "Automated tests"                                                                                                                                                           |
 | Security review: database rules tested across teams, security headers (CSP, HSTS, no framing), rate limits on every text check, dependency audit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Done — see "Security"                                                                                                                                                                  |
-| Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
+| Deployment (Vercel + Railway): production guide, worker health check + 5-minute job check, production settings check (`npm run prod:env-check`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ready — follow "Going live (production) — step by step" (section 4)                                                                                                                    |
 
 ---
 
@@ -149,7 +149,7 @@ I am rich/
 │   ├── templates/           # sign-in-code.html: the email with the 6-digit code (paste into Supabase)
 │   ├── migrations/          # SQL files that build the database: tables, RLS, credit ledger + functions (run in order)
 │   └── tests/               # credits / catalog / jobs / brand_kits / products / presenters / voices / ad_drafts / ad_generation / render_worker / captions .test.sql (npm run db:test, always rolled back)
-├── vercel.json              # Vercel settings: the 5-minute job sync cron (needs the Pro plan)
+├── vercel.json              # Vercel settings: Mumbai region + 3 daily crons (the worker runs the 5-minute job check)
 ├── worker/                  # Render worker: separate Node.js + TypeScript + FFmpeg service (Railway), own package.json,
 │                            #   Dockerfile, .env.example; src/ (loop, queue, R2, FFmpeg edit, caption styles), assets/
 │                            #   (bundled fonts + emoji pictures), scripts/make-emoji.ts, README with run + deploy steps
@@ -345,25 +345,27 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 
 **Other useful commands:**
 
-| Command                    | What it does                                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`            | Makes a production build (catches errors before deploying)                                                                               |
-| `npm run start`            | Runs the production build locally (after `npm run build`)                                                                                |
-| `npm run lint`             | Checks code for common mistakes (ESLint)                                                                                                 |
-| `npm run typecheck`        | Checks TypeScript types                                                                                                                  |
-| `npm run format`           | Auto-formats all files with Prettier                                                                                                     |
-| `npm run format:check`     | Checks formatting without changing files                                                                                                 |
-| `npm run ui:add -- <name>` | Adds a shadcn/ui component and fixes its imports                                                                                         |
-| `npm run env:check`        | Checks every env variable in `.env.local` and lists problems                                                                             |
-| `npm run db:push`          | Applies new database migrations to the linked Supabase project                                                                           |
-| `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database                                                                           |
-| `npm test`                 | Runs the unit tests (Vitest)                                                                                                             |
-| `npm run db:test`          | Runs the SQL tests (supabase/tests, every file) on the linked database (rolls back)                                                      |
-| `npm run test:e2e`         | End-to-end tests in a real browser (needs `npm run build` first). Full flow only on GitHub Actions — see "Automated tests"               |
-| `npm run test:e2e:seed`    | Fills a LOCAL test database for the end-to-end tests (models + a test presenter / voice); refuses any other database                     |
-| `npm run test:e2e:report`  | Opens the last end-to-end test report (screenshots, videos and traces of failures)                                                       |
-| `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat; stops if `/admin/models` changed something — `-- --overwrite` to undo those) |
-| `npm run providers:test`   | One cheap REAL call to fal, Prodia and OpenRouter (costs < $0.01); add `-- fal` for one                                                  |
+| Command                                                                      | What it does                                                                                                                             |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                                                              | Makes a production build (catches errors before deploying)                                                                               |
+| `npm run start`                                                              | Runs the production build locally (after `npm run build`)                                                                                |
+| `npm run lint`                                                               | Checks code for common mistakes (ESLint)                                                                                                 |
+| `npm run typecheck`                                                          | Checks TypeScript types                                                                                                                  |
+| `npm run format`                                                             | Auto-formats all files with Prettier                                                                                                     |
+| `npm run format:check`                                                       | Checks formatting without changing files                                                                                                 |
+| `npm run ui:add -- <name>`                                                   | Adds a shadcn/ui component and fixes its imports                                                                                         |
+| `npm run env:check`                                                          | Checks every env variable in `.env.local` and lists problems                                                                             |
+| `npm run db:push`                                                            | Applies new database migrations to the linked Supabase project                                                                           |
+| `npm run db:types`                                                           | Generates `src/lib/supabase/types.ts` from the linked database                                                                           |
+| `npm test`                                                                   | Runs the unit tests (Vitest)                                                                                                             |
+| `npm run db:test`                                                            | Runs the SQL tests (supabase/tests, every file) on the linked database (rolls back)                                                      |
+| `npm run test:e2e`                                                           | End-to-end tests in a real browser (needs `npm run build` first). Full flow only on GitHub Actions — see "Automated tests"               |
+| `npm run test:e2e:seed`                                                      | Fills a LOCAL test database for the end-to-end tests (models + a test presenter / voice); refuses any other database                     |
+| `npm run test:e2e:report`                                                    | Opens the last end-to-end test report (screenshots, videos and traces of failures)                                                       |
+| `npm run db:seed-models`                                                     | Writes the AI model catalog + tier presets (safe to repeat; stops if `/admin/models` changed something — `-- --overwrite` to undo those) |
+| `npm run prod:env-check`                                                     | Checks `.env.production.local` (the live site's settings) with extra production rules                                                    |
+| `npm run prod:seed-models` / `prod:voices-seed` / `prod:presenters-generate` | The seed commands for the production database (read only `.env.production.local`)                                                        |
+| `npm run providers:test`                                                     | One cheap REAL call to fal, Prodia and OpenRouter (costs < $0.01); add `-- fal` for one                                                  |
 
 ### Database setup (Supabase CLI) — step by step
 
@@ -488,6 +490,252 @@ Do the "Database setup" above first (onboarding needs the tables). `.env.local` 
 
 **Tip (OneDrive):** this project lives inside OneDrive, which tries to sync the huge `node_modules` folder. That makes `npm install` slow (it took ~7 minutes). If it becomes annoying, move the project to a folder outside OneDrive (e.g. `C:\dev\yourbrand`) — Git (and later GitHub) will be your backup instead.
 
+### Going live (production) — step by step
+
+The live site gets its **own** Supabase project, R2 bucket, Redis database and secrets, separate from the ones on your computer, so testing never touches real customers' data. Do the steps **in this order** (later steps need addresses from earlier ones). Allow an afternoon. Checked on the providers' sites on 2026-12-24; buttons are sometimes renamed, so look for similar words.
+
+**Plan for now (decided 2026-12-24):** Vercel's **free Hobby plan** and **no own domain yet**. The site runs at `https://<project-name>.vercel.app`, files load from R2's `r2.dev` address, and the render worker on Railway runs the 5-minute job check that Hobby can't. Two limits come with that:
+
+- **Vercel Hobby is for non-commercial use only** (Vercel's fair-use rules). Fine for a private beta with testers; **move to Pro (about $20 a month) before anyone pays you**. Steps: "Later: moving to Vercel Pro" below.
+- **Without a domain, emails can't reach other people.** Resend sends only to your own Resend address, and Supabase's built-in sender only to members of your Supabase team. So you can sign in with an email code, but **testers sign in with Google** until you buy a domain ("Later: when you buy a domain").
+
+**What it costs** (check each pricing page; prices change):
+
+| Service                    | Plan for the beta                                                                       | Before real customers                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Vercel                     | Hobby, free                                                                             | Pro, about $20 a month                                                        |
+| Supabase                   | Free (2 free projects per account; the dev project is the other one)                    | Pro, about $25 a month (daily backups; free projects pause after a week idle) |
+| Railway                    | Hobby, $5 a month incl. $5 of usage                                                     | same                                                                          |
+| Cloudflare R2              | Free up to 10 GB (card needed)                                                          | same, then about $0.015 per GB a month                                        |
+| Upstash, Sentry, PostHog   | Free plans                                                                              | same                                                                          |
+| Resend                     | Free plan                                                                               | same (paid when you send a lot)                                               |
+| fal.ai, Prodia, OpenRouter | Pay per use (prepaid)                                                                   | same, with spending alerts (step 9)                                           |
+| One-time seeding           | about $1.60 (40 presenter photos) or $4.83 with idle clips, + $0.15 for 15 voices (fal) | —                                                                             |
+
+#### Step 0 — A settings file for production (on your computer)
+
+1. In the project folder, copy `.env.example` to a new file named **`.env.production.local`** (VS Code: right-click `.env.example` → Copy, then Paste, then rename). Git ignores it, like `.env.local`.
+2. Make **three new secrets** (never reuse the ones from `.env.local`). Run this three times in a terminal and paste one result each into `WEBHOOK_SECRET`, `CRON_SECRET` and `WORKER_SECRET`:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+3. Leave `WEBHOOK_BASE_URL` and `E2E_FAKE_SERVICES_URL` **empty**. Set `ADMIN_EMAILS` to the email(s) you sign in with.
+4. You fill in the rest during the next steps. Whenever you want, run `npm run prod:env-check`: it lists what is missing or wrong (e.g. a `localhost` address, or a secret copied from development). The commands that start with `prod:` read **only** this file.
+
+#### Step 1 — Supabase production project
+
+**1a. Create it**
+
+1. https://supabase.com/dashboard → **New project** → organisation: yours → name `yourbrand-prod` → **Generate a password**, but use a password of only letters and digits (easier in step 1b) and save it in a password manager → region **South Asia (Mumbai)** → plan Free (or Pro) → **Create new project**. Wait about 2 minutes.
+2. **Project Settings → Data API** → copy the **Project URL** into `NEXT_PUBLIC_SUPABASE_URL`.
+3. **Project Settings → API Keys** → copy the **Publishable key** into `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the **Secret key** (click to reveal) into `SUPABASE_SERVICE_ROLE_KEY`.
+
+**1b. Build the database (all migrations)**
+
+We push to production with its connection string, so the CLI's link to your development project (used by `npm run db:test`) stays as it is.
+
+1. In the production project click **Connect** (top of the page) → **Connection String** → type **URI** → method **Session pooler** (works on every internet connection; the "Direct connection" needs IPv6) → copy the string. Replace `[YOUR-PASSWORD]` with the password from 1a.
+2. Preview (changes nothing; it should list all migration files):
+   ```bash
+   npx supabase db push --db-url "postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres" --dry-run
+   ```
+3. Run the same command **without** `--dry-run`. It ends with "Finished supabase db push".
+4. Check: **Table Editor** shows the tables, each with "RLS enabled"; **Advisors → Security Advisor** shows no errors.
+5. Later migrations: run the same two commands again (development first with `npm run db:push`, then production). Don't keep the connection string in any file in the project: it contains the database password.
+
+**1c. AI model catalog**
+
+```bash
+npm run prod:seed-models
+```
+
+It writes the 19 models and the 3 tier presets (free, nothing is generated). Voices and presenters come in step 7, once R2 and fal are ready.
+
+**1d. Sign-in settings (part 1, the rest in step 5)**
+
+1. **Authentication → Emails → Templates:** **Magic link**: subject `Your sign-in code`, body = the contents of `supabase/templates/sign-in-code.html` → **Save**. Same for **Confirm signup**.
+2. **Authentication → Sign In / Providers → Email:** enabled, **Email OTP length** `6` (required: our form takes 6 digits), **Email OTP expiration** `600` → **Save**.
+3. Copy `NEXT_PUBLIC_SUPABASE_URL` from `.env.production.local` into the worker's `SUPABASE_URL` later (step 6).
+
+#### Step 2 — Cloudflare R2: production bucket
+
+1. https://dash.cloudflare.com → **R2 Object Storage** → **Create bucket** → name `yourbrand-media-prod` → location **Automatic** → **Standard** → **Create bucket**. → `R2_BUCKET`.
+2. Bucket → **Settings** → **Public Development URL** → **Enable** → type `allow` → **Allow**. Copy the `https://pub-….r2.dev` address → `R2_PUBLIC_URL`. (Cloudflare limits how fast r2.dev serves files: fine for a beta. With a domain you switch to `https://files.<your-domain>`; see "Later".)
+3. **API token for production:** R2 overview → **Account Details** → **API Tokens: Manage** → **Create Account API token** → name `yourbrand-prod` → **Object Read & Write** → **Apply to specific buckets only** → `yourbrand-media-prod` → **Create**. Copy **Access Key ID** → `R2_ACCESS_KEY_ID`, **Secret Access Key** → `R2_SECRET_ACCESS_KEY` (shown once). **Account ID** (same page) → `R2_ACCOUNT_ID`.
+4. CORS comes in step 5 (it needs the Vercel address).
+
+#### Step 3 — The other keys
+
+1. **Upstash (rate limits; required in production):** https://console.upstash.com → **Create Database** → name `yourbrand-prod` → type Regional, region **Mumbai (ap-south-1)** if offered, else the nearest → Free plan → **Create**. In **REST API** copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (not the read-only token).
+2. **AI providers:** you may use the same accounts as for development, but make **new keys named `production`**, so one can be switched off without the other:
+   - fal: https://fal.ai/dashboard/keys → **Add key** → scope API → `FAL_KEY`.
+   - Prodia: https://app.prodia.com/api → **Create token** → `PRODIA_API_KEY`.
+   - OpenRouter: https://openrouter.ai/settings/keys → **Create API key** → name `production`, **Credit limit** e.g. `10` → `OPENROUTER_API_KEY`.
+3. **Turnstile (bot check on the email form):** dash.cloudflare.com → **Turnstile** → **Add widget** → name `yourbrand-prod` → hostname: your future Vercel address `<project-name>.vercel.app` (step 4 shows it; you can add it then) → mode **Managed** → **Create**. **Site Key** → `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; keep the **Secret Key** for step 5.
+4. **Resend:** https://resend.com/api-keys → **Create API Key** → name `production`, permission **Sending access** → `RESEND_API_KEY`. Leave `EMAIL_FROM` empty until you have a domain. `ADMIN_EMAIL` = the email of your Resend account (abuse reports go there).
+5. **Sentry (a separate project for production):** sentry.io → **Projects → Create Project** → platform **Next.js** → name `yourbrand-prod` → **Create**. **Settings → Client Keys (DSN)** → `NEXT_PUBLIC_SENTRY_DSN`. For readable errors: **Settings → Auth Tokens → Create New Token** → `SENTRY_AUTH_TOKEN`; your organization slug → `SENTRY_ORG`; `yourbrand-prod` → `SENTRY_PROJECT`. Then turn on **Data Scrubber** and **Prevent Storing of IP Addresses** in the project's **Security & Privacy** settings (as for development).
+6. **PostHog (a separate project for production):** posthog.com → project menu (top left) → **New project** → name `YourBrand production` → **Settings → Project → Project API key** → `NEXT_PUBLIC_POSTHOG_KEY`; `NEXT_PUBLIC_POSTHOG_HOST` = `https://us.i.posthog.com` (or `https://eu.i.posthog.com` for an EU project). Keep autocapture, session replay and surveys **off** (see "Error tracking and analytics").
+7. `OPENROUTER_MODEL`: leave empty (default) or copy your development value.
+8. Run `npm run prod:env-check`. Expected now: only `NEXT_PUBLIC_APP_URL` (step 4) and the warnings about `r2.dev` and `EMAIL_FROM` (fine for the beta).
+
+#### Step 4 — Vercel: the website
+
+1. https://vercel.com → **Sign Up / Log In with GitHub** → plan **Hobby**.
+2. **Add New… → Project** → **Import Git Repository** → if asked, **Install** the Vercel app for GitHub on your account (all repositories or just `AI-image-and-Video`) → next to `PRATIK901/AI-image-and-Video` click **Import**.
+3. **Configure Project:**
+   - **Project Name:** e.g. `yourbrand-app`. Your address will be `https://yourbrand-app.vercel.app` (if the name is taken, Vercel adds letters: check after the deploy).
+   - **Framework Preset:** Next.js (found by itself). **Root Directory:** `./`. Build and output settings: leave the defaults.
+   - In `.env.production.local` set `NEXT_PUBLIC_APP_URL=https://yourbrand-app.vercel.app` (your name, no `/` at the end).
+   - **Environment Variables:** open `.env.production.local`, select everything, copy, and paste it into the first **Key** field: Vercel splits it into one row per variable. Delete the rows with an empty value and the comment-only rows if any appear.
+4. **Deploy.** The first build takes about 3–5 minutes. On success you see the site preview → **Continue to Dashboard**.
+5. **Check the address:** project → **Settings → Domains**: the `….vercel.app` address listed there must equal `NEXT_PUBLIC_APP_URL`. If not, fix the variable (**Settings → Environment Variables** → `NEXT_PUBLIC_APP_URL` → **Edit**), and in `.env.production.local` too, then **Deployments** → the newest → **⋯ → Redeploy**. (`NEXT_PUBLIC_` values are baked in at build time: every change needs a redeploy.)
+6. **Crons:** **Settings → Cron Jobs** lists 3 jobs from `vercel.json`, all once a day (the free plan's limit): sync-jobs 01:00, billing 00:30, emails 03:30 UTC (Vercel may run them any time within that hour). Vercel sends `CRON_SECRET` with each call by itself. The 5-minute job check is done by the worker (step 6).
+7. **Only build `main`** (other branches would get preview sites with production keys): **Settings → Git → Ignored Build Step** → **Only build production** → **Save**. If your screen has no such choice, leave it: preview sites are behind Vercel's login by default (**Settings → Deployment Protection**).
+8. Leave **Settings → Functions → Region** as it is: `vercel.json` already picks **Mumbai (bom1)**, next to the database.
+9. From now on, every push to `main` on GitHub deploys the site by itself (after you commit and push).
+
+#### Step 5 — Connect the pieces that need the Vercel address
+
+**5a. Supabase sign-in (production project)**
+
+1. **Authentication → URL Configuration:** **Site URL** = `https://yourbrand-app.vercel.app`; **Redirect URLs → Add URL** = `https://yourbrand-app.vercel.app/auth/callback` → **Save**.
+2. **Attack Protection** (bot protection) → **Enable CAPTCHA protection** → **Cloudflare Turnstile** → paste the Turnstile **Secret Key** (step 3.3) → **Save**. If you haven't added the hostname to the Turnstile widget yet: dash.cloudflare.com → **Turnstile** → your widget → edit its hostnames → add `yourbrand-app.vercel.app` → **Save**.
+3. **Google sign-in** (needed for testers until you have a domain):
+   - console.cloud.google.com → your project → **Google Auth Platform → Clients** → your web client (or **Create client** → Web application, name "Production").
+   - **Authorized JavaScript origins:** add `https://yourbrand-app.vercel.app`.
+   - **Authorized redirect URIs:** add the production project's callback, copied from Supabase → **Authentication → Sign In / Providers → Google** → "Callback URL (for OAuth)" (`https://<prod-ref>.supabase.co/auth/v1/callback`) → **Save**.
+   - **Branding → Authorized domains:** add `<prod-ref>.supabase.co`. Home page / privacy / terms links: your Vercel address with `/`, `/privacy`, `/terms`.
+   - **Audience:** while it says **Testing**, only the Gmail accounts under **Test users** can sign in: add each tester (up to 100). Publish the app ("In production") once you have your domain.
+   - Back in Supabase → **Google** → **Enable Sign in with Google** → Client ID + Client Secret → **Save**.
+
+**5b. R2 CORS (browser uploads into the production bucket)**
+
+Bucket `yourbrand-media-prod` → **Settings → CORS Policy → Add CORS policy → JSON** → paste (your address) → **Save**:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://yourbrand-app.vercel.app"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+**5c. Webhook addresses**
+
+Nothing to register anywhere: every fal job carries its own webhook address, built from `NEXT_PUBLIC_APP_URL` (`…/api/webhooks/fal?job=…&token=…`), which is why `WEBHOOK_BASE_URL` must stay empty in production. Prodia has no webhooks (the job check finishes its jobs), and payments are recorded by hand (no payment webhook yet). The worker's callback address comes from its `APP_URL` (step 6). Quick check that the webhook route is reachable:
+
+```bash
+curl -X POST "https://yourbrand-app.vercel.app/api/webhooks/fal?job=x&token=x"
+```
+
+→ `{"error":"Invalid job token."}` (that refusal is correct: the route is live and checks tokens).
+
+#### Step 6 — Railway: the render worker
+
+1. https://railway.com → **Login with GitHub** → plan **Hobby** (add a card).
+2. **New Project → Empty Project** → **+ Create → Empty Service** → rename it `render-worker` (click its name).
+3. Service → **Settings → Source → Connect Repo** → `PRATIK901/AI-image-and-Video`, branch `main`. Leave **Root Directory** empty (the Dockerfile uses files from outside `worker/`).
+4. Service → **Variables → Raw Editor** → paste (values from `.env.production.local`), then **Update Variables**:
+   ```
+   RAILWAY_DOCKERFILE_PATH=worker/Dockerfile
+   RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
+   SUPABASE_URL=<NEXT_PUBLIC_SUPABASE_URL>
+   SUPABASE_SERVICE_ROLE_KEY=<SUPABASE_SERVICE_ROLE_KEY>
+   R2_ACCOUNT_ID=<R2_ACCOUNT_ID>
+   R2_ACCESS_KEY_ID=<R2_ACCESS_KEY_ID>
+   R2_SECRET_ACCESS_KEY=<R2_SECRET_ACCESS_KEY>
+   R2_BUCKET=<R2_BUCKET>
+   APP_URL=<NEXT_PUBLIC_APP_URL>
+   WORKER_SECRET=<WORKER_SECRET>
+   CRON_SECRET=<CRON_SECRET>
+   SENTRY_DSN=<NEXT_PUBLIC_SENTRY_DSN>
+   WORKER_ID=railway-1
+   ```
+   `CRON_SECRET` makes the worker call `/api/cron/sync-jobs` every 5 minutes (the job check Vercel's free plan can't run). It must be exactly the same value as on Vercel.
+5. Service → **Settings**:
+   - **Networking:** don't generate a public domain (the worker only calls out).
+   - **Deploy → Healthcheck Path:** `/health`. (The worker answers on Railway's `PORT`: 200 while its loop runs, 503 if it is stuck for 2 minutes. Railway checks it at each deploy and afterwards.)
+   - **Deploy → Restart Policy:** On Failure. **Replicas:** 1.
+   - **Build → Watch Paths:** `/worker/**`, `/src/lib/**`, `/config/**`, `/tsconfig.json` (app-only changes then don't rebuild the worker).
+6. Click **Deploy** (top bar; Railway shows the staged changes first). The first build takes a few minutes.
+7. **Deployments → View logs** must show `Health check ready port=…`, `Job check timer started every=5min` and `Started poll=5000ms`. If the deploy fails at the health check and there is no `Health check ready` line, add the variable `PORT=8080` and deploy again. If you see `Job check refused (401)`, `CRON_SECRET` differs from Vercel's.
+8. **Usage limit:** Railway → your workspace → **Usage** → set a hard limit (e.g. $10), so a mistake can't run up a bill.
+
+#### Step 7 — Voices and presenters (production)
+
+They cost a little on fal, and the scripts show the cost and ask "yes" first.
+
+1. Voices (about $0.15): `npm run prod:voices-seed` → type `yes`. Listen to the samples (Supabase **Table Editor → voices** → `preview_audio_key`; open `<R2_PUBLIC_URL>/<preview_audio_key>` in the browser). Then `npm run prod:voices-seed -- --publish`.
+2. Presenters (about $1.60; with idle clips `-- --videos`, about $4.83): `npm run prod:presenters-generate -- --videos` → `yes`. **Look at every face** (Table Editor → `presenters` → open `<R2_PUBLIC_URL>/<preview_image_key>`). A face that reminds you of anyone known gets remade: `npm run prod:presenters-generate -- --only=<slug> --force`. Then `npm run prod:presenters-generate -- --publish`.
+3. If you already checked presenters in development, the production ones are still new pictures: check them again.
+
+#### Step 8 — Emails, errors and analytics
+
+- **Resend:** done in step 3. Until a domain is verified, emails go only to your own Resend account: you get the welcome / ad-ready emails for your account, testers don't. Domain steps (SPF / DKIM): "Later: when you buy a domain".
+- **Supabase sign-in emails:** the built-in sender works for you (a member of your Supabase team) with a low hourly limit. Your own sender (Resend SMTP) needs the domain too.
+- **Sentry / PostHog:** done in step 3 (production projects). Check after the smoke test: Sentry shows the test error (smoke test step 10), PostHog's **Activity** shows your events after you accept analytics.
+
+#### Step 9 — Spending alerts
+
+- **fal.ai:** spending controls must be switched on for your account first: email support@fal.ai ("Please enable Spending Controls for my account"). Then https://fal.ai/dashboard → **Settings → Usage & Billing → Spending Controls** → add an **alert** (e.g. $10 a day: an email to admins) and a **lock** (e.g. $30 a day: new requests are refused). Until then: keep the prepaid balance small (e.g. $20) and turn auto top-up off on **Usage & Billing**.
+- **Prodia:** its docs (checked 2026-12-24) describe no spending limit or alert. Look in app.prodia.com → billing / account settings for one; otherwise keep the plan small and watch the usage page weekly. Prodia only makes cheap draft videos here.
+- **OpenRouter:** the key's **Credit limit** (step 3.2), and keep only a small prepaid balance (openrouter.ai/settings/credits; auto top-up off).
+- **Railway:** the usage limit (step 6.8).
+- **Cloudflare:** dash.cloudflare.com → **Notifications → Add** → **Usage Based Billing** (R2) → a threshold, e.g. 20 GB stored.
+- **Vercel Hobby** never bills you (it pauses the site if you go over the free limits). On Pro: **Settings → Billing → Spend Management**.
+- **In the app:** `/admin` → overview shows provider cost per day; check it daily during the beta.
+
+#### Step 10 — Smoke test on the live site
+
+Do it in a private / incognito window, on your phone too. Tick each line.
+
+1. ☐ `https://yourbrand-app.vercel.app` loads; videos play muted; the cookie banner appears (with PostHog set). Press F12 → **Console**: no red errors (CSP).
+2. ☐ `…/robots.txt` and `…/sitemap.xml` show the vercel.app address (not localhost).
+3. ☐ **Sign in with Google** (a test user) → onboarding (tick the AI-content declarations) → `/app`. The credit pill shows **600** trial credits.
+4. ☐ **Email code** with your own email (the Supabase team member): the code arrives, sign-in works. (Testers' emails won't arrive yet: no domain.)
+5. ☐ **Products → Import from link** with a real shop page → name, price and photos appear. **Upload a photo** → it appears (R2 + CORS work).
+6. ☐ **Brand kit → upload a logo** → it shows.
+7. ☐ **Create** → pick the product, write the script, presenter, voice → **Generate** (Standard, about 200 credits). The status page moves through Voice → Presenter → B-roll → Assembly within about 5–15 minutes; Railway's log shows `Claimed …` then `Done`.
+8. ☐ The ad plays in **Ads**, carries the "AI-generated" label and the trial watermark; **Download** gives an MP4. Credits went down by the ad's price (Billing → history: reserve, then commit).
+9. ☐ **Share** the ad → open the share link in another browser → it plays; "Report this ad" sends a report (it shows in `/admin/reports`).
+10. ☐ `/admin` opens for you (an email in `ADMIN_EMAILS`) and shows the job and its cost; for another account it shows "not found".
+11. ☐ Railway log: every 5 minutes no `Job check failed` line. Vercel → **Settings → Cron Jobs** → after a day, each job shows a successful last run (or click **Run**).
+12. ☐ Sentry → project `yourbrand-prod` → **Issues**: empty, or only real problems you can read (file names and lines, thanks to the auth token). Sentry emails you about new issues by default; look once a day during the beta.
+13. ☐ Email: the welcome and "ad ready" emails reach your Resend account's inbox.
+14. ☐ Headers: `curl -I https://yourbrand-app.vercel.app` shows `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`.
+15. ☐ A failure refunds: in `/admin/jobs` the job list has no stuck jobs; if a job failed, Billing shows the refund row.
+
+If a step fails: Vercel → **Deployments → the newest → Logs** (or **Observability → Logs**), Railway → **View logs**, Sentry → **Issues**, and section 8 ("Good to know").
+
+#### Later: moving to Vercel Pro (before anyone pays)
+
+1. Vercel → **Settings → Billing** (team) → **Upgrade to Pro**.
+2. In `vercel.json` set the sync-jobs schedule back to every 5 minutes: `"schedule": "*/5 * * * *"`. Commit and push.
+3. Railway → worker → **Variables** → delete `CRON_SECRET` (Vercel now runs the job check; keeping both is harmless but doubles the calls) → deploy.
+4. Pro adds **Spend Management** (Settings → Billing): set a limit.
+
+#### Later: when you buy a domain
+
+1. **Buy it** (e.g. Cloudflare Registrar: dash.cloudflare.com → **Domain Registration → Register Domains**; or any registrar such as GoDaddy / Hostinger / Namecheap).
+2. **DNS at Cloudflare** (needed for the R2 file domain): if you bought it elsewhere, dash.cloudflare.com → **Add a domain** → your domain → Free plan → Cloudflare shows **two nameservers** → at your registrar, replace the domain's nameservers with those two → wait for Cloudflare's "active" email (minutes to a day). Bought at Cloudflare: already done.
+3. **Website on Vercel:** project → **Settings → Domains → Add** → `yourdomain.in` (Vercel also offers `www.yourdomain.in` redirecting to it). Vercel shows the DNS records to add (usually an **A** record for `@` and a **CNAME** for `www`). Add exactly those in Cloudflare → **DNS → Records → Add record**, with the **Proxy status** turned **off** (grey cloud, "DNS only"; Vercel handles HTTPS). Wait for "Valid Configuration".
+4. **Files on your domain:** R2 bucket → **Settings → Custom Domains → Add** → `files.yourdomain.in` → **Connect Domain** → wait for **Active**.
+5. **Emails (Resend):** resend.com/domains → **Add Domain** → `yourdomain.in` (region: the nearest offered) → Resend lists the records: an **MX** and a **TXT (SPF)** record for the `send` subdomain and a **TXT (DKIM)** record named `resend._domainkey`. Add each in Cloudflare DNS (DNS only) → **Verify DNS Records** → "Verified". Also add a **DMARC** record: type TXT, name `_dmarc`, content `v=DMARC1; p=none;` (start with `none`, tighten later).
+6. **Sign-in emails from your domain:** Supabase (production) → **Authentication → Emails → SMTP Settings** → enable custom SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = a Resend API key, sender `login@yourdomain.in`, name your brand → **Save**.
+7. **Update the settings** (in `.env.production.local`, then on Vercel and Railway):
+   - Vercel: `NEXT_PUBLIC_APP_URL=https://yourdomain.in`, `R2_PUBLIC_URL=https://files.yourdomain.in`, `EMAIL_FROM=YourBrand <hello@yourdomain.in>` → **Redeploy**.
+   - Railway: `APP_URL=https://yourdomain.in` → deploy.
+   - Supabase → URL Configuration: Site URL + Redirect URL `https://yourdomain.in/auth/callback` (keep the vercel.app ones until the switch is done).
+   - Google: JavaScript origin `https://yourdomain.in`, authorized domain `yourdomain.in`, home / privacy / terms links → **Publish app**.
+   - Turnstile widget: add the hostname `yourdomain.in`. R2 CORS: add `https://yourdomain.in`.
+   - `npm run prod:env-check` → the `r2.dev` and `EMAIL_FROM` warnings are gone.
+8. **HSTS:** the site tells browsers to use only https for 2 years, also on subdomains: every subdomain you use later needs https (Vercel, R2 and Resend do this).
+9. Run the smoke test (step 10) again on the new address.
+
 ---
 
 ## 5. Environment variables
@@ -549,9 +797,9 @@ Make a random secret:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-**Render worker settings** (a separate list: `worker/.env.example`, copied to `worker/.env` for local runs, or Railway → service → Variables): `SUPABASE_URL` (= `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (same values as the app), `APP_URL` (the app's address, for the callback), `WORKER_SECRET` (same as the app); optional `WORKER_ID`, `POLL_INTERVAL_MS`, `TEMP_DIR`, `FFMPEG_PATH`, `FFPROBE_PATH`, `SENTRY_DSN` (the same DSN as `NEXT_PUBLIC_SENTRY_DSN`: error reports from the worker). On Railway also `RAILWAY_DOCKERFILE_PATH=worker/Dockerfile` and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`.
+**Render worker settings** (a separate list: `worker/.env.example`, copied to `worker/.env` for local runs, or Railway → service → Variables): `SUPABASE_URL` (= `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (same values as the app), `APP_URL` (the app's address, for the callback), `WORKER_SECRET` (same as the app); optional `WORKER_ID`, `POLL_INTERVAL_MS`, `TEMP_DIR`, `FFMPEG_PATH`, `FFPROBE_PATH`, `SENTRY_DSN` (the same DSN as `NEXT_PUBLIC_SENTRY_DSN`: error reports from the worker), `CRON_SECRET` (the same as the app's: the worker then calls `/api/cron/sync-jobs` every `SYNC_JOBS_EVERY_MINUTES`, default 5; needed on Vercel's free plan), `PORT` (set by Railway: the health check `GET /health`). On Railway also `RAILWAY_DOCKERFILE_PATH=worker/Dockerfile` and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`.
 
-**On Vercel / Railway (later):** add the same names and values under the project's Settings → Environment Variables. Changing a `NEXT_PUBLIC_` value needs a new deploy (they are baked in at build time).
+**On Vercel / Railway:** the live site's values live in `.env.production.local` on your computer (checked by `npm run prod:env-check`) and are pasted into Vercel's Settings → Environment Variables; see "Going live (production) — step by step". Changing a `NEXT_PUBLIC_` value needs a new deploy (they are baked in at build time).
 
 ---
 
@@ -869,7 +1117,7 @@ Four kinds of tests check the app by themselves. GitHub runs **all of them on ev
 
 | Kind                          | Command               | What it checks                                                                        | Where it runs                                                        |
 | ----------------------------- | --------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Unit tests (Vitest)           | `npm test`            | One piece at a time, with fakes for the database and providers (100 files, 721 tests) | Your computer + GitHub                                               |
+| Unit tests (Vitest)           | `npm test`            | One piece at a time, with fakes for the database and providers (101 files, 725 tests) | Your computer + GitHub                                               |
 | Render worker tests           | `npm run worker:test` | FFmpeg commands, captions, timelines                                                  | Your computer + GitHub                                               |
 | Database tests (SQL)          | `npm run db:test`     | Postgres functions and security (credits, jobs, limits…), always rolled back          | Linked project (your computer) + a fresh local database on GitHub    |
 | End-to-end tests (Playwright) | `npm run test:e2e`    | A real browser goes through the whole app with every provider **faked**               | Full flow: GitHub only (needs Docker). Home page: also your computer |
@@ -956,7 +1204,7 @@ A **job** is one request to an AI provider (a presenter clip, a voice-over, a B-
 2. **Finish — webhooks.** `POST /api/webhooks/fal` checks two things: our **token** (an HMAC of the job id with `WEBHOOK_SECRET`, so only jobs we created are accepted) and **fal's ED25519 signature**. On success it copies every output file to R2 (`workspaces/{id}/jobs/{jobId}/output-1.mp4`, labelled AI-generated) and saves them in `jobs.output` as `{ files: [{ key, url, contentType, size }], result }`; then `finish_job` marks the job succeeded and **commits** the credits. On failure it asks fal for the final state, marks the job failed and **refunds**.
    - **Prodia can't send webhooks** (checked in its docs). `POST /api/webhooks/prodia` (same token) asks Prodia itself and finishes the job; the cron below does this for every Prodia job.
 3. **Exactly once.** `finish_job` locks the job and changes status + credits together in one transaction. A webhook sent twice, or a webhook and the cron at the same moment: the second one changes nothing (no double charge or refund). Output files have fixed names, so a repeat overwrites rather than duplicates.
-4. **Safety net — `GET /api/cron/sync-jobs`** (`vercel.json`: every 5 minutes, with `Authorization: Bearer <CRON_SECRET>`). It checks every unfinished Prodia job and every job waiting longer than 15 minutes (lost webhook) with the provider and finishes it. A job that never reached the provider is failed + refunded after 15 minutes; one still running after 2 hours is stopped + refunded. ⚠ **Vercel Hobby (free) only allows daily cron jobs** — a 5-minute schedule needs **Pro** (the deploy fails on Hobby). Any scheduler that calls the URL with the secret works too (e.g. a free one like cron-job.org).
+4. **Safety net — `GET /api/cron/sync-jobs`** (every 5 minutes, with `Authorization: Bearer <CRON_SECRET>`). It checks every unfinished Prodia job and every job waiting longer than 15 minutes (lost webhook) with the provider and finishes it. A job that never reached the provider is failed + refunded after 15 minutes; one still running after 2 hours is stopped + refunded. **Who calls it:** Vercel's free Hobby plan only allows daily crons (a 5-minute schedule makes the deploy fail), so `vercel.json` runs it once a day as a backup and the **render worker calls it every 5 minutes** (`worker/src/sync-jobs.ts`, when the worker has `CRON_SECRET`). On Pro, set the schedule to `*/5 * * * *` and drop the worker's `CRON_SECRET`.
 5. **In two parts for ads — `prepareJob()` + `submitJob(jobId, inputPatch)`.** `createJob()` is both at once. The ad orchestrator prepares every step of an ad first (job row with `waiting = true`, credits held), then sends each one when it can: a presenter clip waits for its voice-over, and `submitJob` adds the audio's address to its input. Sending is claimed in the database, so it happens once even if two webhooks arrive together. `failJob(jobId, reason)` ends a job that won't run (refund). Jobs that wait are left alone by the cron (the orchestrator sends or cancels them).
 6. **Live status in the browser — `useJobStatus(jobId)`** (`src/lib/use-job-status.ts`): reads the job, then follows every change through Supabase Realtime (members of the workspace only; our cost column is never sent). Returns `{ job, isDone, error }`; `job.status` is `queued` → `running` → `succeeded` / `failed`, `job.output.files` has the R2 links.
 
@@ -2036,6 +2284,12 @@ There is no page for these yet, so they are tested in the terminal:
 3. Open https://github.com/PRATIK901/AI-image-and-Video → **Actions** → **CI** → the newest run. Both jobs have a green ✓. Inside "End-to-end tests", the step "Run npm run test:e2e" lists 5 passed tests.
 4. Every commit on GitHub now shows a ✓ or ✗ next to it. A ✗ means a check failed: open it to see which.
 
+**Production (Prompt 47)**
+
+1. `npm run prod:env-check` → ends with "All environment variables look good." (warnings about `r2.dev` and `EMAIL_FROM` are expected without a domain).
+2. `npm run worker:test` → includes the health check and the job check timer.
+3. The live site: the checklist in step 10 of "Going live (production) — step by step" (section 4).
+
 **Security (Prompt 46)**
 
 1. Database rules: `npx supabase db query --linked -f supabase/tests/security.test.sql` → the last result says `all_security_tests_passed = 40` (it acts as a second team and tries to read and change the first team's data; everything is rolled back). `npm run db:test` runs it with the others.
@@ -2048,6 +2302,9 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 8. Good to know (gotchas)
 
+- **Two sets of settings:** `.env.local` = your computer (development project), `.env.production.local` = the live site (production project). `npm run …` commands use the first, `npm run prod:…` only the second. Migrations go to production with `npx supabase db push --db-url "…"` (step 1b of "Going live"), never by re-linking the CLI (`npm run db:test` runs on the linked project).
+- **The worker's health check:** Railway marks the worker unhealthy when `/health` answers 503 (its loop silent for 2 minutes). A deploy that never says `Health check ready` in the log needs the variable `PORT=8080`.
+- **Without a domain, only you get emails** (Resend's test sender, Supabase's built-in sender). Testers sign in with Google (added as test users in Google Cloud) until the domain is verified.
 - **A new outside service used from the browser must be added to the CSP** (`src/lib/security-headers.ts`): a script, an API the browser calls, a frame, or a host for pictures / videos. Otherwise the browser blocks it and the console shows "Refused to … because it violates the Content Security Policy". Then rebuild.
 - **The CSP is built when the app builds / starts** (`next.config.ts`): after changing `NEXT_PUBLIC_SUPABASE_URL`, `R2_PUBLIC_URL`, `R2_ACCOUNT_ID`, `NEXT_PUBLIC_POSTHOG_HOST` or `NEXT_PUBLIC_SENTRY_DSN`, redeploy.
 - **HSTS tells browsers to use only https for 2 years, also on subdomains.** Make sure every subdomain of the real domain has https before going live (Vercel does this for its own domains).
@@ -2097,7 +2354,7 @@ There is no page for these yet, so they are tested in the terminal:
 - **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
 - **Changing a model or preset:** in `/admin/models` (logged), then copy the change into `scripts/seed-models.ts`; never in the Supabase dashboard. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
 - **Change a job's status only through `finish_job` / `start_job`** (via `src/server/jobs.ts`), never with a plain update: they keep status and credits in step and make repeats harmless.
-- **Vercel Hobby can't run the 5-minute cron.** Deploying `vercel.json` with `*/5 * * * *` fails on the free plan ("Hobby accounts are limited to daily cron jobs"). Upgrade to Pro, or change the schedule to daily and call `/api/cron/sync-jobs` from another scheduler with the `CRON_SECRET` header. Vercel runs crons only on production deployments, never retries a failed run, and reads `CRON_SECRET` at build time (redeploy after changing it).
+- **Vercel Hobby can't run the 5-minute cron**, so the render worker does (`CRON_SECRET` in its Railway variables, the same value as on Vercel); `vercel.json` keeps a daily run as a backup. If the worker is down, Prodia jobs and lost webhooks wait for the daily run. Vercel runs crons only on production deployments, never retries a failed run, and reads `CRON_SECRET` at build time (redeploy after changing it).
 - **Webhooks need a public https address.** fal drops `localhost` webhooks; jobs created while developing without a tunnel only finish through the cron route (call it by hand). See "Webhooks on your computer".
 - **Prodia jobs have no webhook**: they finish only when the cron (or `/api/webhooks/prodia`) asks Prodia — at most ~5 minutes late, and Prodia keeps results for 1 hour.
 - **R2 needs CORS for browser uploads.** Without the CORS policy (section 4) the upload stops with "Couldn't upload the file". Every site address (localhost, preview, live) must be listed.
@@ -2202,6 +2459,23 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 47 — 2026-12-24 — Production deployment guide
+
+- **Request:** prepare the production deployment and guide click by click: Supabase production project (migrations, sign-in providers, redirect URLs, seed models / voices / presenters), Vercel (import, env vars, cron for `/api/cron/sync-jobs`, domain, `NEXT_PUBLIC_APP_URL`), Railway (the worker's Dockerfile, env vars, 1 instance, health check), R2 (production bucket, public file domain, CORS), webhook URLs, Resend domain (SPF / DKIM), Sentry / PostHog production keys, spending alerts on fal and Prodia, a smoke-test checklist. Update the documentation.
+- **Decided with the owner:** Vercel's free Hobby plan for now (a private beta; Pro before taking payments) and no domain yet (it comes later, with its own section).
+- **Checked (2026-12-24):** Vercel Hobby runs crons once a day only and is for non-commercial use; Railway health checks need an HTTP answer on `PORT` and keep running after the deploy, Railway's config files are deprecated (dashboard settings instead), Hobby $5 a month; fal's spending alerts / locks must be enabled by fal support; Prodia's docs describe no spending limit.
+- **Built:**
+  - Worker `GET /health` (`worker/src/health.ts`: 200 while the loop runs, 503 when silent for 2 minutes) for Railway's health check, on `PORT`.
+  - Worker job check (`worker/src/sync-jobs.ts`): with `CRON_SECRET` it calls `/api/cron/sync-jobs` every 5 minutes, the job Vercel's free plan can't run. `vercel.json`: the 3 crons daily (sync-jobs as a backup) and region Mumbai (`bom1`).
+  - `npm run prod:env-check` (`src/lib/production-env.ts`): production rules (public https addresses, no tunnel / test switches, an admin, values copied from development, warnings for missing email / bot check / Sentry / PostHog and the r2.dev address). `prod:seed-models`, `prod:voices-seed`, `prod:presenters-generate` read only `.env.production.local`.
+- **Docs:** "Going live (production) — step by step" (section 4: steps 0–10, costs, the smoke-test checklist, "Later: moving to Vercel Pro", "Later: when you buy a domain" with DNS, R2 file domain, Resend SPF / DKIM / DMARC and Supabase SMTP), `worker/README.md` (Railway steps), the job check notes, gotchas, CLAUDE.md "Deployment rules".
+- **Files:**
+  - New: `worker/src/health.ts` + test, `worker/src/sync-jobs.ts` + test, `src/lib/production-env.ts` + test.
+  - Changed: `worker/src/{env,index,worker}.ts`, `worker/.env.example`, `worker/README.md`, `vercel.json`, `scripts/check-env.ts`, `package.json` (4 `prod:` scripts), `src/app/api/cron/sync-jobs/route.ts` (comment), `CLAUDE.md`, this file.
+- **New env variables:** worker only, optional: `CRON_SECRET` (the app's value), `SYNC_JOBS_EVERY_MINUTES` (default 5), `PORT` (Railway sets it). None for the app.
+- **Paid services:** none added. The guide lists the plans and their prices; Vercel Pro (about $20 a month) is needed before charging customers.
+- **Verified:** format, lint, typecheck, build, unit tests, worker typecheck + tests, the built worker run locally (health check 200, timer started), `prod:env-check` refusing a missing file and flagging copied values.
 
 ### Prompt 46 — 2026-12-24 — Security review
 

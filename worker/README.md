@@ -85,31 +85,33 @@ Clear logs, one line per step:
 
 ## Files
 
-| File                           | What it is                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| `src/index.ts`                 | Start: reads the settings, runs the loop                                        |
-| `src/worker.ts`                | The loop: claim, heartbeat, download, render, upload, finish, callback, cleanup |
-| `src/queue.ts`                 | The Supabase queue functions                                                    |
-| `src/safety.ts`                | Asks the app's output safety check about a render's poster frame (+ tests)      |
-| `src/storage.ts`               | R2 download / upload                                                            |
-| `src/ffmpeg.ts`                | Runs FFmpeg / FFprobe (errors show FFmpeg's last lines)                         |
-| `src/render/timeline.ts`       | When each part plays, where the cutaways go (+ tests)                           |
-| `src/render/captions.ts`       | Word timing (transcript match or estimate), caption lines, ASS files (+ tests)  |
-| `src/render/caption-styles.ts` | The 5 caption styles, fitting lines on screen (+ tests)                         |
-| `src/render/emoji.ts`          | Keywords → emoji for the Emoji style                                            |
-| `src/render/fonts.ts`          | The bundled fonts, which one for a text, measuring text                         |
-| `src/render/safe-zones.ts`     | Where text and logos may go (Reels safe zone)                                   |
-| `src/render/overlays.ts`       | Captions / watermark / AI label (unless `visibleAiLabel` is false) / end card   |
-| `src/render/filters.ts`        | The FFmpeg commands (+ tests)                                                   |
-| `src/render/render.ts`         | One ad in one format: (joined pieces) → parts → final MP4 → poster              |
-| `src/render/lipsync.ts`        | A translation's pieces: lengths, how the clip fits, cut commands (+ tests)      |
-| `src/lipsync-prep.ts`          | The `lipsync_prep` task: download, cut, upload pieces + `pieces.json`           |
-| `src/sample.ts`                | `npm run sample`: a test ad from made-up clips, no keys needed                  |
-| `src/assets.ts`                | Where `assets/` is (fonts, emoji pictures; next to `dist/`, also in Docker)     |
-| `scripts/make-emoji.ts`        | `npm run emoji`: draws the emoji pictures (only after adding an emoji)          |
-| `assets/`                      | Bundled fonts (+ licences) and emoji pictures                                   |
-| `build.mjs`                    | Bundles everything into `dist/` with esbuild                                    |
-| `Dockerfile`                   | The image Railway builds (Node 22 + FFmpeg + `dist/` + `assets/`)               |
+| File                           | What it is                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `src/index.ts`                 | Start: reads the settings, runs the loop                                              |
+| `src/worker.ts`                | The loop: claim, heartbeat, download, render, upload, finish, callback, cleanup       |
+| `src/queue.ts`                 | The Supabase queue functions                                                          |
+| `src/health.ts`                | `GET /health` on Railway's `PORT`: 200 while the loop runs, 503 when stuck (+ tests)  |
+| `src/sync-jobs.ts`             | Calls the app's `/api/cron/sync-jobs` every 5 min when `CRON_SECRET` is set (+ tests) |
+| `src/safety.ts`                | Asks the app's output safety check about a render's poster frame (+ tests)            |
+| `src/storage.ts`               | R2 download / upload                                                                  |
+| `src/ffmpeg.ts`                | Runs FFmpeg / FFprobe (errors show FFmpeg's last lines)                               |
+| `src/render/timeline.ts`       | When each part plays, where the cutaways go (+ tests)                                 |
+| `src/render/captions.ts`       | Word timing (transcript match or estimate), caption lines, ASS files (+ tests)        |
+| `src/render/caption-styles.ts` | The 5 caption styles, fitting lines on screen (+ tests)                               |
+| `src/render/emoji.ts`          | Keywords → emoji for the Emoji style                                                  |
+| `src/render/fonts.ts`          | The bundled fonts, which one for a text, measuring text                               |
+| `src/render/safe-zones.ts`     | Where text and logos may go (Reels safe zone)                                         |
+| `src/render/overlays.ts`       | Captions / watermark / AI label (unless `visibleAiLabel` is false) / end card         |
+| `src/render/filters.ts`        | The FFmpeg commands (+ tests)                                                         |
+| `src/render/render.ts`         | One ad in one format: (joined pieces) → parts → final MP4 → poster                    |
+| `src/render/lipsync.ts`        | A translation's pieces: lengths, how the clip fits, cut commands (+ tests)            |
+| `src/lipsync-prep.ts`          | The `lipsync_prep` task: download, cut, upload pieces + `pieces.json`                 |
+| `src/sample.ts`                | `npm run sample`: a test ad from made-up clips, no keys needed                        |
+| `src/assets.ts`                | Where `assets/` is (fonts, emoji pictures; next to `dist/`, also in Docker)           |
+| `scripts/make-emoji.ts`        | `npm run emoji`: draws the emoji pictures (only after adding an emoji)                |
+| `assets/`                      | Bundled fonts (+ licences) and emoji pictures                                         |
+| `build.mjs`                    | Bundles everything into `dist/` with esbuild                                          |
+| `Dockerfile`                   | The image Railway builds (Node 22 + FFmpeg + `dist/` + `assets/`)                     |
 
 It reuses app files through the same `@/` and `@config/` shortcuts: `RenderTaskInput` and
 `LipsyncPrepInput` (`src/lib/generation-inputs.ts`, the tasks' shapes; render input version 3,
@@ -159,8 +161,10 @@ docker run --rm --env-file worker/.env -e APP_URL=http://host.docker.internal:30
 
 ## Deploy on Railway — step by step
 
-Checked on docs.railway.com on 2026-12-18. "Config as code" files (`railway.json`) can't be used by
-new services any more, so everything below is set in the Railway dashboard.
+Checked on docs.railway.com on 2026-12-18 and 2026-12-24. "Config as code" files (`railway.json`)
+are deprecated (they keep working for old services only until 2027-01-01), so everything below
+is set in the Railway dashboard. The full production guide (all services, in order) is in
+DOCUMENTATION.md → "Going live (production) — step by step".
 
 1. **Push the code to GitHub** (the worker needs `worker/`, `src/lib/`, `config/` and
    `tsconfig.json` from the repo).
@@ -176,15 +180,26 @@ new services any more, so everything below is set in the Railway dashboard.
    - everything from `worker/.env.example`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
      `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`,
      `APP_URL` (your Vercel address, e.g. `https://yourapp.vercel.app`), `WORKER_SECRET`
-     (the same value as in Vercel), optional `WORKER_ID`.
-5. **Settings → Networking:** don't generate a domain (the worker only calls out; it needs no
-   public address). **Restart policy:** On failure. **Watch paths** (optional, so app-only
-   changes don't redeploy it): `worker/**`, `src/lib/**`, `config/**`.
+     (the same value as in Vercel), `SENTRY_DSN`, optional `WORKER_ID`.
+   - `CRON_SECRET` (the same value as in Vercel) while the site is on Vercel's free plan: the
+     worker then calls `/api/cron/sync-jobs` every 5 minutes (`SYNC_JOBS_EVERY_MINUTES`), the
+     job check the free plan can only run once a day. Leave it out once Vercel runs it every 5
+     minutes (Pro plan).
+5. **Settings → Networking:** don't generate a public domain (the worker only calls out).
+   **Settings → Deploy:** **Healthcheck Path** = `/health` (the worker answers it on Railway's
+   `PORT`: 200 while its loop runs, 503 if it is stuck for 2 minutes; Railway checks it at each
+   deploy and keeps checking afterwards). **Restart policy:** On Failure. **Replicas:** 1.
+   **Watch Paths** (so app-only changes don't redeploy it): `/worker/**`, `/src/lib/**`,
+   `/config/**`, `/tsconfig.json`.
 6. Click **Deploy** (review the staged changes first). **Deployments → View logs** should show
-   `Started poll=5000ms`. When the queue has work: `Claimed … Done took=…`.
+   `Health check ready port=…`, `Job check timer started every=5min` and `Started poll=5000ms`.
+   When the queue has work: `Claimed … Done took=…`. If the deploy waits for the health check
+   and fails while the log has no `Health check ready` line, add the variable `PORT` = `8080`.
 7. **More speed:** raise the number of replicas in the service settings; each replica takes its
    own tasks (claims never collide). A 30 s ad takes about a minute per format on 2 vCPUs.
-8. Check Railway's pricing page for the plan and usage costs before going live (not checked here).
+8. **Price** (railway.com/pricing, 2026-12-24): Hobby plan $5 a month, including $5 of usage;
+   more usage is billed per second. Set a usage limit (workspace → **Usage**) so a stuck loop
+   can't run up a bill.
 
 ## Settings
 

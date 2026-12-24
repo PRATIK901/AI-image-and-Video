@@ -17,6 +17,18 @@ const schema = z.object({
   TEMP_DIR: z.string().min(1).default(os.tmpdir()),
   FFMPEG_PATH: z.string().min(1).default("ffmpeg"),
   FFPROBE_PATH: z.string().min(1).default("ffprobe"),
+  // Set by Railway: the port for the health check (GET /health). Empty = no health check.
+  PORT: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(1).max(65_535).optional(),
+  ),
+  // Optional: the app's CRON_SECRET. Set = the worker calls /api/cron/sync-jobs every
+  // SYNC_JOBS_EVERY_MINUTES (needed while Vercel's free plan runs crons once a day only).
+  CRON_SECRET: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(32, "CRON_SECRET must be at least 32 characters").optional(),
+  ),
+  SYNC_JOBS_EVERY_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
   // Optional: Sentry error reports (same DSN as NEXT_PUBLIC_SENTRY_DSN in the app)
   SENTRY_DSN: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
   // set by Railway: the deployed git commit (names the release in Sentry)

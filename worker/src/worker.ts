@@ -26,7 +26,8 @@ import { createStorage } from "./storage";
 const HEARTBEAT_MS = 20_000;
 const TEMP_PREFIX = "render-task-";
 
-export async function runWorker(env: WorkerEnv) {
+/** `alive` is called every round of the loop and every 20 s while a task runs (health check). */
+export async function runWorker(env: WorkerEnv, alive: () => void = () => {}) {
   const log = createLogger(`worker ${env.WORKER_ID}`);
   const queue = createQueue(env);
   const storage = createStorage(env);
@@ -59,6 +60,7 @@ export async function runWorker(env: WorkerEnv) {
   log.info("Started", { poll: `${env.POLL_INTERVAL_MS}ms`, app: env.APP_URL });
 
   while (!stopping) {
+    alive();
     let task: RenderTask | null;
     try {
       task = await queue.claim();
@@ -90,6 +92,7 @@ export async function runWorker(env: WorkerEnv) {
 
     // heartbeat: if the task was given to someone else, stop
     const beat = setInterval(() => {
+      alive();
       queue
         .heartbeat(task.id)
         .then((mine) => {

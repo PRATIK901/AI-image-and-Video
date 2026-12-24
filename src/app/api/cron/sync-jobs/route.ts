@@ -5,8 +5,9 @@ import { syncStuckJobs } from "@/server/jobs";
 import { advanceActiveAds } from "@/server/orchestrator";
 
 // GET /api/cron/sync-jobs — the safety net for jobs whose webhook never came.
-// Vercel runs it every 5 minutes (vercel.json; needs the Pro plan — Hobby allows daily only)
-// and sends "Authorization: Bearer <CRON_SECRET>". Any other scheduler can call it the same way.
+// Called every 5 minutes by the render worker (worker/src/sync-jobs.ts), because Vercel's free
+// plan runs crons once a day only: vercel.json calls it daily as a backup (on Pro it may be
+// "*/5 * * * *"). Every caller sends "Authorization: Bearer <CRON_SECRET>".
 // Then it moves forward every ad still being made (in case a webhook's follow-up was lost), and
 // sends a few emails that are still waiting (drainEmails never throws).
 

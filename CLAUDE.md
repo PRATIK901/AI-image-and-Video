@@ -326,6 +326,13 @@ All via **fal.ai** unless noted.
 - Every text a finished video shows is checked by `checkText()` before credits are spent (script, end-card text and the kit's `endCardKitTexts()`); text checks count as `slowDownFor("script")`.
 - Run `npm audit` (root and `worker/`) when adding packages; never apply a fix that downgrades a package's major version without asking. Accepted warnings are listed in DOCUMENTATION.md ("Security").
 
+**Deployment rules (built in Prompt 47):**
+
+- Production has its own Supabase project, R2 bucket, Redis and secrets. Its values live in `.env.production.local` (never committed), checked by `npm run prod:env-check` (`src/lib/production-env.ts`: add a rule there when a new setting can be wrong in production). Production commands are `prod:*` npm scripts that load only that file; migrations reach production only with `npx supabase db push --db-url …`, never by re-linking the CLI (the link is the development project, used by `db:test`).
+- The site is on Vercel's free Hobby plan for now (non-commercial, crons once a day): `vercel.json` crons stay daily, and the render worker calls `/api/cron/sync-jobs` every 5 minutes (`worker/src/sync-jobs.ts`, enabled by its `CRON_SECRET`). Moving to Pro (required before taking payments): schedule `*/5 * * * *`, remove the worker's `CRON_SECRET`.
+- The worker answers Railway's health check on `PORT` (`worker/src/health.ts`); keep calling `alive()` from any new long-running work in its loop. Railway settings live in its dashboard (config files are deprecated): keep `worker/README.md` and the guide in DOCUMENTATION.md ("Going live (production) — step by step") in step with any change.
+- A change that needs a new setting, service or address on the live site gets its step in that guide.
+
 ## 8. Design
 
 - Dark premium, video-first, like Higgsfield / Arcads
