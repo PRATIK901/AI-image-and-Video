@@ -56,6 +56,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Mobile pass: checked every page at 360, 390 and 768 px; tap targets of at least 44 px, dialogs as bottom sheets on phones, wizard buttons always in reach, one preview video at a time on phones, loading / offline / try-again messages for slow networks                                                                                                                                                                                                                                                                                                                                                                                    | Done — checked in a real browser (computer and phone size)                                                                                                                             |
 | Speed and accessibility pass: smaller home-page JavaScript (−14%), no blur filters, CSS hero, lazy posters, next/image everywhere, R2 preconnect, captions on showcase ads, contrast fixes, Accessibility 100 on every public page, own 404 page                                                                                                                                                                                                                                                                                                                                                                                              | Done — measured with Lighthouse (see "Speed and accessibility")                                                                                                                        |
 | Error tracking + analytics: Sentry (web + worker, source maps, secrets and personal data removed before sending), PostHog (page views + 12 product events sent by the server, only with consent), cookie banner ("Accept analytics" / "Only necessary", "Cookie settings" in the footer and Settings), funnel guide                                                                                                                                                                                                                                                                                                                           | Done — turns on when the Sentry / PostHog keys are set (see "Error tracking and analytics")                                                                                            |
+| Automated tests: unit tests (Vitest), end-to-end tests in a real browser with every provider faked (Playwright), GitHub Actions on every push | Done — see "Automated tests" |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -75,6 +76,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | lucide-react                                            | 1.93                   | Icons                                                                                                                                                                            |
 | zod                                                     | 4.6.7                  | Input validation (also checks env variables in `src/lib/env.ts`)                                                                                                                 |
 | Vitest (dev dependency)                                 | 5.1.2                  | Unit tests: `npm test`. Config in `vitest.config.mts`; test files sit next to the code (`*.test.ts`)                                                                             |
+| @playwright/test (dev dependency) | 1.66.1 | End-to-end tests in a real browser: `npm run test:e2e`. Config in `playwright.config.ts`, tests in `e2e/` |
 | @types/node (dev dependency)                            | 22                     | Matches Node.js 22 on your computer (Vitest 5 needs it)                                                                                                                          |
 | @fal-ai/client                                          | 1.11.0                 | fal.ai's official client (queue API); used only in `src/lib/providers/fal.ts`                                                                                                    |
 | @aws-sdk/client-s3, s3-request-presigner, lib-storage   | 3.1192.0               | Talk to Cloudflare R2 (S3 API): upload, signed upload links, streaming copies; only in `src/lib/r2.ts`                                                                           |
@@ -105,6 +107,10 @@ I am rich/
 ├── .gitignore / .gitattributes
 ├── .env.example             # Every env variable name + where to get it (no real values, committed)
 ├── .env.local               # YOUR real keys (never committed, Git ignores it)
+├── .github/workflows/ci.yml # GitHub Actions: lint, type-check, unit / worker / database / end-to-end tests on every push
+├── playwright.config.ts     # End-to-end test settings (starts the fake services + the built app)
+├── e2e/                     # End-to-end tests (Playwright): landing + the whole ad flow, fake providers
+│                            #   (fake-services.ts), test seed, helpers, tiny media fixtures; README inside
 ├── config/
 │   ├── site.ts              # Brand, nav + footer links, socials, currency logic
 │   ├── landing.ts           # All landing-page words, prices and claims (every section)
@@ -351,7 +357,10 @@ Then open **http://localhost:3000** in your browser. The page reloads by itself 
 | `npm run db:push`          | Applies new database migrations to the linked Supabase project                                                                           |
 | `npm run db:types`         | Generates `src/lib/supabase/types.ts` from the linked database                                                                           |
 | `npm test`                 | Runs the unit tests (Vitest)                                                                                                             |
-| `npm run db:test`          | Runs the SQL tests (credits, catalog) on the linked database (rolls back)                                                                |
+| `npm run db:test`          | Runs the SQL tests (supabase/tests, every file) on the linked database (rolls back) |
+| `npm run test:e2e`         | End-to-end tests in a real browser (needs `npm run build` first). Full flow only on GitHub Actions — see "Automated tests" |
+| `npm run test:e2e:seed`    | Fills a LOCAL test database for the end-to-end tests (models + a test presenter / voice); refuses any other database |
+| `npm run test:e2e:report`  | Opens the last end-to-end test report (screenshots, videos and traces of failures) |
 | `npm run db:seed-models`   | Writes the AI model catalog + tier presets (safe to repeat; stops if `/admin/models` changed something — `-- --overwrite` to undo those) |
 | `npm run providers:test`   | One cheap REAL call to fal, Prodia and OpenRouter (costs < $0.01); add `-- fal` for one                                                  |
 
@@ -531,6 +540,7 @@ Each variable is checked (with zod) the first time it is used. If it is missing 
 | `WORKER_SECRET`                  | Secret | Yes                                                                          | Proves calls to `/api/worker/callback` come from our render worker                                                                               | Make it yourself (different from `WEBHOOK_SECRET`); same value in the worker's settings                     |
 | `CRON_SECRET`                    | Secret | Yes                                                                          | Lets only the scheduler run the job sync                                                                                                         | Make it yourself (32+ random characters); same value in Vercel                                              |
 | `WEBHOOK_BASE_URL`               | Secret | No                                                                           | Public address for webhooks (a tunnel)                                                                                                           | Empty in production; your tunnel's https address when testing locally                                       |
+| `E2E_FAKE_SERVICES_URL` | Server | No — **never** in `.env.local` or Vercel | End-to-end tests only: sends every outside call (fal, OpenRouter, R2, emails, shop pages) to the fake server | Set by GitHub Actions (`http://127.0.0.1:4010`); only an address on the same machine is accepted, refused on Vercel |
 
 Make a random secret:
 
@@ -828,6 +838,57 @@ More useful insights for the same dashboard:
 - **Templates:** Trends of `template_used` broken down by `template`: which festival or offer recipes are popular.
 
 **Why the numbers are lower than reality.** Only visitors who accept analytics are counted, so "Visit" is a sample. The later steps (signup, first ad, paid) are sent by our server, but also only for people who accepted. Treat the funnel as percentages between steps, not as exact totals. For exact totals (sign-ups, ads, revenue) use `/admin` (it reads the database). A visitor is linked to their account only when they accepted analytics and signed in on the same browser; the funnel's first step therefore needs the same browser.
+
+### Automated tests (unit, end-to-end, GitHub Actions)
+
+Four kinds of tests check the app by themselves. GitHub runs **all of them on every push**
+(`.github/workflows/ci.yml`); a red ✗ next to a commit on GitHub means something broke.
+
+| Kind | Command | What it checks | Where it runs |
+| --- | --- | --- | --- |
+| Unit tests (Vitest) | `npm test` | One piece at a time, with fakes for the database and providers (99 files, 711 tests) | Your computer + GitHub |
+| Render worker tests | `npm run worker:test` | FFmpeg commands, captions, timelines | Your computer + GitHub |
+| Database tests (SQL) | `npm run db:test` | Postgres functions and security (credits, jobs, limits…), always rolled back | Linked project (your computer) + a fresh local database on GitHub |
+| End-to-end tests (Playwright) | `npm run test:e2e` | A real browser goes through the whole app with every provider **faked** | Full flow: GitHub only (needs Docker). Home page: also your computer |
+
+**Unit tests for the risky parts** (files next to the code):
+
+- Credit estimation: `src/lib/credit-estimate.test.ts`, `src/server/credits.test.ts` (prices from the models table, reserve / commit / refund).
+- Pricing config: `config/pricing.test.ts` (whole positive numbers, bigger plans and packs are better value, plans beat top-ups, ~10 / ~27 / ~60 standard ads per plan, trial = 3 Standard ads, tiers in order).
+- Moderation (text model faked): `src/server/moderation.test.ts`, `src/lib/moderation.test.ts`, and the "checker is down" cases: `checkText` never says "allowed", the product form refuses with `moderationUnavailable` and saves nothing.
+- Script length: `src/lib/script-timing.test.ts` (words, Hindi, voice speed can push a script over the limit, Hinglish timing).
+- SSRF guard: `src/server/safe-fetch.test.ts` (user names in links, `LOCALHOST.`, `127.1`, octal / decimal / hex IPs, IPv4 inside IPv6, private IPv6, cloud metadata, `.local`, redirects, size and time limits) and `src/lib/network-address.test.ts`.
+- Webhook idempotency: `src/server/jobs.test.ts` (same webhook twice = one finish; a failure twice = one refund), `src/app/api/webhooks/routes.test.ts` (a repeated webhook gets 200 and moves the ad once), `supabase/tests/jobs.test.sql` (the database side).
+
+**End-to-end tests** (`e2e/`, see its README):
+
+1. `landing.spec.ts`: the home page loads (title, main heading, sign-up button, product-link box, no browser errors).
+2. `ad-flow.spec.ts`, one new test user from start to finish:
+   - **Sign up with an email code**: the code is read from the local Supabase's mail catcher (Mailpit), then **onboarding** (3 steps). The workspace has exactly the free-trial credits.
+   - **Import a product** from a fake shop page (name from the page, photo copied to storage, summary from the fake text model).
+   - **Create an ad** with the wizard (script, presenter, voice, Generate). The price shown is the Standard price, and it is held at once.
+   - **Webhooks mark it done**: the fake fal finishes every job and sends each signed webhook **twice** (like fal's retries). The app accepts both and finishes each job once. A stand-in render worker then uses the real database functions and the app's safety-check and callback routes.
+   - **The ad appears in the library** as "Ready".
+   - **Credits deducted correctly**: balance = before − price, one commit per job, no refunds.
+   - **A failed job refunds credits**: the next B-roll job is told to fail. Exactly that job's credits come back (one refund row), the others are spent, and the library shows "Needs retry".
+
+**How the providers are faked.** The app reads one test-only setting, `E2E_FAKE_SERVICES_URL`
+(`src/lib/fake-services.ts`). When it is set, every outside call goes to `e2e/fake-services.ts`
+instead: fal (queue, results, signed webhooks, the signing key), OpenRouter (fixed safe answers
+per task), R2 (a small S3 stand-in), Resend (emails kept, never sent) and the shop page.
+
+The code paths themselves don't change, so signatures, webhooks, credits and the SSRF checks are really tested. The setting only accepts an address on the same machine and is refused on Vercel. The full-flow tests skip themselves unless they see a local Supabase and the fake server, so they can never touch your real project or spend money.
+
+**On GitHub** (Actions tab → "CI"), two jobs run side by side:
+
+- "Lint, type-check and unit tests": format, lint, typecheck, `npm test`, worker typecheck + tests.
+- "End-to-end tests": a fresh local Supabase with all migrations, the model catalog and the test presenter / voice (`npm run test:e2e:seed`), the database tests, `npm run build`, then Playwright.
+
+When a run is red, open it and click the failed step. For end-to-end failures, download **playwright-report** at the bottom of the run page (screenshots, a video and a trace of the failed test). Open it with `npx playwright show-report <folder>`.
+
+**On your computer:** `npm test`, `npm run worker:test` and `npm run db:test` as before. For the home-page browser test: `npm run build`, then in PowerShell `$env:E2E_BROWSER_CHANNEL="msedge"; npm run test:e2e` (uses the Edge already installed, no download). The 4 full-flow tests show as "skipped": they need Docker, which we don't run on this computer.
+
+**Adding tests:** a new feature gets unit tests next to its code (`*.test.ts`, also in `config/`). A new step in the main journey gets a step in `e2e/ad-flow.spec.ts`. A new outside service needs a route in `e2e/fake-services.ts` and its calls must go through `throughFakeServices()` (or `providerFetch` / `r2.ts`, which already do).
 
 ### Admin panel (`/admin`)
 
@@ -1944,8 +2005,17 @@ There is no page for these yet, so they are tested in the terminal:
 
 ---
 
+**Automated tests (Prompt 45)**
+
+1. In a terminal: `npm test` → ends with "Test Files 99 passed", "Tests 711 passed".
+2. `npm run build`, then (PowerShell) `$env:E2E_BROWSER_CHANNEL="msedge"; npm run test:e2e` → "1 passed, 4 skipped" (the home page in Edge; the full flow only runs on GitHub).
+3. Open https://github.com/PRATIK901/AI-image-and-Video → **Actions** → **CI** → the newest run. Both jobs have a green ✓. Inside "End-to-end tests", the step "Run npm run test:e2e" lists 5 passed tests.
+4. Every commit on GitHub now shows a ✓ or ✗ next to it. A ✗ means a check failed: open it to see which.
+
 ## 8. Good to know (gotchas)
 
+- **Never put `E2E_FAKE_SERVICES_URL` in `.env.local` or Vercel.** It sends every provider call to a fake server (only for the automated tests). On Vercel the app refuses it.
+- **`npm run build` fails with `EPERM` / `EBUSY` in `.next`:** OneDrive is syncing the build folder. Wait a few seconds, delete the `.next` folder, and build again.
 - **A server action that calls `redirect()` can't show a message or be undone in the browser.** So create / duplicate / generate return `{ href }` and deletes return `{ ok: true }`, and the button opens the page. Do the same for new actions.
 - **Page transitions use the browser's View Transitions** (through React). Browsers without them switch pages at once. Two elements on one page must never have the same `anchored-[…]` name: the browser then skips the whole transition.
 - **The "first ad" confetti is remembered per browser**, so a teammate (or you on your phone) can see it once too.

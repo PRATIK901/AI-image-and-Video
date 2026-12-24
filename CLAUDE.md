@@ -311,6 +311,13 @@ All via **fal.ai** unless noted.
 - Sentry settings live in `src/lib/sentry-options.ts` (`privateDataCollection`, `scrubReport`, `scrubBreadcrumb`), shared by the browser, the server and the worker: no tracing, no replay, no user data. A new kind of secret or personal data gets a rule in `src/lib/scrub.ts` with a test. Server errors that matter go to `console.error` (sent to Sentry); expected problems use `console.warn`.
 - Addresses sent to PostHog keep only `keptQueryParams`; `cleanUrlProperties()` cleans every address in an event. PostHog feature flags, autocapture, session replay and surveys stay off (ask first: they record more about people).
 
+**Testing rules (built in Prompt 45):**
+
+- Every change keeps CI green (`.github/workflows/ci.yml`, every push): format, lint, typecheck, `npm test` (Vitest: `src/**/*.test.ts` and `config/**/*.test.ts`), worker typecheck + tests, the SQL tests on a fresh local Supabase, and Playwright (`e2e/`). New SQL test files are picked up by CI by themselves; add them to `db:test` too.
+- End-to-end tests never call a real provider: outside calls go through `throughFakeServices()` (`src/lib/fake-services.ts`; `providerFetch`, `r2.ts`, `email.ts`, `safeFetch` and the fal client already do) to `e2e/fake-services.ts`. A new outside service needs both. `E2E_FAKE_SERVICES_URL` is test-only (local address, refused on Vercel): never put it in `.env.local` or Vercel, and never loosen its checks.
+- The full flow (`e2e/ad-flow.spec.ts`) needs Docker, so it runs only on GitHub Actions (never Docker on the owner's computer); it skips itself unless `flowBlocker()` sees a local Supabase. Test data comes only from `npm run test:e2e:seed` (refuses non-local databases). Prefer roles and visible text (from `config/`) over CSS classes; a changed button label or flow step must be changed in `e2e/` too.
+- Fixes for a red run are pushed to a branch and merged into `main` only when CI is green.
+
 ## 8. Design
 
 - Dark premium, video-first, like Higgsfield / Arcads

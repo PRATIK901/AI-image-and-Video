@@ -9,7 +9,9 @@ export const testEmail = (name: string) => `e2e-${name}-${Date.now()}@example.co
 /** Signs up with an email code (read from the local mail catcher) and finishes onboarding. */
 export async function signUpAndOnboard(page: Page, email: string) {
   await page.goto("/signup");
-  await page.getByRole("button", { name: consentContent.reject }).click();
+  // the cookie banner shows only when a PostHog key is set (not in CI)
+  const banner = page.getByRole("button", { name: consentContent.reject });
+  if (await banner.isVisible()) await banner.click();
 
   const since = new Date(Date.now() - 5_000);
   await page.locator("#auth-email").fill(email);
