@@ -14,10 +14,15 @@ export async function signUpAndOnboard(page: Page, email: string) {
   if (await banner.isVisible()) await banner.click();
 
   const since = new Date(Date.now() - 5_000);
-  // while the page streams in, the form can briefly exist twice: wait for the final one
+  // while the page streams in, the form can briefly exist twice (even right after it looked
+  // single): wait for the final one, and try again if a second copy appears while typing
   const emailField = page.locator("#auth-email");
-  await expect(emailField).toHaveCount(1);
-  await emailField.fill(email);
+  await expect(async () => {
+    await expect(emailField).toHaveCount(1, { timeout: 2_000 });
+    await emailField.fill(email, { timeout: 2_000 });
+    await expect(emailField).toHaveCount(1, { timeout: 500 });
+    await expect(emailField).toHaveValue(email, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: "Email me a code" }).click();
   const code = await signInCode(email, since);
   const codeField = page.locator("#auth-code");
