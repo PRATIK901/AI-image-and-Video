@@ -11,6 +11,9 @@
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:seed": "npm run db:seed-models && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/seed.ts",
+    "test:e2e:report": "playwright show-report",
     "ui:add": "node scripts/ui-add.mjs",
     "env:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-env.ts",
     "db:push": "supabase db push",
@@ -59,6 +62,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

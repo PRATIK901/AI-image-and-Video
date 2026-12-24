@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, createPublicKey, verify, type KeyObject } from "node:crypto";
 import { ApiError, createFalClient, type FalClient } from "@fal-ai/client";
 import { serverEnv } from "../env.ts";
+import { fakeServicesUrl, throughFakeServices } from "../fake-services.ts";
 import { providerFetch } from "./http.ts";
 import { ProviderError, type AIProvider, type JobStatus, type ResultFile } from "./types.ts";
 
@@ -15,7 +16,15 @@ import { ProviderError, type AIProvider, type JobStatus, type ResultFile } from 
 
 let client: FalClient | null = null;
 /** Made on first use, so a missing FAL_KEY only matters when fal is really called. */
-const fal = () => (client ??= createFalClient({ credentials: serverEnv.FAL_KEY }));
+const fal = () =>
+  (client ??= createFalClient({
+    credentials: serverEnv.FAL_KEY,
+    // end-to-end tests: the fake fal (src/lib/fake-services.ts)
+    ...(fakeServicesUrl() && {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        fetch(throughFakeServices(String(input)), init),
+    }),
+  }));
 
 /** Runs a fal call and turns its errors into ProviderErrors. */
 async function call<T>(work: () => Promise<T>): Promise<T> {

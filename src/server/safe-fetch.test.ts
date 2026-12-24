@@ -47,6 +47,10 @@ beforeAll(async () => {
       response.end(gzipSync(Buffer.alloc(4 * MB, 120))); // tiny zipped, 4 MB unzipped
     } else if (path === "/slow") {
       setTimeout(() => response.end("late"), 2000);
+    } else if (path === "/shop.example.com/product?id=7") {
+      // the end-to-end tests' fake server: addresses arrive as /<host>/<path>
+      response.writeHead(200, { "Content-Type": "text/html" });
+      response.end("<title>Fake shop</title>");
     } else if (path === "/forbidden") {
       response.writeHead(403);
       response.end("no bots");
@@ -129,6 +133,22 @@ describe("safeFetch", () => {
   });
 });
 
+describe("safeFetch in end-to-end test mode (E2E_FAKE_SERVICES_URL)", () => {
+  it("sends the request to the fake server, but every address check still runs", async () => {
+    allowLocal.on = false; // the real rule
+    vi.stubEnv("E2E_FAKE_SERVICES_URL", base);
+    try {
+      const page = await safeFetch("https://shop.example.com/product?id=7");
+      expect(page.url).toBe("https://shop.example.com/product?id=7");
+      expect(page.text()).toBe("<title>Fake shop</title>");
+      expect((await failure(safeFetch("http://127.0.0.1/"))).code).toBe("BLOCKED");
+      expect((await failure(safeFetch("http://169.254.169.254/"))).code).toBe("BLOCKED");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 describe("checkFetchUrl", () => {
   it("accepts public http(s) addresses", () => {
     expect(checkFetchUrl("https://glowlabs.in/products/serum").hostname).toBe("glowlabs.in");
@@ -148,6 +168,18 @@ describe("checkFetchUrl", () => {
     ["http://169.254.169.254/latest/meta-data/", "BLOCKED"],
     ["http://10.0.0.5/admin", "BLOCKED"],
     ["http://metadata/computeMetadata/v1/", "BLOCKED"],
+    // more spellings of this machine, private networks and cloud metadata
+    ["https://glowlabs.in@127.0.0.1/", "BAD_URL"], // a shop name before "@" is only a user name
+    ["http://LOCALHOST./", "BLOCKED"], // capitals and a trailing dot
+    ["http://127.1/", "BLOCKED"], // short form of 127.0.0.1
+    ["http://017700000001/", "BLOCKED"], // 127.0.0.1 in octal
+    ["http://0.0.0.0/", "BLOCKED"],
+    ["http://[::ffff:127.0.0.1]/", "BLOCKED"], // IPv4 inside IPv6
+    ["http://[::ffff:a9fe:a9fe]/", "BLOCKED"], // 169.254.169.254 inside IPv6, in hex
+    ["http://[fd00::1]/", "BLOCKED"], // private IPv6
+    ["http://100.64.0.1/", "BLOCKED"], // carrier-grade NAT
+    ["http://metadata.google.internal/", "BLOCKED"],
+    ["http://printer.local/", "BLOCKED"],
   ])("refuses %s", (url, code) => {
     allowLocal.on = false;
     expect(() => checkFetchUrl(url)).toThrow(expect.objectContaining({ code }));

@@ -14,6 +14,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 // relative import with .ts: scripts/generate-presenters.ts runs this file in plain Node
 import { serverEnv } from "./env.ts";
+import { fakeServicesUrl, throughFakeServices } from "./fake-services.ts";
 import { mediaUrl } from "./media-url.ts";
 
 // Cloudflare R2 file storage, through the AWS S3 SDK (R2 speaks the S3 API).
@@ -39,9 +40,12 @@ type WriteOptions = {
 let client: S3Client | null = null;
 /** Made on first use, so the site runs before the R2 keys are filled in. */
 function r2() {
+  const fake = fakeServicesUrl();
   client ??= new S3Client({
     region: "auto",
-    endpoint: `https://${serverEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    // end-to-end tests: the fake storage (src/lib/fake-services.ts), bucket in the path
+    endpoint: fake ? `${fake}/r2` : `https://${serverEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    forcePathStyle: Boolean(fake),
     credentials: {
       accessKeyId: serverEnv.R2_ACCESS_KEY_ID,
       secretAccessKey: serverEnv.R2_SECRET_ACCESS_KEY,
@@ -107,7 +111,7 @@ export async function uploadFromUrl(
 ): Promise<StoredFile & { size: number }> {
   if (!sourceUrl.startsWith("https://"))
     throw new Error("uploadFromUrl only copies https:// links.");
-  const response = await fetch(sourceUrl);
+  const response = await fetch(throughFakeServices(sourceUrl));
   if (!response.ok || !response.body) {
     throw new Error(`Couldn't download ${sourceUrl}: HTTP ${response.status}`);
   }

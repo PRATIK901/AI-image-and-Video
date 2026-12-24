@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { moderationUnavailable } from "@/lib/moderation";
 
 // Stand-ins: the current workspace, the page reader, the text model, R2 and a tiny
 // in-memory database (products + product_images).
@@ -34,6 +35,7 @@ const state = vi.hoisted(() => ({
   rpc: [] as [string, unknown][],
   refreshed: 0,
   readCalls: 0,
+  moderationDown: false,
 }));
 
 vi.mock("next/cache", () => ({ refresh: () => (state.refreshed += 1) }));
@@ -49,10 +51,12 @@ vi.mock("@/lib/r2", () => ({
   publicUrlOrNull: (key: string) => `https://cdn.test/${key}`,
 }));
 vi.mock("@/server/llm", () => ({
-  moderateText: async (text: string) =>
-    /cures/i.test(text)
+  moderateText: async (text: string) => {
+    if (state.moderationDown) throw new Error("text model unreachable");
+    return /cures/i.test(text)
       ? { allowed: false, reasons: [{ category: "medical_claim", detail: "cures acne" }] }
-      : { allowed: true, reasons: [] },
+      : { allowed: true, reasons: [] };
+  },
   summariseProduct: async () => {
     if (state.summary instanceof Error) throw state.summary;
     return state.summary;
@@ -329,6 +333,17 @@ describe("createProduct", () => {
     expect(await createProduct({ ...details, description: "Cures acne in 7 days" }, [])).toEqual({
       error: expect.stringMatching(/^These product details can't be used: it makes a medical/),
     });
+    expect(products()).toHaveLength(before);
+  });
+
+  it("refuses and saves nothing when the content check can't run", async () => {
+    const before = products().length;
+    state.moderationDown = true;
+    try {
+      expect(await createProduct(details, [])).toEqual({ error: moderationUnavailable });
+    } finally {
+      state.moderationDown = false;
+    }
     expect(products()).toHaveLength(before);
   });
 

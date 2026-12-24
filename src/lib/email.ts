@@ -2,6 +2,7 @@ import "server-only";
 
 import { siteConfig } from "@config/site";
 import { serverEnv } from "@/lib/env";
+import { throughFakeServices } from "@/lib/fake-services";
 
 // Transactional email through Resend's HTTP API (no SDK needed): POST https://api.resend.com/emails
 // with "Authorization: Bearer <RESEND_API_KEY>" and JSON { from, to, subject, html, text }
@@ -31,7 +32,7 @@ const TEST_SENDER = "onboarding@resend.dev";
 
 /** Sends one email and returns Resend's message id. Throws when Resend refuses it. */
 export async function sendEmail(message: EmailMessage): Promise<{ id: string }> {
-  const response = await fetch("https://api.resend.com/emails", {
+  const response = await fetch(throughFakeServices("https://api.resend.com/emails"), {
     method: "POST",
     headers: {
       authorization: `Bearer ${serverEnv.RESEND_API_KEY}`,

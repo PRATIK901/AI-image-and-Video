@@ -7,9 +7,11 @@ const fake = vi.hoisted(() => ({
   checked: [] as string[],
   audit: [] as Record<string, unknown>[],
   auditFails: false,
+  down: false,
 }));
 vi.mock("@/server/llm", () => ({
   moderateText: async (text: string) => {
+    if (fake.down) throw new Error("text model unreachable");
     fake.checked.push(text);
     return /kohli|cures/i.test(text)
       ? { allowed: false, reasons: [{ category: "real_person", detail: "Virat Kohli" }] }
@@ -35,6 +37,7 @@ beforeEach(() => {
   fake.checked = [];
   fake.audit = [];
   fake.auditFails = false;
+  fake.down = false;
 });
 
 describe("checkText", () => {
@@ -75,6 +78,12 @@ describe("checkText", () => {
   it("checks long text in full, in parts", async () => {
     await checkText(`${"a".repeat(4000)}cures`, context);
     expect(fake.checked.map((part) => part.length)).toEqual([4000, 5]);
+  });
+
+  it("never lets text through when the checker is down: it throws, callers refuse", async () => {
+    fake.down = true;
+    await expect(checkText("A soft studio light", context)).rejects.toThrow(/unreachable/);
+    expect(fake.audit).toEqual([]);
   });
 
   it("still blocks when the log can't be written", async () => {

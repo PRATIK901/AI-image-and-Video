@@ -74,6 +74,17 @@ const serverSchema = {
     .optional(),
   SENTRY_ORG: z.string().min(1).optional(),
   SENTRY_PROJECT: z.string().min(1).optional(),
+  // End-to-end tests ONLY (e2e/, GitHub Actions): every call to an outside service (fal,
+  // OpenRouter, R2, shop pages) goes to the fake server at this address on the same machine.
+  // Never set it anywhere else: on Vercel it is refused.
+  E2E_FAKE_SERVICES_URL: z
+    .url()
+    .refine(
+      (value) => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(value),
+      "must be http://127.0.0.1:<port> (a fake server on this machine)",
+    )
+    .refine(() => !process.env.VERCEL, "is only for end-to-end tests, never on Vercel")
+    .optional(),
 } satisfies Schema;
 
 type ServerKey = keyof typeof serverSchema;

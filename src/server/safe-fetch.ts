@@ -8,6 +8,7 @@ import type { Readable } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { siteConfig } from "@config/site";
 import { publicEnv } from "@/lib/env";
+import { fakeServicesUrl, throughFakeServices } from "@/lib/fake-services";
 import { isInternalHostname, isPublicAddress } from "@/lib/network-address";
 
 // Fetches a page or image from an address a USER gave us (e.g. a product link), safely:
@@ -103,10 +104,13 @@ const safeLookup: LookupFunction = (hostname, options, callback) => {
 };
 
 function requestOnce(url: URL, accept: string, signal: AbortSignal) {
+  // end-to-end tests: the fake shop on this machine (every address check above still ran)
+  const fake = fakeServicesUrl() ? new URL(throughFakeServices(url.href)) : null;
   return new Promise<IncomingMessage>((resolve, reject) => {
-    const client = url.protocol === "https:" ? https : http;
+    const target = fake ?? url;
+    const client = target.protocol === "https:" ? https : http;
     const request = client.request(
-      url,
+      target,
       {
         method: "GET",
         headers: {
@@ -115,7 +119,7 @@ function requestOnce(url: URL, accept: string, signal: AbortSignal) {
           "Accept-Language": "en-IN,en;q=0.9,hi;q=0.8",
           "Accept-Encoding": "gzip, deflate, br",
         },
-        lookup: safeLookup,
+        ...(!fake && { lookup: safeLookup }),
         agent: false, // a fresh connection each time (no reused sockets)
         signal,
       },

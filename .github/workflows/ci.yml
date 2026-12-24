@@ -1,0 +1,109 @@
+# Runs on every push (and pull request): lint, type-check and all the tests.
+#   checks: format, lint, type-check, unit tests (Vitest), render-worker type-check + tests
+#   e2e:    a fresh local Supabase (Docker, on GitHub's machine), the database tests, then
+#           the Playwright end-to-end tests with every outside service FAKED (e2e/fake-services.ts).
+# Nothing here uses real keys or real providers: every value below is a made-up test value.
+# See DOCUMENTATION.md "Automated tests".
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, type-check and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            worker/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix worker
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run worker:typecheck
+      - run: npm run worker:test
+
+  e2e:
+    name: End-to-end tests (fake providers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # the test-only switch: every outside service → the fake server (refused on Vercel)
+      E2E_FAKE_SERVICES_URL: http://127.0.0.1:4010
+      FAL_KEY: e2e-fake-fal-key
+      PRODIA_API_KEY: e2e-fake-prodia-key
+      OPENROUTER_API_KEY: sk-or-e2e-fake-key
+      R2_ACCOUNT_ID: e2e
+      R2_ACCESS_KEY_ID: e2e-fake-access-key
+      R2_SECRET_ACCESS_KEY: e2e-fake-secret-key
+      R2_BUCKET: e2e-media
+      R2_PUBLIC_URL: http://127.0.0.1:4010/r2/e2e-media
+      RESEND_API_KEY: re_e2e_fake_key
+      EMAIL_FROM: Test <hello@example.com>
+      ADMIN_EMAIL: admin@example.com
+      WEBHOOK_SECRET: e2e-webhook-secret-for-tests-only-0000000000
+      CRON_SECRET: e2e-cron-secret-for-tests-only-00000000000000
+      WORKER_SECRET: e2e-worker-secret-for-tests-only-000000000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # The tests sign up a few times: allow more sign-in emails than the local default (2 an hour).
+      - name: Start a local Supabase (fresh database with all migrations)
+        run: |
+          sed -i 's/^email_sent = 2$/email_sent = 50/' supabase/config.toml
+          npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Use the local Supabase's addresses and keys
+        run: |
+          npx supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          value() { grep "^$1=" "$RUNNER_TEMP/supabase.env" | cut -d= -f2- | tr -d '"'; }
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=$(value DB_URL)" >> "$GITHUB_ENV"
+
+      - name: Fill the model catalog and the test presenter / voice
+        run: npm run test:e2e:seed
+      - name: Database tests (supabase/tests, each one rolls back)
+        run: |
+          for file in supabase/tests/*.test.sql; do
+            echo "== $file"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$file" > /dev/null
+          done
+
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+      - name: Keep the test report (screenshots, videos, traces of failures)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

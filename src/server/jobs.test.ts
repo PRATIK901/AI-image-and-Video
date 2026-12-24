@@ -390,6 +390,21 @@ describe("handleFalWebhook", () => {
     expect(finishCalls()).toHaveLength(1);
   });
 
+  it("finishes (and refunds) a failed job once, also when fal sends the failure twice", async () => {
+    runningJob();
+    fake.providers.fal!.getStatus.mockResolvedValue({
+      state: "failed",
+      queuePosition: null,
+      error: "Face not found",
+    });
+    const failed = { ...ok, ok: false, error: "Invalid status code: 422", files: [] };
+    await handleFalWebhook("job-9", failed);
+    expect(await handleFalWebhook("job-9", failed)).toMatchObject({ result: "already-finished" });
+    expect(finishCalls()).toEqual([
+      expect.objectContaining({ p_succeeded: false, p_error: "Face not found" }),
+    ]);
+  });
+
   it("ignores unknown jobs and calls about another request", async () => {
     expect(await handleFalWebhook("nope", ok)).toMatchObject({ result: "ignored" });
     runningJob({ provider_request_id: "req-other" });

@@ -44,10 +44,12 @@ vi.mock("@/server/orchestrator", () => ({
 }));
 vi.mock("@/server/jobs", () => ({
   verifyJobWebhookToken: () => state.tokenOk,
-  handleFalWebhook: async (jobId: string) => (
-    state.handled.push(jobId),
-    { job: jobId, result: "finished" }
-  ),
+  // like the real one: only the first call finishes a job
+  handleFalWebhook: async (jobId: string) => {
+    const first = !state.handled.includes(jobId);
+    state.handled.push(jobId);
+    return { job: jobId, result: first ? "finished" : "already-finished" };
+  },
   syncJob: async (jobId: string) => (
     state.handled.push(jobId),
     { job: jobId, result: "still-running" }
@@ -89,6 +91,15 @@ describe("POST /api/webhooks/fal", () => {
     expect(state.handled).toEqual(["job-1"]);
     // then the job's ad moves forward, after the answer
     expect(state.advanced).toEqual([]);
+    await Promise.all(state.later.map((callback) => callback()));
+    expect(state.advanced).toEqual(["job-1"]);
+  });
+
+  it("answers 200 to the same webhook twice (fal stops retrying) and moves the ad once", async () => {
+    const first = await post(fal);
+    const second = await post(fal);
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(await second.json()).toMatchObject({ result: "already-finished" });
     await Promise.all(state.later.map((callback) => callback()));
     expect(state.advanced).toEqual(["job-1"]);
   });

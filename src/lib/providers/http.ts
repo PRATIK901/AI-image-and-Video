@@ -1,5 +1,6 @@
 import "server-only";
 
+import { throughFakeServices } from "../fake-services.ts";
 import { ProviderError } from "./types.ts";
 
 /**
@@ -13,7 +14,7 @@ export async function providerFetch(
 ): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(url, init);
+    response = await fetch(throughFakeServices(url), init);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new ProviderError(provider, `could not reach the API (${reason})`);
