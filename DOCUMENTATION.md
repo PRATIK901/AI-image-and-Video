@@ -2165,6 +2165,29 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 9. Change log (newest first)
 
+### Prompt 45 — 2026-12-24 — Automated tests: unit, end-to-end (fake providers), GitHub Actions
+
+- **Request:** Vitest unit tests (credit estimation, pricing config, moderation helpers mocked, script duration, SSRF guard, webhook idempotency); Playwright end-to-end tests with provider calls mocked (landing, sign-up with an email code, onboarding, product import, create an ad, webhook marks it done, ad in the library, credits deducted correctly, failed job refunds); npm scripts and a GitHub Actions workflow that runs lint, type-check and tests on every push. Update the documentation.
+- **Unit tests (+31, now 99 files / 711 tests):**
+  - New `config/pricing.test.ts`. Vitest now also runs `config/**/*.test.ts`.
+  - Moderation when the checker is down: `checkText` throws, and the product form refuses and saves nothing.
+  - 11 more tricky SSRF addresses (all were already blocked), plus test mode keeps every address check.
+  - A failure webhook sent twice refunds once; a repeated webhook at the route gets 200 and moves the ad once.
+  - Voice speed and Hinglish timing.
+  - New `src/lib/fake-services.test.ts`.
+  - Credit estimation, credits and the other requested areas were already covered (see "Automated tests").
+- **End-to-end tests:** `e2e/landing.spec.ts` and `e2e/ad-flow.spec.ts` (4 steps, one new user), the fake services (`e2e/fake-services.ts`: fal queue with ED25519-signed webhooks sent twice, OpenRouter, R2, Resend, shop page), `e2e/seed.ts`, helpers, tiny FFmpeg-made fixtures. The app gets one test-only switch, `E2E_FAKE_SERVICES_URL` (`src/lib/fake-services.ts`, wired into the fal client, `providerFetch`, `r2.ts`, `email.ts` and `safeFetch`): only an address on the same machine, refused on Vercel.
+- **GitHub Actions** (`.github/workflows/ci.yml`, every push and pull request):
+  - Checks: format, lint, typecheck, unit tests, worker typecheck + tests.
+  - End-to-end: fresh local Supabase (all 28 migrations), the 20 SQL test files, build, Playwright. A failed run uploads the report.
+  - Built on the branch `e2e-tests`. The runs found 4 problems in the tests themselves (cookie banner only with a PostHog key; onboarding boxes ticked before step 3 appeared; a page-transition copy of the library card; the sign-in form briefly rendered twice while the page streams in, which users don't see), then went green: 5 of 5 end-to-end tests, about 20 s for the whole flow.
+- **Files:**
+  - New: `.github/workflows/ci.yml`, `playwright.config.ts`, `e2e/` (README, 2 specs, fake services, seed, 5 helpers, 4 fixtures), `src/lib/fake-services.ts` + test, `config/pricing.test.ts`.
+  - Changed: `src/lib/env.ts`, `src/lib/providers/{fal,http}.ts`, `src/lib/r2.ts`, `src/lib/email.ts`, `src/server/safe-fetch.ts`, 6 test files, `vitest.config.mts`, `package.json` (scripts `test:e2e`, `test:e2e:seed`, `test:e2e:report`; `@playwright/test`), `.gitignore`, `.env.example`, `CLAUDE.md` ("Testing rules"), this file.
+- **New env variable:** `E2E_FAKE_SERVICES_URL` (tests only; GitHub sets it; never in `.env.local` or Vercel).
+- **New packages:** `@playwright/test` (free, dev only). Paid services: none (GitHub Actions is free for this use).
+- **Verified:** format, lint, typecheck, build, 711 unit tests, landing test locally in Edge (flow skipped as designed), and the green GitHub run on `e2e-tests` (both jobs).
+
 ### Prompt 44 — 2026-12-24 — Error tracking (Sentry), analytics (PostHog), cookie banner, funnel guide
 
 - **Request:** Add Sentry (web + worker, with source maps, no secrets in reports) and PostHog. Track signup, onboarding_complete, product_imported, script_generated, ad_generate_clicked (tier, variations, credits), ad_ready (render time), ad_failed (model, reason), download, share, upgrade_clicked, template_used. A funnel guide (visit → signup → first ad → paid). A cookie / analytics consent banner. Update the documentation.
