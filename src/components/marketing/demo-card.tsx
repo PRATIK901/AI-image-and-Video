@@ -9,7 +9,7 @@ import {
   SparklesIcon,
   VideoIcon,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { demoContent } from "@config/landing";
@@ -149,7 +149,7 @@ export function DemoCard({ className }: { className?: string }) {
       <div className="relative isolate overflow-hidden rounded-3xl glass p-4 sm:p-8">
         <div
           aria-hidden
-          className="absolute -top-24 -right-24 -z-10 size-72 rounded-full bg-brand-gradient opacity-20 blur-3xl"
+          className="absolute -top-24 -right-24 -z-10 size-72 glow-blob-brand opacity-20"
         />
 
         {/* Header */}
@@ -197,7 +197,7 @@ export function DemoCard({ className }: { className?: string }) {
             </div>
 
             {/* 2. Product card */}
-            <motion.div
+            <m.div
               {...reveal(stage >= PRODUCT)}
               className="flex items-center gap-4 rounded-xl border border-border bg-white/[0.03] p-3"
             >
@@ -216,7 +216,7 @@ export function DemoCard({ className }: { className?: string }) {
               <span className="hidden items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-xs text-success sm:inline-flex">
                 <CheckIcon aria-hidden className="size-3" /> Found
               </span>
-            </motion.div>
+            </m.div>
 
             {/* 3. Hooks appear one by one, then one is picked */}
             <div>
@@ -228,7 +228,7 @@ export function DemoCard({ className }: { className?: string }) {
                   const picked = stage >= HOOK_PICKED && index === demoContent.chosenHook;
                   const dimmed = stage >= HOOK_PICKED && !picked;
                   return (
-                    <motion.li
+                    <m.li
                       key={hook}
                       {...reveal(stage >= HOOKS && index < hooksShown)}
                       className={cn(
@@ -250,7 +250,7 @@ export function DemoCard({ className }: { className?: string }) {
                         {picked ? <CheckIcon aria-hidden className="size-3" /> : index + 1}
                       </span>
                       <span className="min-w-0">{hook}</span>
-                    </motion.li>
+                    </m.li>
                   );
                 })}
               </ul>
@@ -271,7 +271,7 @@ export function DemoCard({ className }: { className?: string }) {
                   const selected = stage >= PRESENTER && index === demoContent.chosenPresenter;
                   return (
                     <li key={presenter.name} className="flex flex-col items-center gap-1">
-                      <motion.div
+                      <m.div
                         animate={selected ? { scale: 1.1 } : { scale: 1 }}
                         transition={{ type: "spring", stiffness: 320, damping: 18 }}
                         className={cn(
@@ -289,7 +289,7 @@ export function DemoCard({ className }: { className?: string }) {
                             <CheckIcon aria-hidden className="size-3" />
                           </span>
                         )}
-                      </motion.div>
+                      </m.div>
                       <span
                         className={cn(
                           "text-xs",
@@ -347,7 +347,7 @@ export function DemoCard({ className }: { className?: string }) {
                 )}
               />
               {stage === RENDERING && (
-                <div className="absolute inset-x-4 bottom-6 z-10 rounded-xl bg-black/60 p-3 backdrop-blur">
+                <div className="absolute inset-x-4 bottom-6 z-10 rounded-xl bg-black/70 p-3">
                   <Progress value={progress} className="gap-2">
                     <ProgressLabel className="text-xs">Rendering…</ProgressLabel>
                     <ProgressValue className="text-xs" />
@@ -356,25 +356,20 @@ export function DemoCard({ className }: { className?: string }) {
               )}
 
               {stage === DONE && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, scale: 1.04 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.5 }}
                   className="absolute inset-0"
                 >
-                  <LazyVideo
-                    src={sample.video}
-                    poster={sample.poster}
-                    playing={!reduceMotion}
-                    className="absolute inset-0 size-full object-cover"
-                  />
+                  <LazyVideo src={sample.video} poster={sample.poster} playing={!reduceMotion} />
                   <div className="absolute inset-x-3 top-6 flex items-center justify-between">
-                    <span className="rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur">
+                    <span className="rounded-full bg-black/65 px-2 py-0.5 text-xs font-medium text-white">
                       {language}
                     </span>
                     <span
                       title="AI-generated"
-                      className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white/80 uppercase backdrop-blur"
+                      className="rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white/80 uppercase"
                     >
                       AI
                     </span>
@@ -383,7 +378,7 @@ export function DemoCard({ className }: { className?: string }) {
                   <p className="absolute inset-x-3 bottom-[24%] rounded-lg bg-black/65 px-3 py-2 text-center text-sm leading-snug font-semibold text-white">
                     {chosenHook}
                   </p>
-                </motion.div>
+                </m.div>
               )}
             </div>
             <p className="mt-3 text-center text-xs text-muted-foreground">

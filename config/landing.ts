@@ -322,6 +322,8 @@ export const pricingContent = {
     "Every plan includes monthly credits you can spend on any ad, hook, image set or translation.",
   homeTitle: "Plans that grow with your ads",
   homeLink: "Compare credits, calculator & FAQ",
+  /** Hidden heading above the plan cards on /pricing (keeps the heading order for screen readers). */
+  plansTitle: "Monthly plans",
   currencyLabel: "Currency",
   yearly: "Yearly — coming soon",
   priceNote: "Billed monthly. Taxes may apply at checkout.",

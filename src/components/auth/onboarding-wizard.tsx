@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import {
@@ -211,7 +211,7 @@ export function OnboardingWizard({
 
       <form onSubmit={handleSubmit} noValidate>
         <AnimatePresence mode="wait" initial={false} custom={direction}>
-          <motion.div
+          <m.div
             key={step}
             custom={direction}
             initial={{ opacity: 0, x: direction * 24 }}
@@ -375,7 +375,7 @@ export function OnboardingWizard({
                 })}
               </div>
             )}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
 
         <div aria-live="polite" className="mt-4 min-h-5 text-sm">

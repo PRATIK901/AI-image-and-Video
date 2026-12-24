@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, type HTMLMotionProps, type Variants } from "motion/react";
+import { m, type HTMLMotionProps, type Variants } from "motion/react";
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 16 },
@@ -27,7 +27,7 @@ export function StaggerChildren({
   children,
   ...props
 }: StaggerChildrenProps) {
-  const Component = motion[as] as typeof motion.div;
+  const Component = m[as] as typeof m.div;
   return (
     <Component
       initial="hidden"
@@ -44,7 +44,7 @@ export function StaggerChildren({
 type StaggerItemProps = HTMLMotionProps<"div"> & { as?: "div" | "li" };
 
 export function StaggerItem({ as = "div", children, ...props }: StaggerItemProps) {
-  const Component = motion[as] as typeof motion.div;
+  const Component = m[as] as typeof m.div;
   return (
     <Component variants={itemVariants} {...props}>
       {children}

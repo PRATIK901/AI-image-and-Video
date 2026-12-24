@@ -16,11 +16,11 @@ export function FinalCta() {
           {/* Soft light spots that drift slowly (still for reduced motion) */}
           <div
             aria-hidden
-            className="absolute -top-24 -left-16 -z-10 size-72 animate-aurora rounded-full bg-white/25 blur-3xl motion-reduce:animate-none"
+            className="absolute -top-24 -left-16 -z-10 size-72 animate-aurora glow-blob text-white/25 motion-reduce:animate-none"
           />
           <div
             aria-hidden
-            className="absolute -right-16 -bottom-28 -z-10 size-80 animate-aurora rounded-full bg-black/20 blur-3xl [animation-delay:-9s] motion-reduce:animate-none"
+            className="absolute -right-16 -bottom-28 -z-10 size-80 animate-aurora glow-blob text-black/20 [animation-delay:-9s] motion-reduce:animate-none"
           />
 
           <h2

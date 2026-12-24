@@ -16,7 +16,7 @@ export function TierBadge({ tier, onVideo = false }: TierBadgeProps) {
     <Badge
       variant={variants[tier]}
       // Premium already has a solid gradient background; the others are see-through.
-      className={cn(onVideo && tier !== "Premium" && "bg-black/60 backdrop-blur-md")}
+      className={cn(onVideo && tier !== "Premium" && "bg-black/70")}
     >
       {tier}
     </Badge>

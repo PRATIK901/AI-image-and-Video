@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
+import Image from "next/image";
 import { productLimits } from "@config/products";
 import { addProductPhoto, saveProduct } from "@/app/(dashboard)/app/products/actions";
 import { FieldError, FormSection } from "@/components/dashboard/form-parts";
@@ -207,13 +208,14 @@ export function ProductEditor({
                   )}
                 >
                   {photo.url ? (
-                    // Product photos from our storage: plain <img>, any size.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    // Product photos from R2, any size: resized by next/image.
+                    <Image
                       src={photo.url}
                       alt={label}
-                      loading="lazy"
-                      className="aspect-square w-full bg-white/5 object-contain"
+                      width={400}
+                      height={400}
+                      sizes="(min-width: 1024px) 200px, (min-width: 640px) 30vw, 45vw"
+                      className="aspect-square h-auto w-full bg-white/5 object-contain"
                     />
                   ) : (
                     <div className="grid aspect-square place-items-center bg-white/5 text-xs text-muted-foreground">

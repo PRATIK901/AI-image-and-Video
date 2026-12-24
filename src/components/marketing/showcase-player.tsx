@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { posterSrc } from "@/lib/poster";
 
 type ShowcasePlayerProps = {
   /** The ad to show. Kept while closing so the fade-out still has content. */
@@ -27,15 +28,23 @@ export function ShowcasePlayer({ item, open, onOpenChange }: ShowcasePlayerProps
         {item && (
           <div className="grid md:grid-cols-[auto_1fr]">
             <div className="relative grid place-items-center bg-black md:rounded-l-2xl">
-              {/* Opened by a click, so browsers allow it to start with sound */}
+              {/* Opened by a click, so browsers allow it to start with sound. Captions: the
+                  player's CC button (WebVTT from config/showcase.ts). */}
               <VideoPlayer
                 key={item.id}
                 src={item.video}
-                poster={item.poster}
+                poster={posterSrc(item.poster, 828)}
                 autoPlay
                 className="max-h-[45dvh] w-auto max-w-full md:max-h-[80dvh]"
                 style={{ aspectRatio: item.aspect.replace(":", " / ") }}
               >
+                <track
+                  kind="captions"
+                  src={item.captions}
+                  srcLang={languageCodes[item.language]}
+                  label={`${item.language} captions`}
+                  default
+                />
                 Your browser can&apos;t play this video.
               </VideoPlayer>
             </div>

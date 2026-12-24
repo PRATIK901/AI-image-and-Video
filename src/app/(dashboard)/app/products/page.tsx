@@ -2,6 +2,7 @@ import { PackageIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import Image from "next/image";
 import { appTitle, productHref } from "@config/app";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
@@ -65,12 +66,12 @@ async function ProductList() {
               className="group flex h-full card-hover gap-4 rounded-2xl border border-border bg-surface p-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {photo ? (
-                // Product photo from our storage: plain <img>.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                // Product photo from R2, resized by next/image (R2 is allowed in next.config.ts).
+                <Image
                   src={photo}
                   alt=""
-                  loading="lazy"
+                  width={80}
+                  height={80}
                   className="size-20 shrink-0 rounded-xl bg-white/5 object-contain"
                 />
               ) : (

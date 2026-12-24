@@ -24,7 +24,7 @@ export function EmptyState({
     >
       <div
         aria-hidden
-        className="absolute top-0 left-1/2 -z-10 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gradient opacity-15 blur-3xl"
+        className="absolute top-0 left-1/2 -z-10 size-56 -translate-x-1/2 -translate-y-1/2 glow-blob-brand opacity-15"
       />
       <span className="grid size-14 place-items-center rounded-2xl glass shadow-[0_0_32px_-8px_var(--brand-violet)]">
         <Icon aria-hidden className="size-6 text-brand-cyan" />

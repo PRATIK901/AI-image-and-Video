@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { siteConfig } from "@config/site";
+import { MediaPreconnect } from "@/components/ads/media-preconnect";
 import { ReportAdDialog } from "@/components/ads/report-ad-dialog";
 import { SharedPlayer } from "@/components/ads/shared-player";
 import { Logo } from "@/components/marketing/logo";
@@ -58,6 +59,7 @@ async function SharedAdContent({ params }: { params: PageProps<"/v/[shareId]">["
 export default function SharedAdPage({ params }: PageProps<"/v/[shareId]">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-6 sm:px-6">
+      <MediaPreconnect />
       <header className="flex items-center justify-between gap-3">
         <Logo />
         <Link

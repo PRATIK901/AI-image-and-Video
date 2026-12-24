@@ -1,7 +1,7 @@
 "use client";
 
 import { MenuIcon } from "lucide-react";
-import { motion, type Variants } from "motion/react";
+import { m, type Variants } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -45,9 +45,9 @@ export function MobileMenu() {
         </div>
 
         <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-4 pt-6">
-          <motion.ul variants={listVariants} initial="hidden" animate="show" className="space-y-1">
+          <m.ul variants={listVariants} initial="hidden" animate="show" className="space-y-1">
             {siteConfig.nav.map((link) => (
-              <motion.li key={link.href} variants={itemVariants}>
+              <m.li key={link.href} variants={itemVariants}>
                 <Link
                   href={link.href}
                   onClick={close}
@@ -56,12 +56,12 @@ export function MobileMenu() {
                 >
                   {link.label}
                 </Link>
-              </motion.li>
+              </m.li>
             ))}
-          </motion.ul>
+          </m.ul>
         </nav>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.35 }}
@@ -82,7 +82,7 @@ export function MobileMenu() {
           >
             {siteConfig.auth.signup.label}
           </Button>
-        </motion.div>
+        </m.div>
       </SheetContent>
     </Sheet>
   );

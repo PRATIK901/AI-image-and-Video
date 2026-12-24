@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
+import Image from "next/image";
 import { appHref, productHref } from "@config/app";
 import {
   imagePresets,
@@ -151,10 +152,11 @@ export function ImageSetForm({
           )}
         </div>
         {product?.photoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- R2 file, any size
-          <img
+          <Image
             src={product.photoUrl}
             alt={`${product.name} (reference photo)`}
+            width={80}
+            height={80}
             className="size-20 rounded-xl border border-border object-cover"
           />
         )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon, MicIcon } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { languageContent } from "@config/landing";
 import { languageSamples, type AdLanguage } from "@config/samples";
@@ -29,7 +29,7 @@ export function LanguageSwitcher() {
     >
       <div
         aria-hidden
-        className="absolute top-1/2 left-1/2 -z-10 size-[36rem] -translate-1/2 rounded-full bg-brand-gradient opacity-10 blur-3xl"
+        className="absolute top-1/2 left-1/2 -z-10 size-[36rem] -translate-1/2 glow-blob-brand opacity-10"
       />
       <div className="mx-auto max-w-5xl">
         <SectionHeading
@@ -66,19 +66,14 @@ export function LanguageSwitcher() {
 
             {/* Phone: the video swaps when the language changes */}
             <PhoneFrame className="mx-auto w-[220px] sm:w-[250px] md:col-start-1 md:row-span-2 md:row-start-1">
-              <motion.div
+              <m.div
                 key={current.language}
                 initial={{ opacity: 0, scale: 1.03 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.45 }}
                 className="absolute inset-0"
               >
-                <LazyVideo
-                  src={sample.video}
-                  poster={sample.poster}
-                  playing={!reduceMotion}
-                  className="absolute inset-0 size-full object-cover"
-                />
+                <LazyVideo src={sample.video} poster={sample.poster} playing={!reduceMotion} />
                 <div className="absolute inset-x-3 top-6 flex justify-between">
                   <VideoChip>{current.language}</VideoChip>
                   <VideoChip title="AI-generated">AI</VideoChip>
@@ -90,13 +85,13 @@ export function LanguageSwitcher() {
                 >
                   {current.caption}
                 </p>
-              </motion.div>
+              </m.div>
             </PhoneFrame>
 
             <div className="min-w-0 md:col-start-2 md:self-start">
               {options.map((option) => (
                 <TabsContent key={option.language} value={option.language} className="md:mt-6">
-                  <motion.figure
+                  <m.figure
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35 }}
@@ -112,7 +107,7 @@ export function LanguageSwitcher() {
                     >
                       {option.caption}
                     </blockquote>
-                  </motion.figure>
+                  </m.figure>
                 </TabsContent>
               ))}
 

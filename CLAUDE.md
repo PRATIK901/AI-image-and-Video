@@ -292,6 +292,16 @@ All via **fal.ai** unless noted.
 - Slow networks: every wait shows something (button spinner, skeleton, `NavigationProgress` for links, `useConnection()` for offline / slow). Page errors use `LoadError` in an `error.tsx`.
 - Plain values shared with server components never live in a `"use client"` file.
 
+**Performance and accessibility rules (built in Prompt 43):**
+
+- Browser code imports `publicEnv` from `@/lib/public-env` (plain checks), never `@/lib/env`; keep zod and other big libraries out of anything the landing page loads (check with `npx next analyze`). Big parts that appear only after a click (like the command palette's body) load with `next/dynamic`; parts visible on load stay normal imports (route splitting already separates pages).
+- Animated elements are `m.div` (`import { m } from "motion/react"`; `LazyMotion strict` in `MotionProvider`), never `motion.div`. Above the fold use the CSS `animate-rise` class; the hero heading (the page's biggest text) is never animated or hidden at first.
+- No `blur-*` glows or `backdrop-filter` on cards and chips (slow on phones): glows are `glow-blob` / `glow-blob-brand` (plain gradients), cards `glass` (no blur). Only bars that real content scrolls under keep `backdrop-blur`.
+- Pictures use `next/image` (R2 files are allowed through `images.remotePatterns` in `next.config.ts`; local blob previews get `unoptimized`). Muted previews: `LazyVideo` fills its `relative` parent and shows its poster as a lazy `<Image>` (pass `sizes`); `VideoPlayer` posters from `/public` go through `posterSrc()`. Layouts that show R2 files render `<MediaPreconnect />`.
+- Every showcase ad has a captions file (`public/showcase/<id>.vtt`, the test checks it) shown in the player as `<track kind="captions">`.
+- Text colours are contrast-checked on our dark surfaces (`--muted-foreground`, `--danger`: at least 4.5:1, also on tinted glass); re-check with a contrast tool before changing a colour token. A link's accessible name must contain its visible words (no `aria-label` that replaces them; add hidden extras with `sr-only`). Headings never skip a level (`sr-only` headings are fine).
+- Before saying a landing-page change is done, run Lighthouse on the production build (`npm run build && npm start`): Accessibility, Best Practices and SEO must stay at 100 on `/`.
+
 ---
 
 ## 8. Design

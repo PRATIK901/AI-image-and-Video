@@ -1,7 +1,8 @@
 // Showcase gallery: sample ads shown on /showcase (all) and on the home page (first 8).
 //
 // To add an ad:
-//   1. Put the MP4 (with sound) and a poster JPG (first frame) in public/showcase/.
+//   1. Put the MP4 (with sound), a poster JPG (first frame) and its captions (<id>.vtt, WebVTT:
+//      what is said and important sounds, in the ad's language) in public/showcase/.
 //   2. Add an entry below. `id` is a short slug: it is also sent as /signup?template=<id>.
 //   3. Pick category, language, aspect and tier from the lists below (TypeScript checks them).
 //
@@ -42,11 +43,14 @@ export type ShowcaseItem = {
   /** Path under /public. */
   video: string;
   poster: string;
+  /** Captions for the player (WebVTT, path under /public). The test checks every file exists. */
+  captions: string;
 };
 
 // Builds the file paths from the id, so each entry stays short.
-function item(entry: Omit<ShowcaseItem, "video" | "poster">): ShowcaseItem {
-  return { ...entry, video: `/showcase/${entry.id}.mp4`, poster: `/showcase/${entry.id}.jpg` };
+function item(entry: Omit<ShowcaseItem, "video" | "poster" | "captions">): ShowcaseItem {
+  const base = `/showcase/${entry.id}`;
+  return { ...entry, video: `${base}.mp4`, poster: `${base}.jpg`, captions: `${base}.vtt` };
 }
 
 // The first 8 appear on the home page, so keep a good mix of shapes at the top.

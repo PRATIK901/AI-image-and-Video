@@ -11,7 +11,7 @@ export function FreeTrialCallout() {
     <div className="relative isolate flex flex-col items-start gap-5 overflow-hidden rounded-3xl glass p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div
         aria-hidden
-        className="absolute -top-20 -left-20 -z-10 size-60 rounded-full bg-brand-gradient opacity-20 blur-3xl"
+        className="absolute -top-20 -left-20 -z-10 size-60 glow-blob-brand opacity-20"
       />
       <div className="flex items-start gap-4">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-primary-foreground">

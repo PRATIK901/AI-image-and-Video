@@ -8,7 +8,7 @@ import { GoogleIcon } from "@/components/auth/google-icon";
 import { Turnstile } from "@/components/auth/turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { publicEnv } from "@/lib/env";
+import { publicEnv } from "@/lib/public-env";
 import { emailSchema } from "@/lib/validation/auth";
 
 const RESEND_SECONDS = 60;

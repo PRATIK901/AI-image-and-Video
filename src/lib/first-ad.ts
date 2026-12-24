@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import { confetti } from "@/lib/confetti";
 
 const KEY = "first-ad-celebrated";
 
@@ -15,7 +14,8 @@ export function celebrateFirstAd(workspaceId: string): boolean {
   } catch {
     return false; // no storage (private mode): it would celebrate on every visit
   }
-  confetti();
+  // Loaded only now: it runs once per workspace, so other page loads never download it.
+  void import("@/lib/confetti").then(({ confetti }) => confetti());
   toast.success("Your first ad is ready! 🎉", {
     description: "Press play to watch it, then download it or share the link.",
     duration: 8000,

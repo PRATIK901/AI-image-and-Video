@@ -16,11 +16,12 @@ describe("celebrateFirstAd", () => {
     });
   });
 
-  it("celebrates once per workspace", () => {
+  it("celebrates once per workspace", async () => {
     expect(celebrateFirstAd("a")).toBe(true);
     expect(celebrateFirstAd("a")).toBe(false); // the page was reloaded
     expect(celebrateFirstAd("b")).toBe(true);
-    expect(confetti).toHaveBeenCalledTimes(2);
+    // the confetti code is loaded on demand, so it runs a moment later
+    await vi.waitFor(() => expect(confetti).toHaveBeenCalledTimes(2));
   });
 
   it("stays quiet when the browser blocks storage", () => {

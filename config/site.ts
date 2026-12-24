@@ -2,7 +2,7 @@
 // Anything that shows the brand name, tagline, support email, social links or nav links
 // must import from here, so renaming the brand is a one-line change.
 
-import { publicEnv } from "@/lib/env";
+import { publicEnv } from "@/lib/public-env";
 
 export type Currency = "INR" | "USD";
 
@@ -31,9 +31,11 @@ const useCaseLinks: NavLink[] = useCaseSlugs.map((slug) => ({
   href: pathForUseCase(slug),
 }));
 
-// Pages that don't exist yet show the 404 page until they are built.
+// Every link must lead to a real page: a missing one is a broken link for visitors, and the
+// navbar's prefetch of it logs a 404 that costs Best Practices points in Lighthouse.
 const links = {
-  features: { label: "Features", href: "/features" },
+  // The features section of the home page (there is no /features page).
+  features: { label: "Features", href: "/#features" },
   useCases: { label: "Use cases", href: "/use-cases" },
   showcase: { label: "Showcase", href: "/showcase" },
   pricing: { label: "Pricing", href: "/pricing" },

@@ -5,7 +5,7 @@ import {
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
-import * as motion from "motion/react-client";
+import * as m from "motion/react-m";
 import { howItWorksContent } from "@config/landing";
 import { DemoCard } from "@/components/marketing/demo-card";
 import { SectionHeading } from "@/components/marketing/section-heading";
@@ -87,7 +87,7 @@ export function HowItWorks() {
 
         <div className="relative mt-14">
           {/* Gradient line that draws itself behind the step numbers (desktop only) */}
-          <motion.div
+          <m.div
             aria-hidden
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: 1 }}

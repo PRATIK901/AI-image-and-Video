@@ -39,6 +39,7 @@ export default function PricingPage() {
         <Suspense fallback={<PricingSkeleton />}>
           <VisitorCurrency>
             <div className="mt-10 space-y-8">
+              <h2 className="sr-only">{pricingContent.plansTitle}</h2>
               <PlanControls />
               <PlanCards />
             </div>

@@ -24,7 +24,7 @@ export function Navbar() {
         "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 anchored-[site-header] motion-reduce:transition-none",
         scrolled
           ? "border-border bg-background/80 shadow-lg shadow-black/30 backdrop-blur-xl"
-          : "border-transparent bg-background/20 backdrop-blur-md",
+          : "border-transparent bg-background/40",
       )}
     >
       <nav

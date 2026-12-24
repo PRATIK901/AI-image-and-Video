@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { MediaPreconnect } from "@/components/ads/media-preconnect";
 import { LowCreditBanner } from "@/components/billing/low-credit-banner";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { AppTopBar } from "@/components/dashboard/app-top-bar";
@@ -22,6 +23,7 @@ async function LowCredits() {
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-dvh">
+      <MediaPreconnect />
       <a
         href="#main"
         className="sr-only rounded-lg bg-surface-elevated px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:ring-3 focus:ring-ring/60"

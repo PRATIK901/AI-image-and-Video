@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { publicEnv } from "@/lib/env";
+import { publicEnv } from "@/lib/public-env";
 import type { Database } from "./types";
 
 // Supabase client for the BROWSER (client components, "use client"), e.g. for live job status.

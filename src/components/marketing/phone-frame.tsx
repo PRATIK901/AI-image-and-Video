@@ -30,7 +30,7 @@ export function VideoChip({ children, title }: { children: React.ReactNode; titl
   return (
     <span
       title={title}
-      className="rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur"
+      className="rounded-full bg-black/65 px-2 py-0.5 text-xs font-medium text-white"
     >
       {children}
     </span>

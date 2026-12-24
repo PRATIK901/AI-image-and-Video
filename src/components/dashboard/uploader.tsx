@@ -9,6 +9,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -256,11 +257,12 @@ export function Uploader({
 
       {showCurrent && (
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3">
-          {/* User files from our storage: plain <img>, no Next.js image optimisation needed. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          {/* The file in R2, resized by next/image. */}
+          <Image
             src={currentUrl}
             alt={`Current ${rules.label.toLowerCase()}`}
+            width={56}
+            height={56}
             className="size-14 rounded-lg bg-white/5 object-contain"
           />
           <span className="text-sm text-muted-foreground">Current {rules.label.toLowerCase()}</span>
@@ -274,11 +276,13 @@ export function Uploader({
               key={item.id}
               className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3"
             >
-              {/* Local preview (blob: URL) of the chosen file. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              {/* Local preview (blob: URL) of the chosen file: nothing to resize on a server. */}
+              <Image
                 src={item.previewUrl}
                 alt=""
+                width={56}
+                height={56}
+                unoptimized
                 className="size-14 shrink-0 rounded-lg bg-white/5 object-contain"
               />
               <div className="min-w-0 flex-1 space-y-1.5">

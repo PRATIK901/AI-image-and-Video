@@ -76,7 +76,7 @@ function loadImage(url: string) {
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`Couldn't load ${url}`));
-    // a separate cache entry from the gallery's <img> (loaded without CORS)
+    // a separate cache entry from the gallery's picture (loaded without CORS)
     image.src = `${url}${url.includes("?") ? "&" : "?"}canvas=1`;
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import Link from "next/link";
 import { pricingContent } from "@config/landing";
 import {
@@ -65,7 +65,7 @@ function PlanCard({ plan, currency }: { plan: Plan; currency: Currency }) {
 
         <p className="mt-6 flex items-baseline gap-1">
           {/* Re-animates when the currency changes */}
-          <motion.span
+          <m.span
             key={currency}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
@@ -73,7 +73,7 @@ function PlanCard({ plan, currency }: { plan: Plan; currency: Currency }) {
             className="font-heading text-4xl font-bold tracking-tight sm:text-5xl"
           >
             {formatPrice(plan.price[currency], currency)}
-          </motion.span>
+          </m.span>
           <span className="text-muted-foreground">/{billing.period}</span>
         </p>
         <p className="mt-1 text-sm text-muted-foreground">

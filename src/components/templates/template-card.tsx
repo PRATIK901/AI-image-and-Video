@@ -41,7 +41,8 @@ export function TemplateCard({
           src={template.preview.video}
           poster={template.preview.poster}
           playing={playing}
-          className="size-full card-zoom object-cover"
+          sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+          className="card-zoom"
         />
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-background/70 to-transparent p-3">
           <span aria-hidden className="text-2xl">

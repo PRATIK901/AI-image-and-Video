@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { useCasesContent } from "@config/landing";
 import { sampleAds } from "@config/samples";
 import { LazyVideo } from "@/components/marketing/lazy-video";
@@ -50,7 +50,7 @@ export function UseCasesTabs() {
               const ad = sampleAds.find((sample) => sample.id === useCase.sampleId);
               return (
                 <TabsContent key={useCase.id} value={useCase.id}>
-                  <motion.div
+                  <m.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -62,7 +62,7 @@ export function UseCasesTabs() {
                           src={ad.video}
                           poster={ad.poster}
                           playing={!reduceMotion}
-                          className="absolute inset-0 size-full object-cover"
+                          sizes="230px"
                         />
                         <div className="absolute inset-x-3 top-6 flex justify-between">
                           <VideoChip>{ad.language}</VideoChip>
@@ -89,7 +89,7 @@ export function UseCasesTabs() {
                         ))}
                       </ul>
                     </div>
-                  </motion.div>
+                  </m.div>
                 </TabsContent>
               );
             })}

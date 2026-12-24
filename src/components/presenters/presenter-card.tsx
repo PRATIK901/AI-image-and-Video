@@ -1,8 +1,9 @@
 "use client";
 
 import { CheckIcon, HeartIcon, PauseIcon, PlayIcon, UserRoundIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { labelOf } from "@config/labels";
 import { presenterAgeRanges, presenterLanguages, presenterSettings } from "@config/presenters";
 import { cn } from "@/lib/utils";
@@ -69,14 +70,13 @@ export function PresenterCard({
       }}
     >
       {presenter.imageUrl ? (
-        // Portrait from our storage: plain <img>.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // Portrait from R2, resized by next/image.
+        <Image
           src={presenter.imageUrl}
           alt={`${presenter.name}, AI presenter`}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 size-full card-zoom object-cover"
+          fill
+          sizes="(min-width: 1280px) 16vw, (min-width: 768px) 25vw, 50vw"
+          className="card-zoom object-cover"
         />
       ) : (
         <div className="absolute inset-0 grid place-items-center">
@@ -137,7 +137,7 @@ export function PresenterCard({
         >
           <span className="grid size-8 place-items-center rounded-full bg-black/55 backdrop-blur transition-colors hover:bg-black/75 motion-reduce:transition-none">
             {/* a little heartbeat when it turns red (not when the page opens) */}
-            <motion.span
+            <m.span
               initial={false}
               animate={{ scale: favorite ? [1, 1.45, 0.9, 1] : 1 }}
               transition={{ duration: 0.4 }}
@@ -146,7 +146,7 @@ export function PresenterCard({
                 aria-hidden
                 className={cn("size-4", favorite && "fill-danger text-danger")}
               />
-            </motion.span>
+            </m.span>
           </span>
         </button>
       )}

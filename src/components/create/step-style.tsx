@@ -76,7 +76,7 @@ export function StepStyle({ draft, change, data }: StepProps) {
                       src={tier.example.video}
                       poster={tier.example.poster}
                       playing={!reduceMotion && !paused}
-                      className="absolute inset-0 size-full object-cover"
+                      sizes="(min-width: 768px) 200px, 96px"
                     />
                   )}
                   <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white uppercase">

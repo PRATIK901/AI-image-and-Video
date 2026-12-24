@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { tones, type CaptionFontId, type EndCardStyleId, type ToneId } from "@config/brand-kit";
 import { sampleAds } from "@config/samples";
 import { captionFontClass } from "@/components/brand-kit/caption-fonts";
@@ -54,8 +55,13 @@ export function BrandKitPreview({ settings }: { settings: PreviewSettings }) {
     <div className="grid grid-cols-2 gap-3 sm:gap-4">
       <Phone label="Caption">
         {/* Sample ad frame behind the caption (a placeholder for the user's own video). */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={backdrop.poster} alt="" className="absolute inset-0 size-full object-cover" />
+        <Image
+          src={backdrop.poster}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 220px, 45vw"
+          className="object-cover"
+        />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10" />
         <p
           className={cn(
@@ -79,11 +85,13 @@ export function BrandKitPreview({ settings }: { settings: PreviewSettings }) {
           style={{ background: look.background, color: look.ink }}
         >
           {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- user file from our storage
-            <img
+            // The user's logo from R2, any shape: shown at its own proportions, at most this big.
+            <Image
               src={logo}
               alt={`${settings.name} logo`}
-              className="max-h-[26cqw] max-w-[64cqw] object-contain"
+              width={256}
+              height={256}
+              className="h-auto max-h-[26cqw] w-auto max-w-[64cqw] object-contain"
             />
           ) : (
             <p className={cn(captionFontClass[font], "text-[length:10cqw] leading-tight")}>

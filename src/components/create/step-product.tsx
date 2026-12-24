@@ -2,6 +2,7 @@
 
 import { CheckIcon, LinkIcon, PackageIcon } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { productHref } from "@config/app";
 import type { StepProps } from "@/components/create/wizard-types";
 import { AddProductDialog } from "@/components/products/add-product-dialog";
@@ -78,13 +79,12 @@ export function StepProduct({ draft, change, data }: StepProps) {
                   />
                   <div className="relative aspect-square bg-surface-elevated">
                     {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Image
                         src={product.imageUrl}
                         alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="size-full object-cover"
+                        fill
+                        sizes="(min-width: 1024px) 200px, (min-width: 640px) 30vw, 45vw"
+                        className="object-cover"
                       />
                     ) : (
                       <PackageIcon

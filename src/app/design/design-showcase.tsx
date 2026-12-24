@@ -74,13 +74,13 @@ const colours = [
   { name: "border", className: "bg-border", value: "white 8%" },
   { name: "border-strong", className: "bg-border-strong", value: "white 14%" },
   { name: "foreground", className: "bg-foreground", value: "#F4F4F6" },
-  { name: "muted-foreground", className: "bg-muted-foreground", value: "#8B8B98" },
+  { name: "muted-foreground", className: "bg-muted-foreground", value: "#A1A1AE" },
   { name: "brand-violet", className: "bg-brand-violet", value: "#9B6BFF" },
   { name: "brand-cyan", className: "bg-brand-cyan", value: "#22D3EE" },
   { name: "brand-gradient", className: "bg-brand-gradient", value: "violet → cyan" },
   { name: "success", className: "bg-success", value: "#22C55E" },
   { name: "warning", className: "bg-warning", value: "#F59E0B" },
-  { name: "danger", className: "bg-danger", value: "#F43F5E" },
+  { name: "danger", className: "bg-danger", value: "#FB7185" },
 ];
 
 const languages = [

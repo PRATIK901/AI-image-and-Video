@@ -54,6 +54,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Admin panel `/admin` (only `ADMIN_EMAILS`): overview (signups, active workspaces, ads made today / 7 / 30 days, revenue, provider cost in ₹, gross margin, failure rate per model, daily charts); users & workspaces (search, credit history, credits ± with a note, plan by hand, suspend); jobs (failed / stuck filters, input / output, ask again, stop + refund, retry, refund a finished job); models (on / off, credits, cost, order, badge; tier presets); reports + blocked-content log; audit log of every admin action                                                                                                              | Done — 18 SQL checks + 23 new app tests; checked against the real database                                                                                                             |
 | Polish: page transitions, hover effects, skeletons shaped like each page, instant rename / delete with undo on failure, a toast for every action, confetti for the first ad, counting credit numbers, command palette (Ctrl / Cmd + K), keyboard shortcuts in the wizard, shared titles and spacing, reduced motion everywhere                                                                                                                                                                                                                                                                                                                | Done — checked in a real browser (computer and phone size)                                                                                                                             |
 | Mobile pass: checked every page at 360, 390 and 768 px; tap targets of at least 44 px, dialogs as bottom sheets on phones, wizard buttons always in reach, one preview video at a time on phones, loading / offline / try-again messages for slow networks                                                                                                                                                                                                                                                                                                                                                                                    | Done — checked in a real browser (computer and phone size)                                                                                                                             |
+| Speed and accessibility pass: smaller home-page JavaScript (−14%), no blur filters, CSS hero, lazy posters, next/image everywhere, R2 preconnect, captions on showcase ads, contrast fixes, Accessibility 100 on every public page, own 404 page                                                                                                                                                                                                                                                                                                                                                                                              | Done — measured with Lighthouse (see "Speed and accessibility")                                                                                                                        |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -470,7 +471,7 @@ Every variable is listed here and in `.env.example` (with a comment saying where
 Real values go in **`.env.local`** (already created for you, empty). Git ignores it, so keys are never uploaded.
 After editing `.env.local`: restart `npm run dev`, then run `npm run env:check`.
 
-**How the code reads them:** never use `process.env` directly. Use `src/lib/env.ts`:
+**How the code reads them:** never use `process.env` directly. Use `src/lib/env.ts` (server code) or `src/lib/public-env.ts` (browser code: `publicEnv` only, checked without zod so the checking library doesn't download with every page):
 
 ```ts
 import { publicEnv, serverEnv } from "@/lib/env";
@@ -685,6 +686,41 @@ iPhones don't tell websites whether they are on mobile data, so a phone always g
 **Video players** (`src/components/ads/video-player.tsx`; ad page, share page, showcase, image studio): "Loading video…", after 8 seconds "Slow connection, still loading…", "Try again" when a file can't load, never two with sound at once, and on a slow connection nothing downloads before you press play.
 
 **Slow or lost connection.** A thin line at the top from the tap on a link until the new page is there (after 6 seconds also in words); a message in `/app` while the phone is offline and when it is back; "1.2 MB of 4 MB" and a "keep this page open" note for uploads; a "This page didn't load" page with **Try again** (`error.tsx`), with the menu still there in `/app`.
+
+### Speed and accessibility
+
+**How the site stays fast**
+
+| What                        | How                                                                                                                                                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Marketing pages             | Built ahead of time and cached: ○ static, or ◐ static with a small live part (the INR / USD price), refreshed daily. `npm run build` prints which page is which.                                                                                            |
+| JavaScript on the home page | 323 KB (gzip), was 377 KB: the zod checking library no longer downloads with every page (`src/lib/public-env.ts`, `product-url.ts` use plain checks), and the animation library loads its moving parts after the page shows (`LazyMotion`).                 |
+| First thing you see         | The hero heading and text show at once (no fade-in); the badge, link box and videos rise in with CSS, before any JavaScript.                                                                                                                                |
+| Glows and glass             | Soft glows are plain gradients (`glow-blob`), cards have no blur filter (`glass`): blur filters cost a phone up to about a second of work on the home page. Bars that content scrolls under (the scrolled navbar, the app's bars, dialogs) keep their blur. |
+| Preview videos              | Nothing downloads until a video is near the screen (`preload="none"`); the poster is a lazy, resized picture (`next/image`: WebP, the right width for the screen).                                                                                          |
+| Pictures                    | Every picture uses `next/image` (resized, WebP, lazy). R2 files are allowed in `next.config.ts` from `R2_PUBLIC_URL`. Pages that show R2 files connect to it early (`MediaPreconnect`).                                                                     |
+| Dashboard                   | Each page downloads only its own code. The command palette's list downloads when the browser is idle (or on Ctrl+K); the first-ad confetti only when it fires. Charts are a small hand-made component (no chart library).                                   |
+
+**Scores (home page, measured 2026-12-23 on this laptop, production build)**
+
+| Lighthouse run                                   | Performance | Accessibility | Best Practices | SEO |
+| ------------------------------------------------ | ----------- | ------------- | -------------- | --- |
+| Mobile, default (CPU slowed 4×)                  | 56–67       | 100           | 100            | 100 |
+| Mobile, CPU slowed 2× (matches a normal test PC) | 73–81       | 100           | 100            | 100 |
+| Desktop                                          | 63–78       | 100           | 100            | 100 |
+
+This laptop's CPU scores 250–950 in Lighthouse's own speed test, below the 1,000 it expects, and Lighthouse then warns that Performance comes out too low. PageSpeed Insights (pagespeed.web.dev) on the deployed site is the real number; expect it to be close to the "2×" row on mobile and higher on desktop. 90+ on mobile was **not** reached on this laptop: most of the remaining time is the browser laying out and painting a long page with many pictures and moving parts, plus starting React (323 KB of JavaScript). Getting there would mean a shorter home page or fewer moving parts above the fold (a design decision, not done here).
+
+**Accessibility**
+
+- Every public page scores 100 in Lighthouse's Accessibility check (`/login` and share pages score lower on SEO only because they are deliberately hidden from search engines).
+- Text colours are checked for contrast on every dark surface (at least 4.5 : 1, also on the tinted glass cards): grey text is `#a1a1ae`, red text `#fb7185`.
+- Showcase ads have captions (`public/showcase/<id>.vtt`), shown in the player by default.
+- A link's name for screen readers contains its visible words (showcase tiles), headings never skip a level, the "Skip to content" link, focus rings on everything you can Tab to, and a "Page not found" page with our look (`src/app/not-found.tsx`).
+
+**Vercel picture resizing costs.** `next/image` resizes pictures on Vercel, and Vercel counts how many different pictures it resizes per month (the Hobby plan has a free amount; check "Image Optimization" in Vercel's Usage page). Resized pictures are kept 31 days (`minimumCacheTTL`) and only one quality is used, so each picture is resized only a few times. If it ever costs too much: set `images: { unoptimized: true }` in `next.config.ts` (pictures are then sent as they are).
+
+**After setting `R2_PUBLIC_URL`** (or changing it), redeploy: the allowed picture address is read when the app is built. Without it, R2 pictures don't show in `next/image`.
 
 ### Admin panel (`/admin`)
 
@@ -1260,7 +1296,7 @@ Everything else updates by itself: the cards, "about X ads", price per ad, the c
 **Adding a showcase ad**
 
 1. Export the ad as MP4 **with sound** (H.264 + AAC) in 9:16, 4:5 or 1:1, plus a poster JPG (`ffmpeg -ss 0.5 -i ad.mp4 -frames:v 1 -q:v 5 ad.jpg`).
-2. Name both files after a short id, e.g. `serum-launch-hindi.mp4` / `.jpg`, and put them in `public/showcase/`.
+2. Name both files after a short id, e.g. `serum-launch-hindi.mp4` / `.jpg`, and put them in `public/showcase/`. Add a **captions file** with the same name, `serum-launch-hindi.vtt` (WebVTT: what is said, with times, in the ad's language): people who can't hear the sound read it in the player (CC button). `npm test` fails while one is missing. The 12 placeholder ads have music only, so their files say "♪ Soft music ♪"; replace them with the real words when you swap in real ads.
 3. Add an `item({ id: "serum-launch-hindi", title, hook, presenter, category, language, aspect, tier })` entry to `showcaseItems` in `config/showcase.ts`. TypeScript only accepts categories, languages, aspects and tiers from the lists at the top of the file; add new options there (they appear as filter chips automatically).
 4. The first 8 entries are shown on the home page, so keep the best ones at the top.
 
@@ -1580,6 +1616,20 @@ In Chrome on your computer: press **F12**, then the phone icon (**Ctrl + Shift +
 5. DevTools → **Network** → "No throttling" → **3G** → tap a link in the tab bar → the thin line runs at the top until the page is there. Play a video → "Loading video…".
 6. Network → **Offline** → "You're offline…" in `/app`; back to "No throttling" → "You're back online.".
 
+**Speed and accessibility (Lighthouse)**
+
+Always measure the **production build**, never `npm run dev` (dev mode is much slower on purpose).
+
+1. `npm run build`, then `npm start` → http://localhost:3000.
+2. Open Chrome in an **incognito window** (extensions slow pages down and change scores), go to http://localhost:3000, press **F12** → the **Lighthouse** tab → Mode "Navigation", Device **Mobile**, all four categories → **Analyze page load**. Do it 3 times and take the middle score: it moves by ±5–10 from run to run.
+3. Or from a terminal: `npx lighthouse http://localhost:3000 --view` (mobile) and `npx lighthouse http://localhost:3000 --preset=desktop --view`.
+4. After deploying: https://pagespeed.web.dev → paste the live address. This runs on Google's computers, so it doesn't depend on your laptop, and it also shows real visitors' numbers once the site has traffic. **This is the score that counts.**
+5. If Lighthouse says "The tested device appears to have a slower CPU than Lighthouse expects", the Performance score is too low: it slows your already slow computer down 4× more, as if it were a cheap phone. Read Accessibility / Best Practices / SEO normally and take Performance from PageSpeed Insights.
+6. Expected on `/`: Accessibility 100, Best Practices 100, SEO 100. Performance: see "Speed and accessibility" in section 6.
+7. Keyboard: on `/`, press **Tab** repeatedly from the top → a visible ring moves through the skip link, menu, link box, buttons, showcase tiles, tabs and footer in reading order; **Enter** on a showcase tile opens the player, **Esc** closes it and the ring returns to the tile.
+8. `/showcase` → open a tile → captions show at the bottom of the video ("♪ Soft music ♪" for the placeholders); switch them off and on with the player's **CC** button (on a narrow player: **⋮** → Captions).
+9. Bundle size: `npx next analyze` opens a page that shows which code each page downloads.
+
 **Admin panel**
 
 1. Put your sign-in email in `ADMIN_EMAILS` in `.env.local` (several: separate with commas) and restart `npm run dev`. Open `/admin` → the menu and the overview (numbers, three charts, failure rate per model). Sign in with another account → `/admin` says "page not found".
@@ -1864,6 +1914,7 @@ There is no page for these yet, so they are tested in the terminal:
 - **Refund Policy and pricing FAQ must agree.** Both say: failed generations refunded in credits automatically, no credit rollover, cancel anytime until the end of the paid period. Payment-refund rules (7-day first-plan refund under 10% use) are a DRAFT until a payment provider is chosen.
 - **Legal pages moved from `/legal/...` to top-level URLs** (`/terms`, `/privacy`, …) as requested. All links come from `siteConfig.links`, so nothing else needed changing.
 - **Build fails with `EPERM: operation not permitted, unlink '...\.next\...'`?** OneDrive turned a build folder into a cloud placeholder that Next.js can't delete. Stop `npm run dev` / `npm start`, delete the `.next` folder (it is rebuilt every time), and build again. Moving the project out of OneDrive avoids this for good.
+- **Other OneDrive troubles seen on 2026-12-23:** (1) the build crashed with a Turbopack "panicked … task is missing in memory or persistent storage" message: its saved build cache in `.next/cache` was broken. Delete `.next/cache` and build again. (2) OneDrive brought back `src/components/dashboard/festival-card.tsx`, a file deleted on purpose in Prompt 35, which stopped the build ("no exported member 'FestivalTemplate'"). If a file that `git status` lists as new (`??`) appears and you didn't make it, delete it. (3) OneDrive syncing the build files makes builds and Lighthouse slower and the scores jumpy. Best fix for all three: move the project to a folder outside OneDrive (e.g. `C:\dev\yourbrand`) and keep it safe with git (GitHub) instead.
 - **Showcase sound is a placeholder.** The generated showcase clips have a soft chord as stand-in audio so the "with sound" player can be tested. Grid tiles are always muted; only the player plays sound.
 - **Showcase config lives in `config/showcase.ts`** (not `src/config/`): all config files sit together in the root `config/` folder, imported as `@config/...`.
 - **"40+ presenters" must be true at launch.** Update `presenterCount` and the feature title in `config/landing.ts` to the real number of AI presenters.
@@ -1915,6 +1966,31 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 43 — 2026-12-23 — Speed and accessibility pass
+
+- **Request:** Improve performance and accessibility: lazy-load videos with posters, next/image everywhere, preconnect to R2, cache marketing pages, code-split heavy dashboard parts (canvas editor, charts), check bundle size, fix all accessibility issues (labels, focus states, contrast, keyboard, alt text, captions on sample videos). Target Lighthouse 90+ on the home page; explain how to run Lighthouse and the scores. Update the documentation.
+- **How it was measured:** Lighthouse 13 (mobile and desktop, 3 runs each) on the production build, on this computer; experiments switched single things off to find what costs time (blur filters, glows, masks, videos, JavaScript, animations); bundle bytes counted from the built home page.
+- **Before → after (home page, `/`):**
+
+| What                                         | Before             | After                                                    |
+| -------------------------------------------- | ------------------ | -------------------------------------------------------- |
+| Accessibility / Best Practices / SEO         | 100 / 100 / 100    | 100 / 100 / 100                                          |
+| JavaScript (gzip)                            | 377 KB in 23 files | 323 KB in 21 files (−14%)                                |
+| Total Blocking Time, mobile, this laptop     | 6,860 ms           | 2,600–5,000 ms (depends on how busy the laptop is)       |
+| Performance, mobile, this laptop (4× slower) | 63                 | 56–67 (Lighthouse warns the laptop is too slow for this) |
+| Performance, mobile, CPU-calibrated (2×)     | not measured       | 73–81                                                    |
+| Performance, desktop, this laptop            | not measured       | 63–78                                                    |
+| Largest picture / text on screen (LCP)       | 1.5 s              | 1.4–1.5 s (desktop 0.5 s)                                |
+| Layout shift (CLS)                           | 0                  | 0                                                        |
+
+- **Other pages:** Accessibility 100 on `/pricing` (was 99: a heading level was skipped), `/blog` (was 96: grey text too faint on the tinted cards), `/showcase` and the use-case pages (link names didn't match their visible words), plus every other public page; Best Practices 100 everywhere (the navbar's "Features" link led to a missing `/features` page and now goes to `/#features`). Unknown addresses and removed share links now show our own "Page not found" page (it had no `<main>`). Keyboard: a Tab walk through the home page (56 stops) found two tab panels (use cases, languages) that took focus without showing it; every tab panel now shows the focus ring.
+- **Not done, and why:** the creative editor (canvas) is the whole page it sits on, so it stays a normal import (route splitting already keeps it out of every other page; Next's docs advise lazy-loading only what isn't visible at first). Admin charts are a small hand-made component with no chart library, already split per page. Splitting home sections into separate streamed parts made the page jumpy and would hide them without JavaScript: reverted. `content-visibility` for lower sections: no clear gain, not used.
+- **Files:**
+  - New: `src/lib/public-env.ts`, `src/lib/poster.ts`, `src/components/ads/media-preconnect.tsx`, `src/components/dashboard/command-palette-body.tsx`, `src/components/motion/motion-features.ts`, `src/app/not-found.tsx`, `public/showcase/*.vtt` (12), `src/lib/product-url.test.ts`, `src/lib/sample-media.test.ts`
+  - Changed: `next.config.ts` (images), `src/app/globals.css` (colours, `glow-blob`, `animate-rise`, `glass`), `src/lib/env.ts`, `product-url.ts`, `first-ad.ts` (+ test), `supabase/client.ts`; `config/site.ts`, `config/showcase.ts`, `config/landing.ts`; the `/app`, `/admin` and share page layouts (`MediaPreconnect`); `src/app/(marketing)/pricing/page.tsx`, `src/app/(dashboard)/app/products/page.tsx`, `src/app/design/design-showcase.tsx`; components in `marketing/` (hero, navbar, lazy-video, video-wall, showcase gallery + player, demo card, language switcher, use-case tabs, pricing plans, mobile menu, phone frame, tier badge, final CTA, free-trial callout, how it works), `motion/` (provider + all animated helpers), `ads/library-card`, `auth/`, `brand-kit/brand-kit-preview`, `create/` (wizard, progress, product, style), `dashboard/` (command palette, empty state, uploader), `images/` (gallery card, set form, creative editor), `presenters/presenter-card`, `products/product-editor`, `templates/template-card`, `ui/tabs` (focus ring on panels); `CLAUDE.md`, `src/lib/README.md`, `src/components/motion/README.md`
+- **New env variables / packages / paid services / database changes:** none. Note: `next/image` resizing on Vercel is counted in Vercel's usage (see "Speed and accessibility").
+- **Verified:** format, lint, typecheck, build, 663 app tests (6 new); Lighthouse on 13 public pages; a keyboard Tab walk through the home page.
 
 ### Prompt 42 — 2026-12-20 — Mobile pass (360, 390 and 768 px)
 

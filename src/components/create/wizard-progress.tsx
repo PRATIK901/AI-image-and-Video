@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { wizardSteps } from "@config/ad-style";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +32,7 @@ export function WizardProgress({
         aria-valuetext={`Step ${current} of ${wizardSteps.length}: ${wizardSteps[current - 1].label}`}
         className="h-1.5 overflow-hidden rounded-full bg-white/10"
       >
-        <motion.div
+        <m.div
           className="h-full rounded-full bg-brand-gradient"
           initial={false}
           animate={{ width: `${Math.max(4, fill)}%` }}

@@ -31,7 +31,7 @@ function PhoneCard({
           src={ad.video}
           poster={ad.poster}
           playing={playing}
-          className="absolute inset-0 size-full object-cover"
+          sizes="(min-width: 1024px) 200px, 30vw"
         />
         {/* Phone "notch" */}
         <span
@@ -44,14 +44,14 @@ function PhoneCard({
           </span>
           <span
             aria-hidden
-            className="truncate rounded-full bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur sm:px-2 sm:text-xs"
+            className="truncate rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-white sm:px-2 sm:text-xs"
           >
             {ad.language}
           </span>
           <span
             aria-hidden
             title="AI-generated"
-            className="rounded-full bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white/80 uppercase backdrop-blur sm:text-[10px]"
+            className="rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white/80 uppercase sm:text-[10px]"
           >
             AI
           </span>
@@ -72,10 +72,7 @@ export function VideoWall({ className }: { className?: string }) {
   return (
     <div className={cn("relative", className)}>
       {/* Soft glow behind the phones */}
-      <div
-        aria-hidden
-        className="absolute inset-x-8 inset-y-16 -z-10 rounded-full bg-brand-gradient opacity-25 blur-3xl"
-      />
+      <div aria-hidden className="absolute inset-x-8 inset-y-16 -z-10 glow-blob-brand opacity-25" />
       <section
         aria-label={`Sample ads made with ${siteConfig.name}`}
         className="grid h-[440px] grid-cols-3 gap-3 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_90%,transparent)] sm:h-[580px] sm:gap-4 lg:h-[660px]"

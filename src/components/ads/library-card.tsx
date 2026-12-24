@@ -3,6 +3,7 @@
 import { ClapperboardIcon, Link2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import Image from "next/image";
 import { adStates } from "@config/ad-library";
 import { adHref } from "@config/app";
 import { goDeeper } from "@/components/motion/page-transition";
@@ -60,14 +61,13 @@ export function LibraryCard({
     >
       <div className="relative aspect-[9/16] overflow-hidden bg-surface-elevated">
         {ad.poster ? (
-          // poster from our storage: plain <img>
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          // poster from R2, resized by next/image
+          <Image
             src={ad.poster}
             alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 size-full card-zoom object-cover"
+            fill
+            sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw"
+            className="card-zoom object-cover"
           />
         ) : (
           <>

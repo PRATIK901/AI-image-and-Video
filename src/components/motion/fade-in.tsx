@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, type HTMLMotionProps } from "motion/react";
+import { m, type HTMLMotionProps } from "motion/react";
 
 type FadeInProps = HTMLMotionProps<"div"> & {
   /** Seconds to wait before starting. */
@@ -13,7 +13,7 @@ type FadeInProps = HTMLMotionProps<"div"> & {
 // Usage: <FadeIn delay={0.1}><h2>Hello</h2></FadeIn>
 export function FadeIn({ delay = 0, y = 16, children, ...props }: FadeInProps) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
@@ -21,6 +21,6 @@ export function FadeIn({ delay = 0, y = 16, children, ...props }: FadeInProps) {
       {...props}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

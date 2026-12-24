@@ -83,7 +83,6 @@ function ShowcaseCard({
       onFocus={() => setActive(true)}
       onBlur={() => setActive(false)}
       aria-haspopup="dialog"
-      aria-label={`Watch the ${item.title} ad with sound: ${item.category}, ${item.language}, ${item.aspect}, ${item.tier}. AI-generated.`}
       className="group relative block w-full overflow-hidden rounded-2xl bg-surface ring-1 ring-white/10 transition-shadow duration-300 hover:glow-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       style={{ aspectRatio: item.aspect.replace(":", " / ") }}
     >
@@ -91,20 +90,16 @@ function ShowcaseCard({
         src={item.video}
         poster={item.poster}
         playing={playing}
-        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+        sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+        className="transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
       />
       <span
         aria-hidden
         className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent"
       />
-      <span aria-hidden className="absolute inset-x-2 top-2 flex items-start justify-between gap-1">
-        <TierBadge tier={item.tier} onVideo />
-        <VideoChip>AI</VideoChip>
-      </span>
-      <span
-        aria-hidden
-        className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 text-left"
-      >
+      {/* The button's name is its visible text (title first, so screen readers start with it),
+          plus a few hidden words. No aria-label: it must contain what sighted people read. */}
+      <span className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 text-left">
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-white sm:text-base">
             {item.title}
@@ -113,10 +108,20 @@ function ShowcaseCard({
             {item.language} · {item.aspect}
           </span>
         </span>
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition-transform duration-300 group-hover:scale-110 sm:size-9">
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/20 transition-transform duration-300 group-hover:scale-110 sm:size-9"
+        >
           <PlayIcon className="size-4 fill-current" />
         </span>
       </span>
+      <span className="absolute inset-x-2 top-2 flex items-start justify-between gap-1">
+        <TierBadge tier={item.tier} onVideo />
+        <VideoChip>
+          AI<span className="sr-only">-generated</span>
+        </VideoChip>
+      </span>
+      <span className="sr-only">, {item.category}. Watch with sound.</span>
     </button>
   );
 }

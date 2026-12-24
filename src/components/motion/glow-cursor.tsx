@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from "motion/react";
+import { m, useMotionTemplate, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +50,7 @@ export function GlowCursor({ size = 520, className }: GlowCursorProps) {
   }, [reduceMotion, x, y, opacity]);
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       aria-hidden
       className={cn("pointer-events-none absolute inset-0 -z-10", className)}

@@ -9,7 +9,7 @@ import {
   LoaderCircleIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { wizardSteps } from "@config/ad-style";
@@ -245,7 +245,7 @@ export function AdWizard({
       {/* steps slide in from the side: don't let them widen the page on phones */}
       <div className="relative -mx-4 overflow-x-clip px-4 sm:-mx-6 sm:px-6">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
-          <motion.section
+          <m.section
             key={step.id}
             custom={direction}
             variants={slide}
@@ -279,7 +279,7 @@ export function AdWizard({
                 flush={flush}
               />
             )}
-          </motion.section>
+          </m.section>
         </AnimatePresence>
       </div>
 

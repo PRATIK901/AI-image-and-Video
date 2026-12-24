@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, m, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ export function AnimatedNumber({
   return (
     <span className={cn("tabular-nums", className)}>
       <span className="sr-only">{format(value)}</span>
-      <motion.span aria-hidden>{text}</motion.span>
+      <m.span aria-hidden>{text}</m.span>
     </span>
   );
 }

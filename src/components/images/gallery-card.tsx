@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import Image from "next/image";
 import { appHref, createAdHref, creativeHref } from "@config/app";
 import { animateOptions, imageTools, type AnimateSeconds } from "@config/images";
 import {
@@ -170,13 +171,14 @@ export function GalleryCard({ item, prices }: { item: GalleryItem; prices: Galle
             aria-label={label}
           />
         ) : ready ? (
-          // eslint-disable-next-line @next/next/no-img-element -- R2 file, any size
-          <img
+          // R2 file of any size (studio images are big): resized by next/image
+          <Image
             src={item.url!}
             alt={`${label}${item.productName ? ` of ${item.productName}` : ""}`}
-            loading="lazy"
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
             className={cn(
-              "size-full card-zoom object-cover",
+              "card-zoom object-cover",
               item.kind === "cutout" &&
                 "bg-[conic-gradient(var(--color-muted)_25%,transparent_0_50%,var(--color-muted)_0_75%,transparent_0)] bg-[length:16px_16px] object-contain",
             )}

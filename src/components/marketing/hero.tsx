@@ -5,7 +5,6 @@ import { HeroForm } from "@/components/marketing/hero-form";
 import { socialNetworks } from "@/components/marketing/social-icons";
 import { VideoWall } from "@/components/marketing/video-wall";
 import { AnimatedGradient } from "@/components/motion/animated-gradient";
-import { FadeIn } from "@/components/motion/fade-in";
 import { GlowCursor } from "@/components/motion/glow-cursor";
 import { Badge } from "@/components/ui/badge";
 
@@ -28,39 +27,37 @@ export function Hero() {
 
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pt-12 lg:pb-20">
         <div className="text-center lg:text-left">
-          <FadeIn>
+          <div className="animate-rise motion-reduce:animate-none">
             <Badge variant="new">
               <SparklesIcon data-icon="inline-start" />
               {badge}
             </Badge>
-          </FadeIn>
+          </div>
 
-          <FadeIn delay={0.08}>
-            <h1 className="mt-5 text-[2.6rem] leading-[1.05] font-bold text-balance sm:text-6xl lg:text-[4.1rem]">
-              {headline.start}{" "}
-              <span className="text-brand-gradient">
-                {/* Each word stays on one line, so "scroll-stopping" never breaks at the hyphen. */}
-                {headline.highlight.split(" ").map((word, index) => (
-                  <Fragment key={word}>
-                    {index > 0 && " "}
-                    <span className="whitespace-nowrap">{word}</span>
-                  </Fragment>
-                ))}
-              </span>
-            </h1>
-          </FadeIn>
+          {/* The headline and subheadline show at once (no fade): they are the first thing
+              people read, and what Lighthouse times as the "largest contentful paint". */}
+          <h1 className="mt-5 text-[2.6rem] leading-[1.05] font-bold text-balance sm:text-6xl lg:text-[4.1rem]">
+            {headline.start}{" "}
+            <span className="text-brand-gradient">
+              {/* Each word stays on one line, so "scroll-stopping" never breaks at the hyphen. */}
+              {headline.highlight.split(" ").map((word, index) => (
+                <Fragment key={word}>
+                  {index > 0 && " "}
+                  <span className="whitespace-nowrap">{word}</span>
+                </Fragment>
+              ))}
+            </span>
+          </h1>
 
-          <FadeIn delay={0.16}>
-            <p className="mx-auto mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg lg:mx-0">
-              {subheadline}
-            </p>
-          </FadeIn>
+          <p className="mx-auto mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg lg:mx-0">
+            {subheadline}
+          </p>
 
-          <FadeIn delay={0.24} className="mx-auto mt-8 max-w-xl lg:mx-0">
+          <div className="mx-auto mt-8 max-w-xl animate-rise [animation-delay:100ms] motion-reduce:animate-none lg:mx-0">
             <HeroForm />
-          </FadeIn>
+          </div>
 
-          <FadeIn delay={0.32}>
+          <div className="animate-rise [animation-delay:180ms] motion-reduce:animate-none">
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-muted-foreground lg:justify-start">
               <span>{trust.label}</span>
               <ul className="flex flex-wrap justify-center gap-2">
@@ -78,9 +75,9 @@ export function Hero() {
                 })}
               </ul>
             </div>
-          </FadeIn>
+          </div>
 
-          <FadeIn delay={0.4}>
+          <div className="animate-rise [animation-delay:260ms] motion-reduce:animate-none">
             <dl className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3 lg:mx-0">
               {stats.map((stat) => (
                 <div
@@ -94,12 +91,12 @@ export function Hero() {
                 </div>
               ))}
             </dl>
-          </FadeIn>
+          </div>
         </div>
 
-        <FadeIn delay={0.2} y={32}>
+        <div className="animate-rise [animation-delay:150ms] motion-reduce:animate-none">
           <VideoWall />
-        </FadeIn>
+        </div>
       </div>
     </section>
   );

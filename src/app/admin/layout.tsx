@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { MediaPreconnect } from "@/components/ads/media-preconnect";
 import { getCurrentUser } from "@/server/account";
 import { isAdminEmail } from "@/server/admin";
 
@@ -14,6 +15,7 @@ async function AdminMenu() {
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <>
+      <MediaPreconnect />
       <Suspense fallback={null}>
         <AdminMenu />
       </Suspense>
