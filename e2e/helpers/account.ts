@@ -30,7 +30,8 @@ export async function signUpAndOnboard(page: Page, email: string) {
   await page.getByRole("radio", { name: /Beauty & skincare/ }).check();
   await page.getByRole("button", { name: onboardingContent.next }).click();
   // 3. Before you start: both declarations
-  for (const box of await page.getByRole("checkbox").all()) await box.check();
+  await page.locator("#onboarding-acceptAiContent").check();
+  await page.locator("#onboarding-acceptAcceptableUse").check();
   await page.getByRole("button", { name: onboardingContent.finish }).click();
 
   const ready = page.getByRole("link", { name: onboardingContent.continue });

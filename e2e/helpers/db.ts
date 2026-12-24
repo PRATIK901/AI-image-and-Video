@@ -45,7 +45,7 @@ export async function workspaceOf(email: string) {
 export async function jobsOf(projectId: string) {
   const { data, error } = await db()
     .from("jobs")
-    .select("id, step, status, credits_reserved, provider_request_id")
+    .select("id, step, status, provider, credits_reserved, provider_request_id")
     .eq("ad_project_id", projectId);
   if (error) throw new Error(error.message);
   return data;

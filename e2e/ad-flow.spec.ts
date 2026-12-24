@@ -37,7 +37,12 @@ async function createAd(): Promise<{ adId: string; price: number }> {
   await next("Presenter");
   await page.getByRole("button", { name: "Choose Test Presenter" }).first().click();
   await next("Voice & language");
-  await page.getByRole("radio", { name: /Test Voice/ }).check({ force: true });
+  // the radio itself is visually hidden: click its label
+  await page
+    .getByRole("radio", { name: /Test Voice/ })
+    .locator("xpath=..")
+    .click();
+  await expect(page.getByRole("radio", { name: /Test Voice/ })).toBeChecked();
   await next("Style");
   await next("Formats");
   await next("Review");
@@ -88,17 +93,25 @@ test("create an ad: webhooks finish it, it shows in the library, credits are tak
   expect(jobs.length).toBeGreaterThan(0);
   expect(jobs.filter((job) => job.status !== "succeeded")).toEqual([]);
 
-  // fal sent each webhook twice; the app accepted both and finished each job once
-  const state = await fakeState();
-  for (const job of jobs) {
-    const deliveries = state.webhooks.filter(
-      (hook) => hook.requestId === job.provider_request_id && hook.status === 200,
-    );
-    expect(deliveries.length, `webhooks of ${job.step}`).toBeGreaterThanOrEqual(2);
-  }
+  // fal sent each webhook twice; the app accepted both (200) and finished each job once
+  const falJobs = jobs.filter((job) => job.provider === "fal");
+  expect(falJobs.length).toBeGreaterThan(0);
+  await waitFor(
+    "both copies of every webhook",
+    async () => {
+      const { webhooks } = await fakeState();
+      return falJobs.every(
+        (job) =>
+          webhooks.filter(
+            (hook) => hook.requestId === job.provider_request_id && hook.status === 200,
+          ).length >= 2,
+      );
+    },
+    30_000,
+  );
   const ledger = await ledgerOfJobs(jobs.map((job) => job.id));
   expect(ledger.filter((row) => row.type === "refund")).toEqual([]);
-  for (const job of jobs) {
+  for (const job of jobs.filter((job) => job.credits_reserved > 0)) {
     expect(ledger.filter((row) => row.job_id === job.id && row.type === "commit")).toHaveLength(1);
   }
   expect(jobs.reduce((sum, job) => sum + job.credits_reserved, 0)).toBe(price);
