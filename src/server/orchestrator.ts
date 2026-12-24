@@ -29,6 +29,7 @@ import {
 import {
   asJson,
   avatarInput,
+  presenterBilledSeconds,
   brollInput,
   jobFile,
   jobSeconds,
@@ -55,6 +56,7 @@ import { writeBrollPrompts } from "@/server/broll-prompts";
 import { failJob, JobError, prepareJob, submitJob } from "@/server/jobs";
 import { getEnabledModels, getTierPreset } from "@/server/models";
 import { notifyAdFinished } from "@/server/notifications";
+import { presenterAudioUrl } from "@/server/presenter-audio";
 import { speechInput } from "@/server/tts";
 
 // The ad orchestrator: turns an ad project into finished ads.
@@ -412,7 +414,8 @@ async function buildPlan(project: Project, existing: Pick<JobRow, "step" | "inpu
       input = avatarInput(avatarModel.endpoint_id, {
         imageUrl: getPublicUrl(presenter.source_image_key),
       });
-      uses(item.step, avatarModel, speakingSeconds(text, draft.language, draft.speed));
+      const said = speakingSeconds(text, draft.language, draft.speed);
+      uses(item.step, avatarModel, presenterBilledSeconds(avatarModel.endpoint_id, said));
     } else {
       modelId = brollModel.id;
       input = brollInput(brollModel.endpoint_id, {
@@ -529,7 +532,9 @@ export async function advanceAd(projectId: string) {
       continue;
     }
     try {
-      await submitJob(job.id, audio ? { audio_url: audio.url } : {});
+      // short voice-overs get silence added for presenter models that need it (H3: 5 s)
+      const audioUrl = audio ? await presenterAudioUrl(job.id, audio) : null;
+      await submitJob(job.id, audioUrl ? { audio_url: audioUrl } : {});
     } catch (error) {
       // the provider refused: that job is failed + refunded, the ad shows "Needs retry"
       if (!(error instanceof JobError)) throw error;

@@ -39,14 +39,14 @@ We do **NOT** run GPUs. We resell AI models from **fal.ai** and **Prodia** via t
 
 ## 4. What we sell (credits) and our approximate cost
 
-| Product                     | What it uses                                                       | Our cost | Credits |
-| --------------------------- | ------------------------------------------------------------------ | -------- | ------- |
-| Standard ad 20s             | Flashtalk presenter + MiniMax voice + two Kling 3.0 Standard clips | ~₹111    | 200     |
-| HD ad 20s                   | Kling AI Avatar v2 Standard + same B-roll                          | ~₹175    | 400     |
-| Premium ad 20s              | Kling AI Avatar v2 Pro + two Kling 3.0 clips                       | ~₹335    | 1,000   |
-| Extra hook variation        | New first 5s                                                       | ₹10–30   | 50      |
-| Product image set           | 4 images, Seedream 4.5                                             | ~₹15     | 40      |
-| Same ad in another language | Kling LipSync + new voice                                          | ~₹10     | 50      |
+| Product                     | What it uses                                                                  | Our cost | Credits |
+| --------------------------- | ----------------------------------------------------------------------------- | -------- | ------- |
+| Standard ad 20s             | H3 Max Lip Sync 480p presenter + MiniMax voice + two Kling 3.0 Standard clips | ~₹164    | 200     |
+| HD ad 20s                   | Kling AI Avatar v2 Standard + same B-roll                                     | ~₹175    | 400     |
+| Premium ad 20s              | Kling AI Avatar v2 Pro + two Kling 3.0 clips                                  | ~₹335    | 1,000   |
+| Extra hook variation        | New first 5s                                                                  | ₹10–30   | 50      |
+| Product image set           | 4 images, Seedream 4.5                                                        | ~₹15     | 40      |
+| Same ad in another language | Kling LipSync + new voice                                                     | ~₹10     | 50      |
 
 ---
 
@@ -56,7 +56,7 @@ All via **fal.ai** unless noted.
 **ALWAYS verify current endpoint IDs and prices in the fal docs before coding — they change.**
 
 - **Talking avatars:**
-  - `fal-ai/flashtalk` — $0.02/s (**deprecated on fal as of 2026-12-17** — pick a replacement Standard model)
+  - `minimax/h3-max/lip-sync/image-to-video` (H3 Max Lip Sync, Standard tier, sent at `480P`) — $0.05/s at 480p, ×1.2 for audio over 15 s; needs **at least 5 s of audio** (short hooks are padded with silence by `src/server/presenter-audio.ts`) (checked 2026-12-24; replaced `fal-ai/flashtalk`, deprecated on fal 2026-12-17, now switched off)
   - `fal-ai/kling-video/ai-avatar/v2/standard` — $0.0562/s
   - `fal-ai/kling-video/ai-avatar/v2/pro` — $0.115/s
   - `fal-ai/bytedance/omnihuman/v1.5` — $0.16/s

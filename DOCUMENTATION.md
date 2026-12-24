@@ -1598,11 +1598,11 @@ Two small server-only helpers on OpenRouter. The model comes from `OPENROUTER_MO
 
 **Ad tier presets** (`ad_tier_presets` table, one row per tier; change them in the script's `presets` list and re-run):
 
-| Tier     | Presenter (price)                 | Voice                    | B-roll                     |
-| -------- | --------------------------------- | ------------------------ | -------------------------- |
-| Standard | FlashTalk (200 credits)           | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Standard |
-| HD       | Kling AI Avatar v2 Standard (400) | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Standard |
-| Premium  | Kling AI Avatar v2 Pro (1,000)    | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Pro      |
+| Tier     | Presenter (price)                  | Voice                    | B-roll                     |
+| -------- | ---------------------------------- | ------------------------ | -------------------------- |
+| Standard | H3 Max Lip Sync 480p (200 credits) | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Standard |
+| HD       | Kling AI Avatar v2 Standard (400)  | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Standard |
+| Premium  | Kling AI Avatar v2 Pro (1,000)     | MiniMax Speech 2.8 Turbo | 2 × 5 s Kling 3.0 Pro      |
 
 The database refuses a preset with the wrong kind of model (e.g. a voice model as presenter), won't delete a model a preset uses, and `getTierPreset` refuses a preset whose model is switched off.
 
@@ -1610,7 +1610,8 @@ The database refuses a preset with the wrong kind of model (e.g. a voice model a
 
 | Model (slug)                                               | Provider id                                         | Our cost                                  | Credits         | Status                                                                                                                                            |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FlashTalk (`flashtalk`)                                    | `fal-ai/flashtalk`                                  | $0.02 / s                                 | 200, hook 50    | ✅ confirmed — ⚠ **deprecated on fal**                                                                                                            |
+| H3 Max Lip Sync 480p (`h3-max-lip-sync-480p`)              | `minimax/h3-max/lip-sync/image-to-video`            | $0.05 / s at 480p (×1.2 over 15 s)        | 200, hook 50    | ✅ confirmed 2026-12-24 — Standard presenter; audio at least 5 s (short hooks padded); no `fal-ai/` prefix                                        |
+| FlashTalk (`flashtalk`, switched off)                      | `fal-ai/flashtalk`                                  | $0.02 / s                                 | 200, hook 50    | ⚠ **deprecated on fal** (2026-12-17); replaced by H3 on 2026-12-24, kept for old jobs                                                             |
 | Kling AI Avatar v2 Standard                                | `fal-ai/kling-video/ai-avatar/v2/standard`          | $0.0562 / s                               | 400, hook 50    | ✅ confirmed                                                                                                                                      |
 | Kling AI Avatar v2 Pro                                     | `fal-ai/kling-video/ai-avatar/v2/pro`               | $0.115 / s                                | 1000, hook 50   | ✅ confirmed                                                                                                                                      |
 | OmniHuman 1.5 (switched off)                               | `fal-ai/bytedance/omnihuman/v1.5`                   | $0.16 / s                                 | 1000, hook 50   | ✅ confirmed (an old fal docs page still says $0.14)                                                                                              |
@@ -1632,13 +1633,13 @@ The database refuses a preset with the wrong kind of model (e.g. a voice model a
 
 **What an ad really costs us** (20 s presenter, ~350-character voice-over, 2 × 5 s B-roll; at ~₹88 per $; script cost is tiny). A credit earns us ₹1.00 (Starter), ₹0.91 (Growth) or ₹0.83 (Agency). The presets first used Seedance 2.0 Fast as CLAUDE.md said; on 2026-12-17 Standard and HD were switched to Kling 3.0 Standard (last column = today):
 
-| Tier (credits)  | Our cost with Seedance B-roll | Revenue per ad | Result                | Today: Kling 3.0 Standard B-roll |
-| --------------- | ----------------------------- | -------------- | --------------------- | -------------------------------- |
-| Standard (200)  | ~$2.84 ≈ ₹250                 | ₹167–200       | **loss of ₹50–83/ad** | ~$1.26 ≈ ₹111 → profit ₹56–89    |
-| HD (400)        | ~$3.56 ≈ ₹314                 | ₹333–400       | thin: ₹19–86 profit   | ~$1.99 ≈ ₹175 → profit ₹158–225  |
-| Premium (1,000) | ~$3.44 ≈ ₹303                 | ₹833–1,000     | healthy               | —                                |
+| Tier (credits)  | Our cost with Seedance B-roll | Revenue per ad | Result                | Today: Kling 3.0 Standard B-roll                                                            |
+| --------------- | ----------------------------- | -------------- | --------------------- | ------------------------------------------------------------------------------------------- |
+| Standard (200)  | ~$2.84 ≈ ₹250                 | ₹167–200       | **loss of ₹50–83/ad** | ~$1.87 ≈ ₹164 → profit ₹3–36 (H3 480p presenter since 2026-12-24; was ~₹111 with FlashTalk) |
+| HD (400)        | ~$3.56 ≈ ₹314                 | ₹333–400       | thin: ₹19–86 profit   | ~$1.99 ≈ ₹175 → profit ₹158–225                                                             |
+| Premium (1,000) | ~$3.44 ≈ ₹303                 | ₹833–1,000     | healthy               | —                                                                                           |
 
-Seedance 2.0 Fast ($0.2419/s) was the problem: two 5-second clips cost ~₹213, more than CLAUDE.md's whole ~₹60 budget for a Standard ad, and a free trial (3 Standard ads) would have cost ~₹750 (now ~₹330). Our real costs are still higher than CLAUDE.md's first estimates (~₹111 vs ~₹60 for Standard): keep an eye on margins, especially at Agency prices.
+Seedance 2.0 Fast ($0.2419/s) was the problem: two 5-second clips cost ~₹213, more than CLAUDE.md's whole ~₹60 budget for a Standard ad, and a free trial (3 Standard ads) would have cost ~₹750 (now ~₹330). Our real costs are still higher than CLAUDE.md's first estimates (~₹164 vs ~₹60 for Standard): keep an eye on margins, especially at Agency prices, where a Standard ad now earns only ~₹3 over its cost. A 30 s Standard ad has a body over 15 s, which H3 bills at 1.2×: it can cost slightly more than it earns at Agency prices. Each extra hook (50 credits) costs ~$0.28 ≈ ₹24 (at least 5.5 s of presenter) — check the real numbers on `/admin` after the first weeks.
 
 ### Database (Supabase) — tables and security
 
@@ -2380,7 +2381,7 @@ There is no page for these yet, so they are tested in the terminal:
 - **Database: `select('*')` fails on `models`, `jobs`, `payments` and `reports`** for signed-in users ("permission denied"), because they hide some columns (our costs, raw payment data, reporter email). Ask for the columns you need by name, e.g. `.from("models").select("id, name, credits, badge")`. The server's admin client (service role) can read everything.
 - **Database: only the server writes credits, jobs, models, payments.** Use the admin client (`src/lib/supabase/admin.ts`, service role) in trusted server code; never give users a way to insert ledger rows.
 - **Change credits only through `src/server/credits.ts`** (the Postgres functions), never with a direct `insert into credit_ledger`: the functions lock the workspace, check the balance and trial rules, and make retries safe. Only exception: the free trial, written by `complete_onboarding`.
-- **FlashTalk (our Standard presenter) is deprecated on fal** ("This endpoint is deprecated … no longer supported", checked 2026-12-17). It still has a price ($0.02/s), but choose a replacement Standard model before building ad generation: change the `flashtalk` row in a new migration (endpoint, cost) and keep its credits at 200.
+- **The Standard presenter is H3 Max Lip Sync at 480p** (`minimax/h3-max/lip-sync/image-to-video`, since 2026-12-24; FlashTalk was deprecated on fal and is switched off). H3 refuses audio shorter than 5 s, so `src/server/presenter-audio.ts` sends it a copy of short voice-overs with silence added (`padMp3()`, `src/lib/mp3-pad.ts`; saved as `jobs/<job id>/voice-padded.mp3`). The finished ad still uses the original voice-over and the worker cuts the clip to its length, so the silence never shows. Its pages disagree on long audio (landing page: cut at 15 s; API page: up to 15 minutes): test a 30 s Standard ad before relying on it.
 - **Kling LipSync costs more than the brief said, and takes only short clips.** fal bills **$0.014 per second** of input video (rounded up to 5 s), not per 5 s, and accepts **2–10 s** clips. A 20 s ad is lip-synced in 2–3 parts (built in Prompt 33, see "Translations cost us more" below for the real numbers).
 - **Don't put Seedance 2.0 Fast back into a preset** without redoing the maths: at $0.2419/s it made Standard ads lose money (see "AI model catalog" → "What an ad really costs us").
 - **Changing a model or preset:** in `/admin/models` (logged), then copy the change into `scripts/seed-models.ts`; never in the Supabase dashboard. Keep avatar / lip-sync / image credits equal to `creditCosts` in `config/pricing.ts`.
@@ -2473,7 +2474,7 @@ There is no page for these yet, so they are tested in the terminal:
 - **The two fal models for presenters were chosen on 2026-12-18:** Wan 2.2 (cheaper per clip in the past) is being removed from fal on 2027-01-04, and Kling's shortest clip is 5 s ($0.21). If fal changes prices or removes LTX 0.9.8, update `src/lib/presenter-generation.ts`.
 - **Speaking speeds are estimates** (`config/scripts.ts`: English 2.5, Hindi 2.3, Hinglish 2.4 words per second). Once real AI voices are connected, time a few voice-overs and adjust them: the length warnings and the writer's word targets both use them.
 - **Scripts are free (no credits)**: each "Write scripts" costs us a tiny fraction of a cent on OpenRouter. They are rate-limited per user and IP (see "Abuse protection").
-- ⚠ **fal no longer supports `fal-ai/flashtalk`** (its page says "This model is no longer supported", checked 2026-12-18), and it is the **Standard** tier's presenter model. Standard ads (and every free-trial ad) will fail at the Presenter step until the Standard preset gets another presenter model in `scripts/seed-models.ts` (then `npm run db:seed-models`). Failed parts are refunded, and **Retry** uses the new model. Kling AI Avatar v2 Standard ($0.0562/s) works the same way but costs more: it is a pricing decision.
+- **`fal-ai/flashtalk` is retired** (deprecated on fal; replaced by H3 Max Lip Sync 480p on 2026-12-24, see "AI model catalog"). Its row stays switched off because old jobs point to it. Old Standard ads whose presenter step failed can use **Retry**: it uses the new model.
 - **Ads stop at "Assembly — waiting" until a render worker runs** (on your computer: `cd worker && npm run dev`; in production: Railway). The task's input shape is `RenderTaskInput` (`src/lib/generation-inputs.ts`, `version: 1`): change it together with `/worker`.
 - **The worker reuses app files** (`src/lib/brand-kit.ts`, `uploads.ts`, `generation-inputs.ts`, `config/brand-kit.ts`) through esbuild. Keep those files free of Next.js / server-only imports, or the worker build breaks. A change there needs a worker redeploy too (Railway watch paths include `src/lib/**` and `config/**`).
 - **No music until you upload tracks** to R2 (`music/<mood>.mp3`). Only use music you have the rights to use in ads.
@@ -2490,6 +2491,21 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### 2026-12-24 — Standard presenter: FlashTalk → H3 Max Lip Sync (480p)
+
+- **Request:** replace `fal-ai/flashtalk` (deprecated on fal) with a new Standard presenter model.
+- **Checked on fal (2026-12-24):** FlashTalk's page says "This endpoint is deprecated. This model is no longer supported." H3 Max Lip Sync (`minimax/h3-max/lip-sync/image-to-video`, no `fal-ai/` prefix) is live: $0.05/s at 480p ($0.08 768p, $0.16 1080p), ×1.2 for audio over 15 s; inputs `image_url`, `audio_url` (**at least 5 s**), `resolution` (`480P` | `768P` | `1080P` | `2K`, default 768P), `enable_transcription`, `seed`, `enable_safety_checker`; output `video.url` + `duration`. Its landing page says audio over 15 s is cut, its API page says up to 15 minutes (not settled: test a 30 s ad). Portrait output isn't described ("the supported aspect ratio nearest the image"). Also compared: VEED Fabric 1.0 ($0.08/s at 480p), Kling AI Avatar v2 Standard ($0.0562/s, already HD).
+- **Decided with the owner:** H3 Max at 480p; Standard stays at 200 credits (50 per extra hook). Our cost per 20 s Standard ad: ~₹164 (was ~₹111); revenue ₹167–200, so the Agency plan's margin is thin.
+- **Built:**
+  - `scripts/seed-models.ts`: new model `h3-max-lip-sync-480p` (Standard preset's presenter); `flashtalk` switched off (kept: old jobs point to it). Applied to the development database (`npm run db:seed-models -- --overwrite`: the only differences were this change).
+  - `src/lib/generation-inputs.ts`: H3 is sent `resolution: "480P"`; `presenterAudioMinSeconds()` (5.5 s for H3) and `presenterBilledSeconds()` (cost estimate: at least 5.5 s, ×1.2 over 15 s).
+  - Short voice-overs (most hooks) are padded: `src/lib/mp3-pad.ts` adds silent MP3 frames (no re-encoding; drops the Xing/Info length frame and tags so the new length is read). `src/server/presenter-audio.ts` saves the copy as `jobs/<job id>/voice-padded.mp3` and `advanceAd()` sends it to H3. The ad keeps the original voice-over and the worker cuts the clip to its length, so the silence never shows; if padding can't run, the original is sent (H3 refuses it → refund, "Needs retry").
+  - Changelog entry `2026-12-24-standard-presenter`.
+- **Checked with real FFmpeg:** padded MP3s (MPEG-1 32 kHz mono CBR, 44.1 kHz stereo VBR, MPEG-2 24 kHz) decode with no errors at the new length; the speech is unchanged (same peak level) and the added part is silent (−91 dB).
+- **Files:** new `src/lib/mp3-pad.ts` + test, `src/server/presenter-audio.ts` + test; changed `scripts/seed-models.ts`, `src/lib/generation-inputs.ts` + test, `src/server/orchestrator.ts` + test, `config/changelog.ts`, `CLAUDE.md` (§4, §5), `LAUNCH.md`, this file.
+- **Production:** `npm run prod:seed-models -- --overwrite` (after checking that it lists only the flashtalk / Standard preset differences). No new env variables, no new paid service (still fal).
+- **Not yet tested with a real fal call** (costs money): make one Standard ad of each length after deploying and check the framing and lip-sync.
 
 ### Prompt 48 — 2026-12-24 — Beta program, launch checklist, top-10 review
 

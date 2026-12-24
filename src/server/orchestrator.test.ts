@@ -152,6 +152,9 @@ vi.mock("@/server/models", () => ({
   }),
 }));
 vi.mock("@/server/tts", () => ({ speechInput: (text: string) => ({ prompt: text }) }));
+vi.mock("@/server/presenter-audio", () => ({
+  presenterAudioUrl: async (_jobId: string, voice: { url: string }) => voice.url,
+}));
 vi.mock("@/server/broll-prompts", () => ({
   writeBrollPrompts: async () => ["new prompt 1", "new prompt 2"],
 }));
@@ -260,7 +263,12 @@ beforeEach(() => {
         cost_usd_per_unit: 0.06,
         unit_size: 1000,
       },
-      { id: "m-avatar", endpoint_id: "fal-ai/flashtalk", cost_usd_per_unit: 0.02, unit_size: 1 },
+      {
+        id: "m-avatar",
+        endpoint_id: "minimax/h3-max/lip-sync/image-to-video",
+        cost_usd_per_unit: 0.05,
+        unit_size: 1,
+      },
       {
         id: "m-broll",
         endpoint_id: "fal-ai/kling-video/v3/standard/image-to-video",

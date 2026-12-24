@@ -117,8 +117,10 @@ models.
 - [ ] A failed job refunds its credits (Billing → history shows the refund).
 - [ ] Festival dates in `config/templates.ts` cover the next 12 months (lunar festivals: add next
       year's dates every year).
-- [ ] `CLAUDE.md` §5 models re-checked on fal: `fal-ai/flashtalk` was deprecated on 2026-12-17 —
-      Standard ads need a replacement before launch ("Top 10", item 1).
+- [x] Standard presenter replaced: `fal-ai/flashtalk` (deprecated) → H3 Max Lip Sync 480p
+      (2026-12-24). Still to do: one real Standard ad of each length (15 / 20 / 30 s) in
+      production, checking the portrait framing and that a 30 s body isn't cut at 15 s.
+- [ ] `CLAUDE.md` §5 models re-checked on fal (ids and prices change).
 
 ## 9. Launch day
 
@@ -136,10 +138,9 @@ models.
 
 From a review of the whole project on 2026-12-24, most important first.
 
-1. **Replace the Standard presenter model.** `fal-ai/flashtalk` is deprecated on fal
-   (2026-12-17), and every Standard ad (and so every free trial) uses it. Pick a replacement on
-   fal, add its inputs in `src/lib/generation-inputs.ts` with a test, re-check our cost per ad
-   (CLAUDE.md §4: ~₹111) against the 200-credit price, and update `scripts/seed-models.ts`.
+1. ~~**Replace the Standard presenter model.**~~ Done 2026-12-24: H3 Max Lip Sync at 480p
+   (~₹164 per 20 s ad, price kept at 200 credits). Left: test real Standard ads of every length
+   (portrait framing, 30 s bodies), and watch the Agency-plan margin (about ₹3 per Standard ad).
 2. **Take payments for real.** Today buy buttons show "Payments coming soon" and payments are
    typed in by hand at `/admin/billing`. Integrate a payment company through the
    `PaymentProvider` layer (Razorpay is the usual choice for INR / UPI), with GST invoices, and

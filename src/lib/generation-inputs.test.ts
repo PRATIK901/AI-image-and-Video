@@ -12,6 +12,9 @@ import {
   safetyCheckInput,
   safetyEndpoints,
   safetyFlags,
+  h3LipSyncEndpoint,
+  presenterAudioMinSeconds,
+  presenterBilledSeconds,
   transcriptInput,
 } from "./generation-inputs";
 
@@ -20,10 +23,29 @@ describe("avatarInput", () => {
     expect(avatarInput("fal-ai/kling-video/ai-avatar/v2/pro", { imageUrl: "i.png" })).toEqual({
       image_url: "i.png",
     });
-    expect(avatarInput("fal-ai/flashtalk", { imageUrl: "i.png", audioUrl: "a.mp3" })).toEqual({
+    expect(
+      avatarInput("fal-ai/kling-video/ai-avatar/v2/standard", {
+        imageUrl: "i.png",
+        audioUrl: "a.mp3",
+      }),
+    ).toEqual({ image_url: "i.png", audio_url: "a.mp3" });
+  });
+
+  it("sends the Standard presenter (H3 Max Lip Sync) at 480p, with at least 5 s of audio", () => {
+    expect(avatarInput(h3LipSyncEndpoint, { imageUrl: "i.png", audioUrl: "a.mp3" })).toEqual({
       image_url: "i.png",
       audio_url: "a.mp3",
+      resolution: "480P",
     });
+    expect(presenterAudioMinSeconds(h3LipSyncEndpoint)).toBeGreaterThanOrEqual(5);
+    expect(presenterAudioMinSeconds("fal-ai/kling-video/ai-avatar/v2/pro")).toBe(0);
+    // what we pay: at least the padded length, 1.2× above 15 s (others: what is said)
+    expect(presenterBilledSeconds(h3LipSyncEndpoint, 3)).toBe(5.5);
+    expect(presenterBilledSeconds(h3LipSyncEndpoint, 12)).toBe(12);
+    expect(presenterBilledSeconds(h3LipSyncEndpoint, 20)).toBe(24);
+    expect(presenterBilledSeconds("fal-ai/kling-video/ai-avatar/v2/pro", 3)).toBe(3);
+    // the deprecated model isn't sent any more
+    expect(() => avatarInput("fal-ai/flashtalk", { imageUrl: "i.png" })).toThrow();
   });
 
   it("refuses models it doesn't know", () => {

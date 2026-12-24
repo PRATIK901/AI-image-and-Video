@@ -4,8 +4,16 @@ import type { Database, Json } from "@/lib/supabase/types";
 // What each kind of model is sent, what we read back from a finished job, and the render
 // task the worker gets. Pure (tested in generation-inputs.test.ts).
 // Checked on fal's API pages on 2026-12-18:
-//   presenter (fal-ai/kling-video/ai-avatar/v2/*, fal-ai/flashtalk)  in: image_url, audio_url
-//                                                                    out: video.url, duration (s)
+//   presenter (fal-ai/kling-video/ai-avatar/v2/*)  in: image_url, audio_url
+//                                                   out: video.url, duration (s)
+// Checked on fal's API page on 2026-12-24 (Standard presenter; replaced the deprecated
+// fal-ai/flashtalk):
+//   presenter (minimax/h3-max/lip-sync/image-to-video)  in: image_url (aspect 0.4–2.5),
+//             audio_url (at least 5 s: shorter voice-overs get silence added, see
+//             presenterAudioMinSeconds), resolution 480P | 768P | 1080P | 2K (default 768P),
+//             enable_transcription, seed, enable_safety_checker   out: video.url, duration (s)
+//             $0.05/s at 480p ×1.2 above 15 s. Its landing page says audio is cut at 15 s, its
+//             API page says up to 15 minutes: test a 30 s ad before relying on long bodies.
 //   B-roll (fal-ai/kling-video/v3/*/image-to-video)  in: start_image_url, prompt, duration "3"–"15",
 //                                                     generate_audio, negative_prompt
 //                                                     out: video.url
@@ -31,8 +39,11 @@ import type { Database, Json } from "@/lib/supabase/types";
 
 type AdFormat = Database["public"]["Enums"]["ad_format"];
 
+/** The Standard presenter model (MiniMax H3 Max Lip Sync on fal), sent at 480p. */
+export const h3LipSyncEndpoint = "minimax/h3-max/lip-sync/image-to-video";
+
 const isAvatarModel = (endpoint: string) =>
-  endpoint === "fal-ai/flashtalk" ||
+  endpoint === h3LipSyncEndpoint ||
   endpoint.startsWith("fal-ai/kling-video/ai-avatar/") ||
   endpoint.startsWith("fal-ai/bytedance/omnihuman/");
 
@@ -46,7 +57,28 @@ export function avatarInput(endpoint: string, options: { imageUrl: string; audio
     image_url: options.imageUrl,
     // filled in when the voice-over is ready (the job waits until then)
     ...(options.audioUrl && { audio_url: options.audioUrl }),
+    // Standard: the cheapest size (the worker scales every clip to the ad's format anyway)
+    ...(endpoint === h3LipSyncEndpoint && { resolution: "480P" }),
   };
+}
+
+/**
+ * The shortest voice-over a presenter model takes (0 = no limit). Shorter ones are sent with
+ * silence added (padMp3); the worker cuts the clip back to the real voice-over's length.
+ */
+export function presenterAudioMinSeconds(endpoint: string): number {
+  // H3 refuses audio under 5 s; a little extra so rounding never lands under it
+  return endpoint === h3LipSyncEndpoint ? 5.5 : 0;
+}
+
+/**
+ * The presenter seconds we pay for when `seconds` are said (for cost estimates): H3 bills at
+ * least the padded length and 1.2× for audio over 15 s; the others bill what is said.
+ */
+export function presenterBilledSeconds(endpoint: string, seconds: number): number {
+  if (endpoint !== h3LipSyncEndpoint) return seconds;
+  const sent = Math.max(seconds, presenterAudioMinSeconds(endpoint));
+  return sent > 15 ? sent * 1.2 : sent;
 }
 
 /** B-roll clip: a product photo brought to life, no sound (music is added by the worker). */

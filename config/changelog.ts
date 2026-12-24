@@ -24,6 +24,17 @@ export const changelogTagLabels: Record<ChangelogTag, string> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-standard-presenter",
+    date: "2026-12-24",
+    title: "A new presenter model for Standard ads",
+    summary: "Standard ads (and free-trial ads) now use a newer lip-sync model for the presenter.",
+    items: [
+      "The presenter's lips follow the voice-over with a newer model.",
+      "Standard ads cost the same number of credits as before.",
+    ],
+    tag: "improved",
+  },
+  {
     id: "2026-12-24-beta",
     date: "2026-12-24",
     title: "The beta is open",

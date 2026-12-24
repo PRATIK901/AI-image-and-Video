@@ -35,8 +35,27 @@ type Tier = Database["public"]["Enums"]["ad_tier"];
 const models: ModelInsert[] = [
   // ---------- talking presenters (avatar) ----------
   {
-    // Confirmed $0.02/s. fal marks this endpoint DEPRECATED ("no longer supported"):
-    // pick a replacement Standard presenter before launch.
+    // Checked on fal on 2026-12-24 (replaces FlashTalk): $0.05/s at 480p (what we send),
+    // ×1.2 for audio over 15 s. Needs at least 5 s of audio: short hooks get silence added
+    // (src/server/presenter-audio.ts). Our cost per 20 s Standard ad: ~₹164 (was ~₹111).
+    slug: "h3-max-lip-sync-480p",
+    name: "H3 Max Lip Sync (480p)",
+    provider: "fal",
+    endpoint_id: "minimax/h3-max/lip-sync/image-to-video",
+    type: "avatar",
+    tier: "standard",
+    cost_usd_per_unit: 0.05,
+    unit: "second",
+    unit_size: 1,
+    credits: 200,
+    credits_per_hook: 50,
+    badge: "Fast",
+    description: "Standard AI presenter.",
+    sort_order: 10,
+  },
+  {
+    // DEPRECATED on fal ("no longer supported", seen 2026-12-17): off, kept because old jobs
+    // point to it. $0.02/s.
     slug: "flashtalk",
     name: "FlashTalk",
     provider: "fal",
@@ -49,8 +68,9 @@ const models: ModelInsert[] = [
     credits: 200,
     credits_per_hook: 50,
     badge: "Fast",
-    description: "Standard AI presenter.",
-    sort_order: 10,
+    description: "Standard AI presenter (retired).",
+    enabled: false,
+    sort_order: 11,
   },
   {
     // Confirmed $0.0562/s.
@@ -412,7 +432,7 @@ const presets: {
 }[] = [
   {
     tier: "standard",
-    avatar: "flashtalk",
+    avatar: "h3-max-lip-sync-480p",
     voice: "minimax-speech-2.8-turbo",
     broll: "kling-3.0-standard",
     brollClips: 2,
