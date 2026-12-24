@@ -14,10 +14,15 @@ export async function signUpAndOnboard(page: Page, email: string) {
   if (await banner.isVisible()) await banner.click();
 
   const since = new Date(Date.now() - 5_000);
-  await page.locator("#auth-email").fill(email);
+  // while the page streams in, the form can briefly exist twice: wait for the final one
+  const emailField = page.locator("#auth-email");
+  await expect(emailField).toHaveCount(1);
+  await emailField.fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   const code = await signInCode(email, since);
-  await page.locator("#auth-code").fill(code); // sends itself at 6 digits
+  const codeField = page.locator("#auth-code");
+  await expect(codeField).toHaveCount(1);
+  await codeField.fill(code); // sends itself at 6 digits
   await page.waitForURL("**/onboarding**");
 
   // 1. About you
