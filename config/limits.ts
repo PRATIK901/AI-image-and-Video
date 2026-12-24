@@ -33,7 +33,8 @@ export const rateLimits: Record<RateAction, RateRule> = {
     perUser: { trial: 10, starter: 40, growth: 80, agency: 150 },
     perIp: 300,
   },
-  // The free text model: write scripts, new hooks, translate a script.
+  // The free text model: write scripts, new hooks, translate a script, and the content check of
+  // words people save (products, caption edits, creatives).
   script: {
     did: "written a lot of scripts",
     windowSeconds: HOUR,

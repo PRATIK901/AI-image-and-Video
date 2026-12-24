@@ -82,6 +82,9 @@ export async function editCaptions(
 ): Promise<EditCaptionsResult> {
   const parsed = editSchema.safeParse({ variantId, lines });
   if (!parsed.success) return { error: "These captions can't be saved." };
+  // the new words go through the text model's content check
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     await editAdCaptions(workspace.id, parsed.data.variantId, parsed.data.lines, user.id);

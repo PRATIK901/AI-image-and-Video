@@ -318,6 +318,14 @@ All via **fal.ai** unless noted.
 - The full flow (`e2e/ad-flow.spec.ts`) needs Docker, so it runs only on GitHub Actions (never Docker on the owner's computer); it skips itself unless `flowBlocker()` sees a local Supabase. Test data comes only from `npm run test:e2e:seed` (refuses non-local databases). Prefer roles and visible text (from `config/`) over CSS classes; a changed button label or flow step must be changed in `e2e/` too.
 - Fixes for a red run are pushed to a branch and merged into `main` only when CI is green.
 
+**Security rules (built in Prompt 46):**
+
+- Signed-in users can call the database API directly: grant them only what the app does with their own client, and keep server-only writes on the admin client. Versions (`ad_variants`) and reports are never written by users; a started ad (`status <> 'draft'`) can only be renamed or shared by them (trigger `guard_ad_project_change`), so any other change to a started ad happens on the server. New user-written file-name columns get a "starts with `workspaces/<workspace_id>/`" check.
+- Every new table is added to `supabase/tests/security.test.sql` with a row of test data (the cross-team read check covers every table with `workspace_id` by itself; tables keyed otherwise need their own check). Run it after every RLS change.
+- Security headers live only in `src/lib/security-headers.ts` (CSP without nonces because of Cache Components; HSTS, `X-Frame-Options`, …). A new outside service the browser loads or calls must be added to the CSP there, with a test; check the browser console for CSP errors and Lighthouse Best Practices stays 100.
+- Every text a finished video shows is checked by `checkText()` before credits are spent (script, end-card text and the kit's `endCardKitTexts()`); text checks count as `slowDownFor("script")`.
+- Run `npm audit` (root and `worker/`) when adding packages; never apply a fix that downgrades a package's major version without asking. Accepted warnings are listed in DOCUMENTATION.md ("Security").
+
 ## 8. Design
 
 - Dark premium, video-first, like Higgsfield / Arcads

@@ -1,7 +1,8 @@
 import createMDX from "@next/mdx";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
-import { serverEnv } from "./src/lib/env.ts";
+import { publicEnv, serverEnv } from "./src/lib/env.ts";
+import { securityHeaders } from "./src/lib/security-headers.ts";
 
 /**
  * Stored files (R2_PUBLIC_URL) may be resized by next/image. Read when the app builds / starts:
@@ -15,8 +16,34 @@ function r2ImagePatterns(): URL[] {
   }
 }
 
+/** A setting's value, or null when it is empty or wrong (the headers then leave that host out). */
+function setting(read: () => string | undefined): string | null {
+  try {
+    return read() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** CSP, HSTS, X-Frame-Options… on every response (src/lib/security-headers.ts). */
+const headers = securityHeaders({
+  appUrl: publicEnv.NEXT_PUBLIC_APP_URL,
+  supabaseUrl: setting(() => publicEnv.NEXT_PUBLIC_SUPABASE_URL),
+  mediaUrl: setting(() => serverEnv.R2_PUBLIC_URL),
+  r2AccountId: setting(() => serverEnv.R2_ACCOUNT_ID),
+  posthogHost: setting(() => publicEnv.NEXT_PUBLIC_POSTHOG_HOST),
+  sentryDsn: setting(() => publicEnv.NEXT_PUBLIC_SENTRY_DSN),
+  // set by Next.js itself (not one of our settings): `next dev` needs eval() for React
+  dev: process.env.NODE_ENV === "development",
+});
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // don't announce the framework in an "X-Powered-By" header
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers }];
+  },
   partialPrefetching: true,
   // Lets the blog import .mdx files (posts live in src/content/blog/).
   pageExtensions: ["ts", "tsx", "mdx"],

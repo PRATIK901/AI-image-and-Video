@@ -11,6 +11,7 @@ import {
   selectedHooks,
   type AdDraft,
 } from "@/lib/ad-draft";
+import { endCardKitTexts } from "@/lib/brand-kit";
 import { adConfigSchema, type CreditEstimate } from "@/lib/credit-estimate";
 import { track } from "@/server/analytics";
 import { estimateCredits, getBalance, hasTrialOnly } from "@/server/credits";
@@ -175,13 +176,15 @@ export async function generateAd(
   }
 
   // Rule 6: the user may have edited the script, so check the final words again.
+  const kit = kits.find((item) => item.id === draft.brandKitId);
   const words = [
     ...selectedHooks(script).map((hook) => hook.text),
     script.body,
     script.cta,
-    // the end card's button text (from a template or typed in step 5)
-    ...(draft.endCard && draft.endCardText ? [draft.endCardText] : []),
-  ];
+    // everything the end card writes: its button text (from a template or typed in step 5) and
+    // the kit's name, button text, website and Instagram handle (saved without a check)
+    ...(draft.endCard ? [draft.endCardText, ...endCardKitTexts(kit)] : []),
+  ].filter((text): text is string => Boolean(text?.trim()));
   try {
     const check = await checkText(
       words.join("\n\n"),

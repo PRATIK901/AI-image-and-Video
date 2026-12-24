@@ -53,7 +53,7 @@ insert into public.brand_kits (id, workspace_id, name, is_default) values
 -- ---------- 1. the new columns accept good values and refuse bad ones ----------
 
 update public.brand_kits set
-  logo_dark_key = 'workspaces/x/logos/dark.png', accent_color = '#FF5A1F', cta_text = 'Order on WhatsApp',
+  logo_dark_key = 'workspaces/00000000-0000-4000-8000-0000000000a2/logos/dark.png', accent_color = '#FF5A1F', cta_text = 'Order on WhatsApp',
   end_card_style = 'gradient', instagram_handle = 'glow.labs_in', tone_of_voice = 'desi',
   font = 'baloo-2', website_url = 'https://glowlabs.in/shop'
   where id = '00000000-0000-4000-8000-000000000071';

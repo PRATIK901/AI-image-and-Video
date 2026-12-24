@@ -57,3 +57,20 @@ export function displayWebsite(url: string) {
     .replace(/^www\./, "")
     .replace(/\/$/, "");
 }
+
+/** The kit's own words an end card can show (checked with the script before an ad starts). */
+export function endCardKitTexts(
+  kit:
+    | {
+        name: string;
+        cta_text: string | null;
+        website_url: string | null;
+        instagram_handle: string | null;
+      }
+    | undefined,
+): string[] {
+  if (!kit) return [];
+  return [kit.name, kit.cta_text, kit.website_url, kit.instagram_handle].filter(
+    (text): text is string => Boolean(text?.trim()),
+  );
+}

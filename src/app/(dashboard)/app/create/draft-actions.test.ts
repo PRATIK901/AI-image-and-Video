@@ -27,11 +27,22 @@ const state = vi.hoisted(() => ({
   started: [] as unknown[],
   saved: [] as unknown[],
   alreadyStarted: false,
+  /** "down": the content check can't run */
+  moderation: "up" as "up" | "down",
+  checked: [] as string[],
 }));
 
 vi.mock("@/server/dashboard", () => ({
   getAppContext: async () => ({ user: { id: USER }, workspace: { id: WS, currency: "INR" } }),
-  listBrandKits: async () => [{ id: KIT }],
+  listBrandKits: async () => [
+    {
+      id: KIT,
+      name: "Glow Labs",
+      cta_text: "Grab yours",
+      website_url: "https://glowlabs.in",
+      instagram_handle: "glow.labs",
+    },
+  ],
 }));
 vi.mock("@/server/drafts", () => ({
   getProductName: async (_ws: string, id: string) => (id === PRODUCT ? "Glow Serum" : null),
@@ -58,10 +69,13 @@ vi.mock("@/server/credits", () => ({
   },
 }));
 vi.mock("@/server/llm", () => ({
-  moderateText: async () =>
-    state.allowed
+  moderateText: async (text: string) => {
+    if (state.moderation === "down") throw new Error("OpenRouter is down");
+    state.checked.push(text);
+    return state.allowed
       ? { allowed: true, reasons: [] }
-      : { allowed: false, reasons: [{ category: "medical_claim", detail: "Cures acne" }] },
+      : { allowed: false, reasons: [{ category: "medical_claim", detail: "Cures acne" }] };
+  },
 }));
 vi.mock("@/server/orchestrator", () => {
   class OrchestratorError extends Error {
@@ -116,6 +130,8 @@ beforeEach(() => {
     started: [],
     saved: [],
     alreadyStarted: false,
+    moderation: "up",
+    checked: [],
   });
 });
 
@@ -208,6 +224,30 @@ describe("generateAd", () => {
     expect(await generateAd(PROJECT, draft)).toMatchObject({
       step: 2,
       flags: [{ category: "medical_claim", detail: "Cures acne" }],
+    });
+    expect(state.started).toEqual([]);
+  });
+
+  it("checks the brand kit's end-card words with the script", async () => {
+    await generateAd(PROJECT, { ...draft, endCard: true, endCardText: "Order today" });
+    for (const words of [
+      "Order today",
+      "Glow Labs",
+      "Grab yours",
+      "https://glowlabs.in",
+      "glow.labs",
+    ]) {
+      expect(state.checked.join("\n")).toContain(words);
+    }
+    state.checked = [];
+    await generateAd(PROJECT, { ...draft, endCard: false });
+    expect(state.checked.join("\n")).not.toContain("Grab yours");
+  });
+
+  it("refuses to start an ad when the content check can't run", async () => {
+    state.moderation = "down";
+    expect(await generateAd(PROJECT, draft)).toEqual({
+      error: "Couldn't check the script right now. Please try again in a minute.",
     });
     expect(state.started).toEqual([]);
   });

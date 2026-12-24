@@ -314,6 +314,9 @@ export async function createProduct(
   if (problem) return { error: problem };
 
   const values = parsed.data;
+  // the words go through the text model's content check
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const blocked = await productProblem(values, { workspaceId: workspace.id, userId: user.id });
   if (blocked) return { error: blocked };
   const supabase = await createSupabaseServerClient();
@@ -378,6 +381,8 @@ export async function saveProduct(productId: string, input: ProductInput): Promi
     painPoints: before.pain_points,
   };
   if (!old || productWords(old) !== productWords(values)) {
+    const busy = await slowDownFor("script");
+    if (busy) return { error: busy };
     const blocked = await productProblem(values, {
       workspaceId: found.context.workspace.id,
       userId: found.context.user.id,

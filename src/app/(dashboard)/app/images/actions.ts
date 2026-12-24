@@ -138,6 +138,9 @@ export async function saveCreativeImage(
 ): Promise<StudioActionResult> {
   const parsed = creativeSchema.safeParse(input);
   if (!parsed.success) return { error: "This creative couldn't be saved." };
+  // its words go through the text model's content check
+  const busy = await slowDownFor("script");
+  if (busy) return { error: busy };
   const { user, workspace } = await getAppContext();
   try {
     const result = await saveCreative({

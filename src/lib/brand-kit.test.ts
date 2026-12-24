@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { endCardInk } from "@config/brand-kit";
-import { captionHighlight, displayWebsite, endCardLook } from "./brand-kit";
+import { captionHighlight, displayWebsite, endCardKitTexts, endCardLook } from "./brand-kit";
 
 const colors = { primary: "#1E1B4B", secondary: "#06B6D4", accent: "#FACC15" };
 
@@ -55,5 +55,29 @@ describe("displayWebsite", () => {
   it("drops https://, www. and the last slash", () => {
     expect(displayWebsite("https://www.glowlabs.in/shop/")).toBe("glowlabs.in/shop");
     expect(displayWebsite("http://glowlabs.in")).toBe("glowlabs.in");
+  });
+});
+
+describe("endCardKitTexts", () => {
+  it("lists every word of the kit that an end card can show", () => {
+    const kit = {
+      name: "Glow Labs",
+      cta_text: "Order on WhatsApp",
+      website_url: "https://glowlabs.in",
+      instagram_handle: "glow.labs",
+    };
+    expect(endCardKitTexts(kit)).toEqual([
+      "Glow Labs",
+      "Order on WhatsApp",
+      "https://glowlabs.in",
+      "glow.labs",
+    ]);
+  });
+
+  it("skips empty fields, and no kit means nothing to check", () => {
+    expect(
+      endCardKitTexts({ name: "Glow", cta_text: " ", website_url: null, instagram_handle: null }),
+    ).toEqual(["Glow"]);
+    expect(endCardKitTexts(undefined)).toEqual([]);
   });
 });
