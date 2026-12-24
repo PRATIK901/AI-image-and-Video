@@ -15,6 +15,7 @@ const staticPaths = [
   links.blog.href,
   links.about.href,
   links.contact.href,
+  links.changelog.href,
   links.terms.href,
   links.privacy.href,
   links.refunds.href,

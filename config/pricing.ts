@@ -155,6 +155,19 @@ export const freeTrial = {
   cardRequired: false,
 };
 
+/**
+ * Bonus credits (ledger type "bonus": beta invite codes and referrals). They never expire and,
+ * like the trial, keep the trial's limits (Standard only, watermarked) until the workspace buys
+ * credits. Invite codes set their own amount (made in /admin/invites, at most `inviteMaxCredits`).
+ */
+export const bonusCredits = {
+  /** Each side of a referral, once the friend's first ad is finished. */
+  referral: 200,
+  /** A workspace earns at most this many referral rewards (the friend always gets theirs). */
+  maxReferralRewards: 25,
+  inviteMaxCredits: 10000,
+} as const;
+
 /** "Start free with 3 standard ads, no card needed." — used under sign-up buttons. */
 export const freeTrialLine = `Start free with ${freeTrial.ads} standard ads${freeTrial.cardRequired ? "" : ", no card needed"}.`;
 

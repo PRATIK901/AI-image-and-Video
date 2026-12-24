@@ -54,6 +54,12 @@ export type AnalyticsEvents = {
     currency: string;
     provider: string;
   };
+  /** Beta: an invite code added bonus credits. */
+  invite_redeemed: { credits: number; at: "onboarding" | "billing" };
+  /** Beta: a referred friend's first ad finished (sent for the friend). */
+  referral_rewarded: { credits: number };
+  /** Beta: the in-app feedback form was sent. */
+  feedback_sent: { screenshot: boolean };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

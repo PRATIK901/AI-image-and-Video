@@ -333,6 +333,13 @@ All via **fal.ai** unless noted.
 - The worker answers Railway's health check on `PORT` (`worker/src/health.ts`); keep calling `alive()` from any new long-running work in its loop. Railway settings live in its dashboard (config files are deprecated): keep `worker/README.md` and the guide in DOCUMENTATION.md ("Going live (production) — step by step") in step with any change.
 - A change that needs a new setting, service or address on the live site gets its step in that guide.
 
+**Beta program rules (built in Prompt 48):**
+
+- Changelog entries live only in `config/changelog.ts` (newest first; every line true today; an entry's `id` never changes: "What's new" remembers it in `profiles.whats_new_seen`). Add one when something users can see ships. Launch tasks live in `LAUNCH.md`: tick them, add new ones there.
+- Feedback goes only through `sendFeedback()` (`src/server/feedback.ts`: `slowDownFor("feedback")`, screenshot checked with `isUploadKeyOf()` + `getObjectInfo()`, admin client, email to `ADMIN_EMAIL` after the response). The `feedback`, `invite_codes`, `invite_redemptions`, `referral_codes` and `referrals` tables are server only.
+- Invite and referral credits are ledger type `bonus`, added only by `redeem_invite_code()` / `reward_referral()` (service role, through `src/server/invites.ts` / `src/server/referrals.ts`). Bonus credits never expire and keep the trial's limits (`has_trial_only()` ignores them); amounts live in `bonusCredits` (`config/pricing.ts`). A new place that lists credit-adding types (`trial`, `topup`, `grant`) must include `bonus`.
+- Invite / referral links (`/invite/<code>`, `/r/<code>`, `handleBetaLink()`) only set a cookie; codes are used once at onboarding by `applySignupCodes()`. Referrals are recorded only for workspaces that got the free trial; rewards run from the render callback (`rewardReferralForAd()`, idempotent).
+
 ## 8. Design
 
 - Dark premium, video-first, like Higgsfield / Arcads

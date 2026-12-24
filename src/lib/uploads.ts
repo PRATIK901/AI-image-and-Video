@@ -8,6 +8,7 @@ import { z } from "zod";
 //   workspaces/{workspaceId}/products/…            product photos (browser uploads)
 //   workspaces/{workspaceId}/logos/…               brand logos (browser uploads)
 //   workspaces/{workspaceId}/creatives/…           ad creatives from the image editor (browser)
+//   workspaces/{workspaceId}/feedback/…            screenshots sent with in-app feedback (browser)
 //   workspaces/{workspaceId}/renders/{variantId}/… finished ads (render worker)
 //   workspaces/{workspaceId}/jobs/{jobId}/…        AI outputs copied from providers (server)
 //   presenters/…                                   AI presenter faces and previews (admin)
@@ -31,6 +32,13 @@ export const uploadKinds = {
     folder: "creatives",
     contentTypes: ["image/png"],
     maxBytes: 15 * MB,
+  },
+  // the optional picture of the in-app feedback form (seen only by us, in /admin/feedback)
+  feedbackScreenshot: {
+    label: "Screenshot",
+    folder: "feedback",
+    contentTypes: IMAGE_TYPES,
+    maxBytes: 5 * MB,
   },
 } as const;
 

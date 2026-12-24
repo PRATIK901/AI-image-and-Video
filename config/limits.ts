@@ -10,7 +10,7 @@ import type { PlanId } from "@config/pricing";
 /** "trial" = no paid plan yet; otherwise the workspace's plan (config/pricing.ts). */
 export type LimitTier = "trial" | PlanId;
 
-export type RateAction = "generate" | "script" | "import" | "upload";
+export type RateAction = "generate" | "script" | "import" | "upload" | "feedback" | "redeem";
 
 export type RateRule = {
   /** Shown in the "slow down" message: "You've <did> a lot in the last hour." */
@@ -54,6 +54,20 @@ export const rateLimits: Record<RateAction, RateRule> = {
     windowSeconds: HOUR,
     perUser: { trial: 60, starter: 300, growth: 600, agency: 1000 },
     perIp: 1500,
+  },
+  // "Send feedback" in the app (each one emails the team).
+  feedback: {
+    did: "sent a lot of feedback",
+    windowSeconds: HOUR,
+    perUser: { trial: 10, starter: 20, growth: 30, agency: 40 },
+    perIp: 60,
+  },
+  // Invite codes typed in (stops guessing codes).
+  redeem: {
+    did: "tried a lot of invite codes",
+    windowSeconds: HOUR,
+    perUser: { trial: 10, starter: 12, growth: 15, agency: 20 },
+    perIp: 30,
   },
 };
 

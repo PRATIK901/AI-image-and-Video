@@ -23,6 +23,8 @@ export const adminNav = [
   { id: "reports", label: "Reports", href: "/admin/reports" },
   { id: "billing", label: "Billing", href: "/admin/billing" },
   { id: "emails", label: "Emails", href: "/admin/emails" },
+  { id: "feedback", label: "Feedback", href: "/admin/feedback" },
+  { id: "invites", label: "Invite codes", href: "/admin/invites" },
   { id: "audit", label: "Audit log", href: "/admin/audit" },
 ] as const;
 

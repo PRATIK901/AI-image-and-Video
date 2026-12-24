@@ -25,7 +25,9 @@ export const getProfile = cache(async (userId: string) => {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("profiles")
-    .select("full_name, onboarded_at, default_workspace_id, suspended_at")
+    .select(
+      "full_name, onboarded_at, default_workspace_id, suspended_at, whats_new_seen, created_at",
+    )
     .eq("id", userId)
     .maybeSingle();
   return data;

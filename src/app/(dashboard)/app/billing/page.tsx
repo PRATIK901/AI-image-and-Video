@@ -21,6 +21,7 @@ import {
 } from "@config/pricing";
 import { formatPrice } from "@config/site";
 import { CheckoutButton } from "@/components/billing/checkout-button";
+import { RedeemInvite } from "@/components/billing/redeem-invite";
 import { LedgerFilters } from "@/components/billing/ledger-filters";
 import { LiveCredits } from "@/components/dashboard/live-credits";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -28,11 +29,13 @@ import { PageContainer, PageHeader, SectionHeading } from "@/components/dashboar
 import {
   BalanceSkeleton,
   HistorySkeleton,
+  InviteCodeSkeleton,
   ListSkeleton,
   PlansSkeleton,
 } from "@/components/dashboard/skeletons";
 import { Reveal } from "@/components/motion/page-transition";
 import { Badge } from "@/components/ui/badge";
+import { normalizeInviteCode } from "@/lib/beta";
 import {
   creditSchedule,
   ledgerFiltersQuery,
@@ -47,6 +50,7 @@ import {
   getSubscription,
   type LedgerRow,
 } from "@/server/dashboard";
+import { getRedeemedInvite } from "@/server/invites";
 
 export const metadata: Metadata = { title: appTitle("billing") };
 
@@ -334,6 +338,36 @@ async function Invoices() {
   );
 }
 
+/** "Have an invite code?": the box, or which code the workspace already used. */
+async function InviteCode({
+  searchParams,
+}: {
+  searchParams: PageProps<"/app/billing">["searchParams"];
+}) {
+  const { workspace } = await getAppContext();
+  const [redeemed, params] = await Promise.all([getRedeemedInvite(workspace.id), searchParams]);
+  if (redeemed) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Your workspace used the invite code{" "}
+        <span className="font-medium text-foreground">{redeemed.code}</span> on{" "}
+        {day(redeemed.redeemedAt)} ({format(redeemed.credits)} bonus credits). One code per
+        workspace.
+      </p>
+    );
+  }
+  const initial = normalizeInviteCode(params.invite) ?? "";
+  return (
+    <div className="space-y-2">
+      <RedeemInvite initialCode={initial} />
+      <p className="text-xs text-muted-foreground">
+        One code per workspace. Bonus credits don&apos;t expire and work like the free trial
+        (Standard ads with a watermark) until you buy credits or a plan.
+      </p>
+    </div>
+  );
+}
+
 export default function BillingPage({ searchParams }: PageProps<"/app/billing">) {
   return (
     <PageContainer>
@@ -351,6 +385,14 @@ export default function BillingPage({ searchParams }: PageProps<"/app/billing">)
           </SectionHeading>
           <Reveal fallback={<PlansSkeleton />}>
             <PlansAndPacks />
+          </Reveal>
+        </section>
+        <section id="invite" aria-labelledby="invite-title" className="scroll-mt-20">
+          <SectionHeading id="invite-title" className="mb-4">
+            Have an invite code?
+          </SectionHeading>
+          <Reveal fallback={<InviteCodeSkeleton />}>
+            <InviteCode searchParams={searchParams} />
           </Reveal>
         </section>
         <section id="history" aria-labelledby="history-title" className="scroll-mt-20">

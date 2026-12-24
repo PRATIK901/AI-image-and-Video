@@ -100,6 +100,17 @@ insert into public.email_outbox (workspace_id, dedupe_key, template, to_email) v
   ('00000000-0000-4000-8000-0000000000a9', 'security-test', 'welcome', 'security-test-a@example.com');
 insert into public.reports (workspace_id, reason, reporter_email) values ('00000000-0000-4000-8000-0000000000a9', 'other', 'visitor@example.com');
 insert into public.trial_claims (workspace_id, email_hash) values ('00000000-0000-4000-8000-0000000000a9', repeat('ab', 32));
+-- beta program (Prompt 48)
+insert into public.feedback (workspace_id, message) values ('00000000-0000-4000-8000-0000000000a9', 'Security test');
+insert into public.invite_codes (id, code, credits, max_uses) values
+  ('00000000-0000-4000-8000-000000000917', 'SECURITY-TEST', 10, 5);
+insert into public.credit_ledger (id, workspace_id, amount, type, note) values
+  ('00000000-0000-4000-8000-000000000918', '00000000-0000-4000-8000-0000000000a9', 10, 'bonus', 'Invite code SECURITY-TEST');
+insert into public.invite_redemptions (invite_code_id, workspace_id, ledger_id) values
+  ('00000000-0000-4000-8000-000000000917', '00000000-0000-4000-8000-0000000000a9', '00000000-0000-4000-8000-000000000918');
+insert into public.referral_codes (workspace_id, code) values ('00000000-0000-4000-8000-0000000000a9', 'sectest01');
+insert into public.referrals (referrer_workspace_id, referred_workspace_id) values
+  ('00000000-0000-4000-8000-0000000000a9', '00000000-0000-4000-8000-0000000000b9');
 
 -- ---------- 1. B can't read any of A's rows, in any table that has a workspace ----------
 -- Every table with a workspace_id is checked, also tables added later.
@@ -136,6 +147,9 @@ select pg_temp.check((select count(*) from public.profiles where id = '00000000-
   'B can''t see A''s profile');
 select pg_temp.check((select count(*) from public.workspace_credit_balance
   where workspace_id = '00000000-0000-4000-8000-0000000000a9') = 0, 'B can''t see A''s credit balance');
+-- beta tables without a workspace_id column: server only
+select pg_temp.check_error($$select count(*) from public.invite_codes$$, 'permission denied', 'users can''t read invite codes');
+select pg_temp.check_error($$select count(*) from public.referrals$$, 'permission denied', 'users can''t read referrals');
 select pg_temp.check((select count(*) from public.workspaces where id = '00000000-0000-4000-8000-0000000000b9') = 1,
   'B still sees its own workspace (the checks above aren''t empty by accident)');
 select pg_temp.act_as(null);

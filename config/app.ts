@@ -14,6 +14,7 @@ export type AppNavId =
   | "images"
   | "templates"
   | "billing"
+  | "referrals"
   | "settings";
 
 export type AppNavItem = {
@@ -35,6 +36,7 @@ export const appNav: AppNavItem[] = [
   { id: "images", label: "Image studio", href: `${app}/images` },
   { id: "templates", label: "Templates", href: `${app}/templates` },
   { id: "billing", label: "Billing & credits", href: `${app}/billing` },
+  { id: "referrals", label: "Invite friends", href: `${app}/referrals` },
   { id: "settings", label: "Settings", href: `${app}/settings` },
 ];
 

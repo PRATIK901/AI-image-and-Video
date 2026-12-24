@@ -356,7 +356,7 @@ export async function getCreditLots(workspaceId: string): Promise<CreditLot[]> {
     .select("amount, expires_at")
     .eq("workspace_id", workspaceId)
     .gt("amount", 0)
-    .in("type", ["trial", "topup", "grant"])
+    .in("type", ["trial", "topup", "grant", "bonus"])
     .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
   return (data ?? []).map((row) => ({ amount: row.amount, expiresAt: row.expires_at }));
 }

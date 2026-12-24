@@ -42,6 +42,7 @@ const links = {
   blog: { label: "Blog", href: "/blog" },
   about: { label: "About", href: "/about" },
   contact: { label: "Contact", href: "/contact" },
+  changelog: { label: "Changelog", href: "/changelog" },
   // Legal pages
   terms: { label: "Terms of Service", href: "/terms" },
   privacy: { label: "Privacy Policy", href: "/privacy" },
@@ -88,7 +89,7 @@ export const siteConfig = {
     callback: { label: "Signing you in", href: "/auth/callback" },
   },
   footer: {
-    product: [links.features, links.showcase, links.pricing, links.blog],
+    product: [links.features, links.showcase, links.pricing, links.blog, links.changelog],
     useCases: useCaseLinks,
     company: [links.about, links.contact],
     legal: [

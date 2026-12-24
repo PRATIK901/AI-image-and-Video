@@ -13,7 +13,8 @@ export const sectionKeywords: Record<AppNavId, string> = {
   brandKit: "logo colours fonts end card",
   images: "photos pictures gallery creative background upscale",
   templates: "diwali holi festival sale recipes",
-  billing: "buy top up plan payment invoices balance",
+  billing: "buy top up plan payment invoices balance invite code redeem",
+  referrals: "refer friend invite link bonus credits",
   settings: "profile account workspace",
 };
 

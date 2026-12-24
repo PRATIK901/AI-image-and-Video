@@ -34,7 +34,7 @@ export const ledgerKinds = [
   { id: "added", label: "Credits added", types: ["topup", "trial"] },
   { id: "spent", label: "Spent", types: ["reserve", "commit"] },
   { id: "refunds", label: "Refunds", types: ["refund"] },
-  { id: "bonus", label: "Bonus & corrections", types: ["grant"] },
+  { id: "bonus", label: "Bonus & corrections", types: ["grant", "bonus"] },
   { id: "expired", label: "Expired", types: ["expire"] },
 ] as const;
 
@@ -56,6 +56,7 @@ export const ledgerEntryLabels: Record<string, string> = {
   refund: "Refund (failed job)",
   trial: "Free-trial credits",
   grant: "Bonus credits",
+  bonus: "Bonus credits (invite or referral)",
   expire: "Credits expired",
 };
 

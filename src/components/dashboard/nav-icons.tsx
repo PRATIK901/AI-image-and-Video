@@ -1,6 +1,7 @@
 import {
   ClapperboardIcon,
   CoinsIcon,
+  GiftIcon,
   ImageIcon,
   LayoutTemplateIcon,
   PackageIcon,
@@ -22,6 +23,7 @@ export const navIcons: Record<AppNavId, LucideIcon> = {
   images: ImageIcon,
   templates: LayoutTemplateIcon,
   billing: CoinsIcon,
+  referrals: GiftIcon,
   settings: SettingsIcon,
 };
 

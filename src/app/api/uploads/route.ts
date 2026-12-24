@@ -4,7 +4,7 @@ import { newUploadKey, uploadRequestSchema, type UploadTicket } from "@/lib/uplo
 import { slowDown } from "@/server/rate-limit";
 
 // POST /api/uploads — step 1 of a browser upload (used by <Uploader>).
-// Body: { workspaceId, kind: "productPhoto" | "logo" | "creative", contentType, size }.
+// Body: { workspaceId, kind (uploadKinds in src/lib/uploads.ts), contentType, size }.
 // Checks the user is signed in, belongs to the workspace and the file is allowed, then
 // answers with a 5-minute signed URL (at most `rateLimits.upload` per hour, config/limits.ts). The browser PUTs the file straight to R2 (step 2), and
 // the server action that saves the key checks the stored file again (step 3).

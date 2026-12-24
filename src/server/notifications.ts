@@ -324,7 +324,7 @@ export async function queueMonthlySummaries(now: Date) {
           .select("amount, expires_at")
           .eq("workspace_id", row.workspace_id)
           .gt("amount", 0)
-          .in("type", ["trial", "topup", "grant"])
+          .in("type", ["trial", "topup", "grant", "bonus"])
           .or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`),
       ]);
       if (!workspace) continue;

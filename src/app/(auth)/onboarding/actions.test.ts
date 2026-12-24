@@ -25,6 +25,10 @@ vi.mock("@/server/visitor", () => ({
   keyedHash: (purpose: string, value: string) => `${purpose}(${value})`,
 }));
 const welcomes = vi.hoisted(() => [] as Record<string, unknown>[]);
+const signupCodes = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("@/server/beta-links", () => ({
+  applySignupCodes: async (input: Record<string, unknown>) => void signupCodes.push(input),
+}));
 vi.mock("@/server/notifications", () => ({
   sendWelcomeEmail: async (input: Record<string, unknown>) => void welcomes.push(input),
 }));
@@ -58,6 +62,7 @@ beforeEach(() => {
   };
   fake.rpc = [];
   welcomes.length = 0;
+  signupCodes.length = 0;
   fake.result = { workspace_id: "ws-1", trial_granted: true, trial_refusal: null };
 });
 
@@ -80,6 +85,8 @@ describe("completeOnboarding", () => {
         trialGranted: true,
       },
     ]);
+    // invite / referral codes from links are used once, with the new workspace
+    expect(signupCodes).toEqual([{ userId: "user-1", workspaceId: "ws-1", trialGranted: true }]);
   });
 
   it("says so when the workspace starts without the free trial", async () => {

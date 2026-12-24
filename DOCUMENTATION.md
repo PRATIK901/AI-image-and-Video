@@ -59,6 +59,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Automated tests: unit tests (Vitest), end-to-end tests in a real browser with every provider faked (Playwright), GitHub Actions on every push                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Done — see "Automated tests"                                                                                                                                                           |
 | Security review: database rules tested across teams, security headers (CSP, HSTS, no framing), rate limits on every text check, dependency audit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Done — see "Security"                                                                                                                                                                  |
 | Deployment (Vercel + Railway): production guide, worker health check + 5-minute job check, production settings check (`npm run prod:env-check`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Ready — follow "Going live (production) — step by step" (section 4)                                                                                                                    |
+| Beta program: in-app feedback (text + screenshot, saved, emailed to the team, `/admin/feedback`), public `/changelog` + "What's new" popup, beta invite codes (`/admin/invites`, `/invite/<code>`, Billing → "Have an invite code?"), referrals (`/app/referrals`, `/r/<code>`: both get 200 bonus credits after the friend's first ad), launch checklist `LAUNCH.md`                                                                                                                                                                                                                                                                         | Done — 37 SQL checks + 10 new app tests; see "Beta program"                                                                                                                            |
 
 ---
 
@@ -101,6 +102,7 @@ Each folder has its own `README.md` explaining what goes in it.
 I am rich/
 ├── CLAUDE.md                # Permanent project brief (product, stack, rules)
 ├── DOCUMENTATION.md         # This file: status, setup, env variables, change log
+├── LAUNCH.md                # Public launch checklist + the top-10 review (tick before launch)
 ├── AGENTS.md                # Next.js 16 rules for AI coding agents (managed by Next.js, don't edit)
 ├── README.md                # Short project intro + how to run
 ├── components.json          # shadcn/ui settings
@@ -1034,6 +1036,9 @@ Two free-tier services, both off until their keys are set:
 | `upgrade_clicked`     | A buy button on `/app/billing`                                   | `kind` (plan / topup), `item`, `currency`                                                                                                         |
 | `template_used`       | A new draft started from a template                              | `template`                                                                                                                                        |
 | `payment_completed`   | A plan or top-up payment recorded (the funnel's "paid" step)     | `kind`, `item`, `amount`, `currency`, `provider`                                                                                                  |
+| `invite_redeemed`     | An invite code added bonus credits                               | `credits`, `at` (onboarding / billing)                                                                                                            |
+| `referral_rewarded`   | A referred friend's first ad finished (sent for the friend)      | `credits`                                                                                                                                         |
+| `feedback_sent`       | The in-app feedback form was sent                                | `screenshot` (true / false)                                                                                                                       |
 
 Every server event also carries `source: server`. Events go to the person (their user id); a payment goes to each owner of the workspace.
 
@@ -1117,7 +1122,7 @@ Four kinds of tests check the app by themselves. GitHub runs **all of them on ev
 
 | Kind                          | Command               | What it checks                                                                        | Where it runs                                                        |
 | ----------------------------- | --------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Unit tests (Vitest)           | `npm test`            | One piece at a time, with fakes for the database and providers (101 files, 725 tests) | Your computer + GitHub                                               |
+| Unit tests (Vitest)           | `npm test`            | One piece at a time, with fakes for the database and providers (102 files, 735 tests) | Your computer + GitHub                                               |
 | Render worker tests           | `npm run worker:test` | FFmpeg commands, captions, timelines                                                  | Your computer + GitHub                                               |
 | Database tests (SQL)          | `npm run db:test`     | Postgres functions and security (credits, jobs, limits…), always rolled back          | Linked project (your computer) + a fresh local database on GitHub    |
 | End-to-end tests (Playwright) | `npm run test:e2e`    | A real browser goes through the whole app with every provider **faked**               | Full flow: GitHub only (needs Docker). Home page: also your computer |
@@ -1160,6 +1165,18 @@ When a run is red, open it and click the failed step. For end-to-end failures, d
 **On your computer:** `npm test`, `npm run worker:test` and `npm run db:test` as before. For the home-page browser test: `npm run build`, then in PowerShell `$env:E2E_BROWSER_CHANNEL="msedge"; npm run test:e2e` (uses the Edge already installed, no download). The 4 full-flow tests show as "skipped": they need Docker, which we don't run on this computer.
 
 **Adding tests:** a new feature gets unit tests next to its code (`*.test.ts`, also in `config/`). A new step in the main journey gets a step in `e2e/ad-flow.spec.ts`. A new outside service needs a route in `e2e/fake-services.ts` and its calls must go through `throughFakeServices()` (or `providerFetch` / `r2.ts`, which already do).
+
+### Beta program (feedback, changelog, invite codes, referrals)
+
+Built in Prompt 48 to run a private beta. Launch tasks: `LAUNCH.md` (project root).
+
+- **Send feedback** (account menu, every app page): a message (up to 2,000 characters) and an optional screenshot (JPG / PNG / WebP up to 5 MB, uploaded to `workspaces/<id>/feedback/…`). Saved in the `feedback` table with the page it came from and the browser, and emailed to `ADMIN_EMAIL` after the response. Read them at **`/admin/feedback`** (filters To read / Done / All; "Done" is logged). At most 10–40 an hour per person (`config/limits.ts` → `feedback`). Words: `config/beta.ts`.
+- **Changelog** (`/changelog`, in the footer and the sitemap) and **"What's new"**: entries live in `config/changelog.ts` (newest first, `id` never changes). In the app a popup shows up to 3 entries the person hasn't seen; "Got it" saves the newest id on their profile (`profiles.whats_new_seen`), so it shows once per update on every device. New accounts don't get entries from before (or on) the day they joined. Account menu → "What's new" opens `/changelog`.
+- **Invite codes:** make them at **`/admin/invites`** (code, bonus credits, how many teams can use it, optional last day, a note; turn a code off any time). Share `https://<site>/invite/<CODE>`: a signed-out visitor goes to sign-up and the code is added when onboarding finishes (sign-up shows "Invite code … will be added"); a signed-in person lands on **Billing → "Have an invite code?"** with the code filled in. One invite code per workspace. The Postgres function `redeem_invite_code()` adds the credits (locked code row, checks on / last day / uses / one per workspace, audit log).
+- **Referrals** (`/app/referrals`, "Invite friends" in the menu): each workspace's link `https://<site>/r/<code>` (code made on first visit, `ensure_referral_code()`), Copy and WhatsApp buttons, counts (joined, waiting, credits earned; never who). A new person who signs up through it is recorded at onboarding (`record_referral()`: only when they got the free trial and aren't in the referrer's team). When the friend's first ad is ready (render callback), `reward_referral()` gives **200 bonus credits to both** (once; at most 25 rewards per workspace, after that only the friend gets theirs).
+- **Bonus credits:** invite and referral credits are ledger rows of the new type `bonus` ("Bonus credits (invite or referral)" in the history, under "Bonus & corrections"). They never expire, and unlike admin bonuses they **keep the free trial's limits** (Standard only, watermarked) until the team buys credits, so free credits can't unlock HD / Premium. Amounts: `bonusCredits` in `config/pricing.ts`.
+- **Analytics:** `invite_redeemed`, `referral_rewarded`, `feedback_sent` (see the event table).
+- **Database** (`…081917_bonus_credit_type.sql`, `…081934_beta_program.sql`): tables `feedback`, `invite_codes`, `invite_redemptions`, `referral_codes`, `referrals` (all server only: users have no access at all), the functions above (service role only), `expire_credits()` and the monthly summary count `bonus` rows. Tests: `supabase/tests/beta.test.sql` (37 checks) + rows in `security.test.sql`.
 
 ### Admin panel (`/admin`)
 
@@ -1627,19 +1644,20 @@ Seedance 2.0 Fast ($0.2419/s) was the problem: two 5-second clips cost ~₹213, 
 
 Built from `supabase/migrations/` (Prompt 13). Not yet used by the app — sign-in and the dashboard come in later prompts.
 
-| File                              | Tables                                                                                                                                                                                                                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `…120000_accounts.sql`            | `profiles` (one per user, made automatically at sign-up), `workspaces` (a brand / company account), `workspace_members` (role `owner` / `admin` / `member`) + shared helper functions                                                                                                   |
-| `…120100_brand_and_catalog.sql`   | `brand_kits`, `products`, `product_images` (per workspace); `presenters`, `voices` (shared libraries)                                                                                                                                                                                   |
-| `…120200_models_ads_jobs.sql`     | `models` (every AI model: provider, endpoint id, type, tier, our cost per unit, credits, badge, on/off, order), `ad_projects`, `ad_variants` (hook, script, language, presenter, voice, tier, formats, status), `jobs` (one provider call), `render_tasks` (FFmpeg work for the worker) |
-| `…120300_credits_and_billing.sql` | `credit_ledger` (append-only), view `workspace_credit_balance`, `plans`, `subscriptions`, `payments` (provider-agnostic)                                                                                                                                                                |
-| `…152108_ad_drafts.sql`           | `ad_projects.settings` (the create-ad wizard's choices: drafts and started ads; JSON object, max ~60 KB) + index for the newest drafts                                                                                                                                                  |
-| `…091327_presenter_library.sql`   | presenter tags (region, ethnicity, setting, vibe, age range), `generation_prompt` (hidden from users), `presenter_favorites` (each user's ♥ presenters, private)                                                                                                                        |
-| `…120400_compliance.sql`          | `declarations` (AI-content acceptance), `reports` (abuse reports), `audit_log` (append-only)                                                                                                                                                                                            |
-| `…144837_trial_limits.sql`        | `trial_claims` (free trials given, keyed hashes of email / Google account / IP; server only); `complete_onboarding()` replaced: trial once per person, at most N per IP a day, returns `(workspace_id, trial_granted, trial_refusal)`                                                   |
-| `…101816_safety.sql`              | model types `safety_check` / `frame_extract`; `reports.reporter_ip_hash` + `share_id`; `file_ad_report()` (reports from share pages, 5 an hour per visitor, 30 a day per ad; service role only); index for moderation blocks in `audit_log`                                             |
-| `…065658_image_studio.sql`        | `studio_images` (the image studio gallery: product shots, cutouts, upscales, product videos, ad creatives; filled in by a trigger when their job ends), model types `background_removal` / `upscale` / `animation`                                                                      |
-| `…055255_security_hardening.sql`  | security review: users can no longer write `ad_variants` or insert `reports` directly; trigger `ad_projects_guard` (users may only rename / share a started ad; its status changes and deletes only by the server); photo and logo file names must be in the team's own folder          |
+| File                              | Tables                                                                                                                                                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `…120000_accounts.sql`            | `profiles` (one per user, made automatically at sign-up), `workspaces` (a brand / company account), `workspace_members` (role `owner` / `admin` / `member`) + shared helper functions                                                                                                       |
+| `…120100_brand_and_catalog.sql`   | `brand_kits`, `products`, `product_images` (per workspace); `presenters`, `voices` (shared libraries)                                                                                                                                                                                       |
+| `…120200_models_ads_jobs.sql`     | `models` (every AI model: provider, endpoint id, type, tier, our cost per unit, credits, badge, on/off, order), `ad_projects`, `ad_variants` (hook, script, language, presenter, voice, tier, formats, status), `jobs` (one provider call), `render_tasks` (FFmpeg work for the worker)     |
+| `…120300_credits_and_billing.sql` | `credit_ledger` (append-only), view `workspace_credit_balance`, `plans`, `subscriptions`, `payments` (provider-agnostic)                                                                                                                                                                    |
+| `…152108_ad_drafts.sql`           | `ad_projects.settings` (the create-ad wizard's choices: drafts and started ads; JSON object, max ~60 KB) + index for the newest drafts                                                                                                                                                      |
+| `…091327_presenter_library.sql`   | presenter tags (region, ethnicity, setting, vibe, age range), `generation_prompt` (hidden from users), `presenter_favorites` (each user's ♥ presenters, private)                                                                                                                            |
+| `…120400_compliance.sql`          | `declarations` (AI-content acceptance), `reports` (abuse reports), `audit_log` (append-only)                                                                                                                                                                                                |
+| `…144837_trial_limits.sql`        | `trial_claims` (free trials given, keyed hashes of email / Google account / IP; server only); `complete_onboarding()` replaced: trial once per person, at most N per IP a day, returns `(workspace_id, trial_granted, trial_refusal)`                                                       |
+| `…101816_safety.sql`              | model types `safety_check` / `frame_extract`; `reports.reporter_ip_hash` + `share_id`; `file_ad_report()` (reports from share pages, 5 an hour per visitor, 30 a day per ad; service role only); index for moderation blocks in `audit_log`                                                 |
+| `…065658_image_studio.sql`        | `studio_images` (the image studio gallery: product shots, cutouts, upscales, product videos, ad creatives; filled in by a trigger when their job ends), model types `background_removal` / `upscale` / `animation`                                                                          |
+| `…081934_beta_program.sql`        | beta program: `feedback`, `invite_codes`, `invite_redemptions`, `referral_codes`, `referrals` (server only); `profiles.whats_new_seen`; functions `redeem_invite_code`, `ensure_referral_code`, `record_referral`, `reward_referral`; ledger type `bonus` (`…081917_bonus_credit_type.sql`) |
+| `…055255_security_hardening.sql`  | security review: users can no longer write `ad_variants` or insert `reports` directly; trigger `ad_projects_guard` (users may only rename / share a started ad; its status changes and deletes only by the server); photo and logo file names must be in the team's own folder              |
 
 **Who can see and change what (Row Level Security is on for every table):**
 
@@ -2284,6 +2302,16 @@ There is no page for these yet, so they are tested in the terminal:
 3. Open https://github.com/PRATIK901/AI-image-and-Video → **Actions** → **CI** → the newest run. Both jobs have a green ✓. Inside "End-to-end tests", the step "Run npm run test:e2e" lists 5 passed tests.
 4. Every commit on GitHub now shows a ✓ or ✗ next to it. A ✗ means a check failed: open it to see which.
 
+**Beta program (Prompt 48)**
+
+1. `npm run db:test` → ends with `all_beta_tests_passed = 37` (and `all_security_tests_passed = 45`).
+2. Open `/changelog` → 5 entries, newest first (footer → Changelog).
+3. In the app: account menu (round initials, top right) → **Send feedback** → write a few words, attach a screenshot → **Send feedback** → toast "Thanks!". Open `/admin/feedback` → it's there with the picture; click **Done**. The `ADMIN_EMAIL` inbox gets an email (with `RESEND_API_KEY` set).
+4. `/admin/invites` → make `BETA-TEST`, 400 credits, 2 teams → open **Billing & credits** → "Have an invite code?" → `beta-test` → **Redeem** → "400 bonus credits added", balance +400, history shows "Invite code BETA-TEST". Redeem again → "Your workspace already used an invite code." Generate an HD ad → still refused on trial (bonus credits keep the trial's limits).
+5. In a private window open `<site>/invite/BETA-TEST` → sign-up says the code will be added → sign up with another account → after onboarding the balance is 600 + 400.
+6. **Invite friends** in the menu → copy the link → open it in a private window → sign up with a new account → make an ad → when it's ready both workspaces get 200 bonus credits (Billing → history), and the referrer's page shows "Credits you earned 200".
+7. "What's new": in Supabase → Table Editor → `profiles` → set your `whats_new_seen` to `2026-12-18-captions` → reload `/app` → the popup lists the newer entries → **Got it** → reload: gone.
+
 **Production (Prompt 47)**
 
 1. `npm run prod:env-check` → ends with "All environment variables look good." (warnings about `r2.dev` and `EMAIL_FROM` are expected without a domain).
@@ -2302,6 +2330,9 @@ There is no page for these yet, so they are tested in the terminal:
 
 ## 8. Good to know (gotchas)
 
+- **Bonus credits keep the trial's limits.** Invite and referral credits (`bonus`) don't make a workspace "paid": its ads stay Standard and watermarked until it buys credits. To give a tester full access, add credits with the admin bonus at `/admin/users` (type `grant`), which does end the trial limits.
+- **Changelog ids never change.** The "What's new" popup remembers the newest id each person saw; renaming an id shows nothing to anyone who saw it (unknown id = nothing new). Add new entries at the top of `config/changelog.ts`.
+- **Invite and referral links use a cookie** (`yb_invite`, `yb_ref`, 30 days, only until onboarding finishes). Someone who opens the link and signs up on another device doesn't get the code: they can type an invite code on the Billing page (referrals can't be added later).
 - **Two sets of settings:** `.env.local` = your computer (development project), `.env.production.local` = the live site (production project). `npm run …` commands use the first, `npm run prod:…` only the second. Migrations go to production with `npx supabase db push --db-url "…"` (step 1b of "Going live"), never by re-linking the CLI (`npm run db:test` runs on the linked project).
 - **The worker's health check:** Railway marks the worker unhealthy when `/health` answers 503 (its loop silent for 2 minutes). A deploy that never says `Health check ready` in the log needs the variable `PORT=8080`.
 - **Without a domain, only you get emails** (Resend's test sender, Supabase's built-in sender). Testers sign in with Google (added as test users in Google Cloud) until the domain is verified.
@@ -2459,6 +2490,24 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 48 — 2026-12-24 — Beta program, launch checklist, top-10 review
+
+- **Request:** prepare for beta: an in-app feedback widget (text + screenshot, saved to the database, emailed to the owner), a public `/changelog`, a "What's new" popup, beta invite codes with extra credits, referrals (both get 200 credits after the friend's first ad), and a launch checklist in `LAUNCH.md` (legal pages, payments, moderation, spending alerts, backups, support email, demo videos). Then review the whole project and list the top 10 improvements before the public launch. Update the documentation.
+- **Built:**
+  - Feedback: account menu → "Send feedback" dialog (message + optional screenshot via the uploader, new upload kind `feedbackScreenshot`), `src/server/feedback.ts` (checks, saves with the admin client, emails `ADMIN_EMAIL` after the response), `/admin/feedback`, rate limit `feedback`.
+  - Changelog: `config/changelog.ts`, `/changelog` (footer + sitemap), "What's new" popup in the app layout (`profiles.whats_new_seen`), account menu → "What's new".
+  - Invite codes: `/admin/invites` (make, turn on / off, logged), `/invite/<code>` link (cookie until onboarding), Billing → "Have an invite code?" (rate limit `redeem`), `redeem_invite_code()`.
+  - Referrals: `/app/referrals` ("Invite friends"), `/r/<code>`, recorded at onboarding (`record_referral()`), rewarded after the friend's first finished ad from the render callback (`reward_referral()`, once, max 25 per workspace).
+  - New ledger type `bonus` (never expires, keeps the trial's limits); `expire_credits()` and the monthly summary count it; billing history and credit lists show it.
+  - `LAUNCH.md`: the launch checklist and the top-10 review.
+- **Decided:** bonus credits don't end the free trial's limits (otherwise a referral would unlock unwatermarked HD ads for free); an admin `grant` still does. One invite code per workspace. Referral rewards only for new people who got the free trial.
+- **Files:**
+  - New: `supabase/migrations/20261224081917_bonus_credit_type.sql`, `…081934_beta_program.sql`, `supabase/tests/beta.test.sql`, `config/beta.ts`, `config/changelog.ts`, `src/lib/beta.ts` + test, `src/server/{feedback,invites,referrals,beta-links}.ts`, `src/app/(dashboard)/app/beta-actions.ts`, `src/app/(dashboard)/app/referrals/page.tsx`, `src/app/(marketing)/changelog/page.tsx`, `src/app/invite/[code]/route.ts`, `src/app/r/[code]/route.ts`, `src/app/admin/{feedback,invites}/{page,actions}.ts(x)`, `src/components/beta/{feedback-dialog,whats-new-dialog,copy-referral-link}.tsx`, `src/components/billing/redeem-invite.tsx`, `src/components/admin/{feedback-actions,invite-admin}.tsx`, `LAUNCH.md`.
+  - Changed: `config/{admin,analytics,app,billing,commands,limits,pricing,site}.ts`, `src/lib/uploads.ts`, `src/app/api/uploads/route.ts` (comment), `src/server/{account,admin-audit,dashboard,notifications,renders}.ts`, `src/app/(auth)/onboarding/actions.ts` + test, `src/components/auth/signup-content.tsx`, `src/app/(dashboard)/app/layout.tsx`, `src/app/(dashboard)/app/billing/page.tsx`, `src/components/dashboard/{user-menu,app-top-bar,nav-icons,skeletons}.tsx`, `src/app/sitemap.ts`, `supabase/tests/security.test.sql`, `src/lib/supabase/types.ts`, `package.json` (`db:test`), `CLAUDE.md`, this file.
+- **New env variables:** none. **Paid services:** none.
+- **Migrations:** pushed to the development database. Production: `npx supabase db push --db-url "…"` (step 1b of "Going live").
+- **Verified:** format, lint, typecheck, build, unit tests, worker typecheck + tests, `beta.test.sql` (37) and `security.test.sql` (45) on the development database.
 
 ### Prompt 47 — 2026-12-24 — Production deployment guide
 

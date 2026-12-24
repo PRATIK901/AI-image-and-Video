@@ -480,6 +480,18 @@ export function TemplatesSkeleton() {
 
 // ---------- billing ----------
 
+export function InviteCodeSkeleton() {
+  return (
+    <Loading className="space-y-2">
+      <div className="flex gap-2">
+        <Skeleton className="h-10 max-w-xs flex-1 rounded-lg touch:h-11" />
+        <Skeleton className="h-10 w-28 rounded-lg touch:h-11" />
+      </div>
+      <Line className="h-3 w-2/3" />
+    </Loading>
+  );
+}
+
 export function BalanceSkeleton() {
   return (
     <Loading className="grid gap-4 md:grid-cols-2">
@@ -578,6 +590,34 @@ export function SettingsSkeleton() {
           </div>
         ))}
       </div>
+    </Loading>
+  );
+}
+
+// ---------- /app/referrals ----------
+
+export function ReferralsSkeleton() {
+  return (
+    <Loading className="space-y-8">
+      <div className="rounded-2xl glass p-6">
+        <Line className="h-7 w-28" />
+        <Line className="mt-2 mb-4 w-2/3" />
+        <Skeleton className="h-10 w-full rounded-lg touch:h-11" />
+        <div className="mt-3 flex gap-2">
+          <Skeleton className="h-10 w-32 rounded-lg max-sm:flex-1 touch:h-11" />
+          <Skeleton className="h-10 w-44 rounded-lg max-sm:flex-1 touch:h-11" />
+        </div>
+      </div>
+      {[0, 1].map((section) => (
+        <div key={section}>
+          <Line className="h-6 w-40" />
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {times(3).map((index) => (
+              <Skeleton key={index} className="h-20 rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      ))}
     </Loading>
   );
 }

@@ -18,7 +18,10 @@ export type AdminAction =
   | "admin.model_updated"
   | "admin.tier_preset_updated"
   | "admin.report_updated"
-  | "admin.share_stopped";
+  | "admin.share_stopped"
+  | "admin.feedback_updated"
+  | "admin.invite_created"
+  | "admin.invite_updated";
 
 export type AdminLogEntry = {
   actorId: string;

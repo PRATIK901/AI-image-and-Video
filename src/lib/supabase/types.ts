@@ -709,6 +709,177 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          page: string | null
+          screenshot_key: string | null
+          status: string
+          user_agent: string | null
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          page?: string | null
+          screenshot_key?: string | null
+          status?: string
+          user_agent?: string | null
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          page?: string | null
+          screenshot_key?: string | null
+          status?: string
+          user_agent?: string | null
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "feedback_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invite_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          created_by: string | null
+          credits: number
+          expires_at: string | null
+          id: string
+          max_uses: number
+          note: string | null
+          uses: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          created_by?: string | null
+          credits: number
+          expires_at?: string | null
+          id?: string
+          max_uses: number
+          note?: string | null
+          uses?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          credits?: number
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          note?: string | null
+          uses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invite_redemptions: {
+        Row: {
+          created_at: string
+          id: string
+          invite_code_id: string
+          ledger_id: string
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          invite_code_id: string
+          ledger_id: string
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invite_code_id?: string
+          ledger_id?: string
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_redemptions_invite_code_id_fkey"
+            columns: ["invite_code_id"]
+            isOneToOne: false
+            referencedRelation: "invite_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invite_redemptions_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "credit_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invite_redemptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invite_redemptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "invite_redemptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           ad_project_id: string | null
@@ -1248,6 +1419,7 @@ export type Database = {
           suspended_at: string | null
           suspended_reason: string | null
           updated_at: string
+          whats_new_seen: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1264,6 +1436,7 @@ export type Database = {
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
+          whats_new_seen?: string | null
         }
         Update: {
           analytics_consent?: string | null
@@ -1279,6 +1452,7 @@ export type Database = {
           suspended_at?: string | null
           suspended_reason?: string | null
           updated_at?: string
+          whats_new_seen?: string | null
         }
         Relationships: [
           {
@@ -1291,6 +1465,130 @@ export type Database = {
           {
             foreignKeyName: "profiles_default_workspace_id_fkey"
             columns: ["default_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          workspace_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_codes_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "referral_codes_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_ledger_id: string | null
+          referred_user_id: string | null
+          referred_workspace_id: string
+          referrer_ledger_id: string | null
+          referrer_workspace_id: string
+          refusal: string | null
+          rewarded_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_ledger_id?: string | null
+          referred_user_id?: string | null
+          referred_workspace_id: string
+          referrer_ledger_id?: string | null
+          referrer_workspace_id: string
+          refusal?: string | null
+          rewarded_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_ledger_id?: string | null
+          referred_user_id?: string | null
+          referred_workspace_id?: string
+          referrer_ledger_id?: string | null
+          referrer_workspace_id?: string
+          refusal?: string | null
+          rewarded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_ledger_id_fkey"
+            columns: ["referred_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "credit_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_workspace_id_fkey"
+            columns: ["referred_workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "referrals_referred_workspace_id_fkey"
+            columns: ["referred_workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_ledger_id_fkey"
+            columns: ["referrer_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "credit_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_workspace_id_fkey"
+            columns: ["referrer_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_credit_balance"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_workspace_id_fkey"
+            columns: ["referrer_workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
@@ -2055,6 +2353,10 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      ensure_referral_code: {
+        Args: { p_candidate: string; p_workspace_id: string }
+        Returns: string
+      }
       expire_credits: {
         Args: { p_now?: string; p_workspace_id: string }
         Returns: number
@@ -2171,6 +2473,14 @@ export type Database = {
           subscription_id: string
         }[]
       }
+      record_referral: {
+        Args: {
+          p_code: string
+          p_referred_user_id: string
+          p_referred_workspace_id: string
+        }
+        Returns: string
+      }
       record_topup_payment: {
         Args: {
           p_actor?: string
@@ -2188,6 +2498,13 @@ export type Database = {
           balance: number
           ledger_id: string
           payment_id: string
+        }[]
+      }
+      redeem_invite_code: {
+        Args: { p_code: string; p_user_id: string; p_workspace_id: string }
+        Returns: {
+          balance: number
+          credits: number
         }[]
       }
       refund_credits: {
@@ -2214,6 +2531,14 @@ export type Database = {
           ledger_id: string
           watermark: boolean
         }[]
+      }
+      reward_referral: {
+        Args: {
+          p_credits: number
+          p_max_rewards: number
+          p_referred_workspace_id: string
+        }
+        Returns: boolean
       }
       save_product_images: {
         Args: { p_image_ids: string[]; p_product_id: string }
@@ -2248,6 +2573,7 @@ export type Database = {
         | "trial"
         | "grant"
         | "expire"
+        | "bonus"
       email_status: "pending" | "sending" | "sent" | "failed" | "skipped"
       job_kind:
         | "script"
@@ -2445,6 +2771,7 @@ export const Constants = {
         "trial",
         "grant",
         "expire",
+        "bonus",
       ],
       email_status: ["pending", "sending", "sent", "failed", "skipped"],
       job_kind: [

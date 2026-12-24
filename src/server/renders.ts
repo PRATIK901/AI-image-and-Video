@@ -6,6 +6,7 @@ import { storageKeys } from "@/lib/uploads";
 import { advanceAd } from "@/server/orchestrator";
 import { notifyAdFinished } from "@/server/notifications";
 import { checkImageUrls } from "@/server/output-safety";
+import { rewardReferralForAd } from "@/server/referrals";
 
 // After the render worker finishes a task (POST /api/worker/callback). The task row itself was
 // already updated by the worker (finish_render_task) and the ad's status by the database
@@ -65,7 +66,11 @@ export async function handleRenderCallback(taskId: string): Promise<RenderCallba
     .eq("id", variant.id);
   if (error) throw new Error(`Couldn't save the ad's poster: ${error.message}`);
   // the last format of the last version finished → "Your ad is ready" (with this poster)
-  if (task.ad_project_id) await notifyAdFinished(task.ad_project_id);
+  if (task.ad_project_id) {
+    await notifyAdFinished(task.ad_project_id);
+    // a referred workspace's first finished ad → both sides get their bonus (once)
+    await rewardReferralForAd(task.ad_project_id);
+  }
   return { result: "saved", status: "succeeded" };
 }
 

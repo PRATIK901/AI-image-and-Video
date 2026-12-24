@@ -38,7 +38,7 @@ async function TopBarAccount() {
         Buy credits
       </Button>
       <NotificationsMenu />
-      <UserMenu name={user.name} email={user.email} />
+      <UserMenu name={user.name} email={user.email} workspaceId={workspace.id} />
     </>
   );
 }

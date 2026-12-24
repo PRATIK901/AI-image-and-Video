@@ -12,6 +12,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { onboardingSchema, type OnboardingInput } from "@/lib/validation/onboarding";
 import { getCurrentUser } from "@/server/account";
 import { track } from "@/server/analytics";
+import { applySignupCodes } from "@/server/beta-links";
 import { sendWelcomeEmail } from "@/server/notifications";
 import { keyedHash, requestIp } from "@/server/visitor";
 
@@ -73,6 +74,12 @@ export async function completeOnboarding(
     console.error("complete_onboarding failed:", error?.message);
     return { error: onboardingContent.failed };
   }
+  // codes from an /invite or /r link before sign-up (bonus credits, referral); never throws
+  await applySignupCodes({
+    userId: user.id,
+    workspaceId: result.workspace_id,
+    trialGranted: result.trial_granted,
+  });
   // welcome email (queued, sent after the response; never blocks onboarding)
   await sendWelcomeEmail({
     userId: user.id,
