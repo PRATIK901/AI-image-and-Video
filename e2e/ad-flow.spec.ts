@@ -24,6 +24,13 @@ test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext()).newPage();
 });
 
+/** An ad's card in the library (inside the page's main area: page transitions keep a copy). */
+const libraryCard = (adId: string) =>
+  page
+    .locator("#main")
+    .getByRole("article")
+    .filter({ has: page.locator(`a[href="${adHref(adId)}"]`) });
+
 /** Walks the create-ad wizard for the product and presses Generate. Returns the ad's id. */
 async function createAd(): Promise<{ adId: string; price: number }> {
   await page.goto(createAdHref({ product: productId }));
@@ -119,7 +126,7 @@ test("create an ad: webhooks finish it, it shows in the library, credits are tak
 
   // the ad is Ready in the library
   await page.goto(appHref("ads"));
-  const card = page.locator(".card-hover", { has: page.locator(`a[href="${adHref(adId)}"]`) });
+  const card = libraryCard(adId);
   await expect(card.getByText("Ready", { exact: true })).toBeVisible({ timeout: 30_000 });
 });
 
@@ -154,6 +161,6 @@ test("a failed job gives its credits back", async () => {
   expect(await balanceOf(workspaceId)).toBe(before - price + refunded);
 
   await page.goto(appHref("ads"));
-  const card = page.locator(".card-hover", { has: page.locator(`a[href="${adHref(adId)}"]`) });
+  const card = libraryCard(adId);
   await expect(card.getByText("Needs retry", { exact: true })).toBeVisible({ timeout: 30_000 });
 });
