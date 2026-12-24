@@ -562,7 +562,7 @@ export function HistorySkeleton() {
 
 export function SettingsSkeleton() {
   return (
-    <Loading className="grid gap-4 md:grid-cols-2">
+    <Loading className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {[2, 3].map((rows) => (
         <div key={rows} className="rounded-2xl glass p-6">
           <Line className="h-7 w-32" />
@@ -589,6 +589,19 @@ export function SettingsSkeleton() {
             <Skeleton className="h-6 w-11 rounded-full" />
           </div>
         ))}
+      </div>
+      {/* "Your data": download + delete */}
+      <div className="rounded-2xl glass p-6 md:col-span-2">
+        <Line className="h-7 w-28" />
+        <Line className="mt-1 w-2/3" />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {[0, 1].map((index) => (
+            <div key={index} className="space-y-3">
+              <Line className="w-full" />
+              <Skeleton className="h-9 w-44 touch:h-11" />
+            </div>
+          ))}
+        </div>
       </div>
     </Loading>
   );

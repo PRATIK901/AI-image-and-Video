@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
   calls: [] as [string, unknown][],
   failure: null as Error | null,
+  profileEmail: "asha@brand.in" as string | null,
 }));
 vi.mock("@/server/account", () => ({ getCurrentUser: async () => state.user }));
 vi.mock("next/navigation", () => ({
@@ -22,6 +23,23 @@ const record =
     return result;
   };
 vi.mock("@/server/admin-audit", () => ({ logAdminAction: record("audit") }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createSupabaseAdminClient: () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      maybeSingle: async () => ({
+        data: state.profileEmail === null ? null : { email: state.profileEmail },
+        error: null,
+      }),
+    };
+    return { from: () => query };
+  },
+}));
+vi.mock("@/server/account-deletion", () => ({
+  AccountDeletionError: class extends Error {},
+  deleteAccount: record("deleteAccount", { workspacesDeleted: 1, workspacesClosed: 1 }),
+}));
 vi.mock("@/server/admin-users", () => ({
   suspendUser: record("suspend", { email: "spam@example.com" }),
   unsuspendUser: record("unsuspend", { email: "spam@example.com" }),
@@ -68,6 +86,7 @@ beforeEach(() => {
   state.user = ADMIN;
   state.calls = [];
   state.failure = null;
+  state.profileEmail = "asha@brand.in";
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -77,6 +96,7 @@ describe("admin actions", () => {
     const attempts = [
       users.adminSuspendUser({ userId: ID, reason: "Spam or abuse of the free trial" }),
       users.adminUnsuspendUser(ID),
+      users.adminDeleteAccount({ userId: ID, confirmEmail: "asha@brand.in" }),
       jobs.adminRecheckJob(ID),
       jobs.adminStopJob(ID),
       jobs.adminRetryJob(ID),
@@ -240,5 +260,28 @@ describe("admin actions", () => {
       target: { table: "ad_projects", id: "p-1" },
       details: { reportId: ID, shareId: "share" },
     });
+  });
+
+  it("delete an account on request: the person's exact email, never an admin or yourself", async () => {
+    expect(await users.adminDeleteAccount({ userId: ID, confirmEmail: "wrong@brand.in" })).toEqual({
+      error: "Type this person's email exactly to confirm.",
+    });
+    expect(await users.adminDeleteAccount({ userId: ADMIN.id, confirmEmail: ADMIN.email })).toEqual(
+      {
+        error: "Delete your own account from Settings instead.",
+      },
+    );
+    state.profileEmail = "owner@example.com";
+    expect(
+      await users.adminDeleteAccount({ userId: ID, confirmEmail: "owner@example.com" }),
+    ).toEqual({ error: "Admins can't be deleted. Take them out of ADMIN_EMAILS first." });
+    expect(state.calls).toEqual([]);
+
+    state.profileEmail = "asha@brand.in";
+    expect(await users.adminDeleteAccount({ userId: ID, confirmEmail: "Asha@Brand.in" })).toEqual({
+      ok: "Account deleted: 1 workspace(s) deleted, 1 closed (payments kept).",
+    });
+    // the admin is the actor; delete_account() writes the audit row itself
+    expect(state.calls).toEqual([["deleteAccount", [ID, { actorId: ADMIN.id }]]]);
   });
 });

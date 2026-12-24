@@ -5,6 +5,8 @@ vi.mock("server-only", () => ({}));
 
 const {
   deleteObject,
+  deletePrefix,
+  deleteWorkspaceFiles,
   getObjectInfo,
   getPublicUrl,
   getSignedUploadUrl,
@@ -124,6 +126,28 @@ describe("reading and deleting", () => {
       Object.assign(new Error("NotFound"), { name: "NotFound" }),
     );
     expect(await getObjectInfo("gone.png")).toBeNull();
+  });
+
+  it("deleteWorkspaceFiles lists and deletes everything under workspaces/<id>/", async () => {
+    const id = "6f1f7a52-3c41-4c55-9a51-2b1c0b5d2e10";
+    vi.mocked(S3Client.prototype.send).mockImplementationOnce(async (command: unknown) => {
+      sent.push(command as Sent);
+      return { Contents: [{ Key: `workspaces/${id}/a.png` }, { Key: `workspaces/${id}/b.mp4` }] };
+    });
+    expect(await deleteWorkspaceFiles(id)).toBe(2);
+    expect(sent.map((command) => command.constructor.name)).toEqual([
+      "ListObjectsV2Command",
+      "DeleteObjectsCommand",
+    ]);
+    expect(sent[0]!.input).toMatchObject({ Prefix: `workspaces/${id}/` });
+  });
+
+  it("refuses to delete anything wider than one workspace", async () => {
+    for (const bad of ["", "..", "*", "6f1f7a52/../x", "workspaces"]) {
+      await expect(deleteWorkspaceFiles(bad)).rejects.toThrow("not a workspace id");
+    }
+    await expect(deletePrefix("workspaces/abc/")).rejects.toThrow("not a file folder");
+    expect(sent).toHaveLength(0);
   });
 
   it("deleteObject sends a delete for the key", async () => {

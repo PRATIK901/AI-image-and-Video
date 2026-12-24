@@ -2150,6 +2150,7 @@ export type Database = {
       workspaces: {
         Row: {
           category: string | null
+          closed_at: string | null
           country: string | null
           created_at: string
           created_by: string | null
@@ -2163,6 +2164,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category?: string | null
+          closed_at?: string | null
           country?: string | null
           created_at?: string
           created_by?: string | null
@@ -2175,6 +2177,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          closed_at?: string | null
           country?: string | null
           created_at?: string
           created_by?: string | null
@@ -2367,6 +2370,13 @@ export type Database = {
         Returns: {
           trial_granted: boolean
           trial_refusal: string
+          workspace_id: string
+        }[]
+      }
+      delete_account: {
+        Args: { p_actor?: string; p_user_id: string }
+        Returns: {
+          closed: boolean
           workspace_id: string
         }[]
       }

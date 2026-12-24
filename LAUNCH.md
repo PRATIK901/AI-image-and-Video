@@ -31,8 +31,11 @@ models.
       is really used (Supabase, Cloudflare R2, Vercel, Railway, fal.ai, Prodia, OpenRouter, Resend,
       Upstash, Sentry, PostHog, the payment company).
 - [ ] `legalLastUpdated` in `config/company.ts` set to the day the reviewed text went live.
-- [ ] A way to ask for account deletion / a copy of your data that really works (today: email
-      support; Settings says "coming soon" — see "Top 10", item 6).
+- [x] A way to ask for account deletion / a copy of your data that really works: Settings →
+      "Your data" (download + delete), and `/admin/users` → "Delete account" for requests by email
+      (done 2026-12-24, "Top 10" item 6).
+- [ ] After deleting someone on request, also delete their person in PostHog by hand (People →
+      search the user id → Delete): analytics events aren't removed by the app.
 
 ## 2. Payments live
 
@@ -159,10 +162,11 @@ From a review of the whole project on 2026-12-24, most important first.
    only you, sign-in codes can't reach customers and `support@yourbrand.com` isn't a real inbox.
    The contact form was fixed on 2026-12-24 (saved + emailed, read in `/admin/messages`); the
    domain and inboxes are still to do when you buy the domain.
-6. **Account deletion and data export.** Settings says "Deleting your account … coming soon".
-   Under the DPDP Rules people can ask for their data to be erased: add a "Delete my account"
-   flow (or at least an admin tool that deletes a workspace's rows and R2 folders, reusing
-   `deletePrefix()`), and a way to download one's ads in bulk.
+6. ~~**Account deletion and data export.**~~ Done 2026-12-24: Settings → "Your data" downloads a
+   ZIP of everything (ads, photos, logos, images + `account.json`) and deletes the account
+   (typed email; rows, R2 folders and sign-in; paid workspaces are closed with their payment
+   records kept for tax law). Admins can do the same at `/admin/users`. Left for you: the lawyer
+   checks the new lines in the Privacy and Refund pages, and PostHog persons are deleted by hand.
 7. **Backups and a restore drill.** Production should be on Supabase Pro (daily backups) before
    anyone pays, with one restore tried. Files live only in R2: decide how much of that is
    acceptable.

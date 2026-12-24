@@ -341,6 +341,11 @@ All via **fal.ai** unless noted.
 - Invite and referral credits are ledger type `bonus`, added only by `redeem_invite_code()` / `reward_referral()` (service role, through `src/server/invites.ts` / `src/server/referrals.ts`). Bonus credits never expire and keep the trial's limits (`has_trial_only()` ignores them); amounts live in `bonusCredits` (`config/pricing.ts`). A new place that lists credit-adding types (`trial`, `topup`, `grant`) must include `bonus`.
 - Invite / referral links (`/invite/<code>`, `/r/<code>`, `handleBetaLink()`) only set a cookie; codes are used once at onboarding by `applySignupCodes()`. Referrals are recorded only for workspaces that got the free trial; rewards run from the render callback (`rewardReferralForAd()`, idempotent).
 
+**Account data rules (top-10 item 6):**
+
+- Delete an account only through `deleteAccount()` (`src/server/account-deletion.ts`): the Postgres function `delete_account()` (refuses while something is being made or when the person owns a team with other members; deletes free workspaces, closes paid ones keeping `payments` / `subscriptions` for tax law; logs `account.deleted`), then `deleteWorkspaceFiles()` (`src/lib/r2.ts`) per workspace, then the Supabase sign-in. Callers: `deleteMyAccount` (Settings, typed email) and `adminDeleteAccount` (`/admin/users`). Admins can't be deleted. A new table with a `workspace_id` or user id needs `on delete cascade` (or a line in `delete_account()`), and `account_deletion.test.sql` must still pass.
+- "Download my data" is `GET /api/account/export` (`accountExportHref`, `slowDown("export")`): rows from `collectAccountExport()` (`src/server/account-export.ts`, admin client, only the person's own memberships, columns by name, never our costs or provider payloads), files from `exportFiles()` (`src/lib/account-export.ts`: only keys under the person's `workspaces/<id>/`). A new kind of user data goes into both. Words live in `config/account.ts`.
+
 ## 8. Design
 
 - Dark premium, video-first, like Higgsfield / Arcads

@@ -10,7 +10,8 @@ import type { PlanId } from "@config/pricing";
 /** "trial" = no paid plan yet; otherwise the workspace's plan (config/pricing.ts). */
 export type LimitTier = "trial" | PlanId;
 
-export type RateAction = "generate" | "script" | "import" | "upload" | "feedback" | "redeem";
+export type RateAction =
+  "generate" | "script" | "import" | "upload" | "feedback" | "redeem" | "export";
 
 export type RateRule = {
   /** Shown in the "slow down" message: "You've <did> a lot in the last hour." */
@@ -68,6 +69,13 @@ export const rateLimits: Record<RateAction, RateRule> = {
     windowSeconds: HOUR,
     perUser: { trial: 10, starter: 12, growth: 15, agency: 20 },
     perIp: 30,
+  },
+  // "Download my data" (streams every file of the account: heavy).
+  export: {
+    did: "downloaded your data a lot",
+    windowSeconds: HOUR,
+    perUser: { trial: 3, starter: 5, growth: 8, agency: 10 },
+    perIp: 20,
   },
 };
 

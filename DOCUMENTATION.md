@@ -1178,6 +1178,16 @@ Built in Prompt 48 to run a private beta. Launch tasks: `LAUNCH.md` (project roo
 - **Analytics:** `invite_redeemed`, `referral_rewarded`, `feedback_sent` (see the event table).
 - **Database** (`…081917_bonus_credit_type.sql`, `…081934_beta_program.sql`): tables `feedback`, `invite_codes`, `invite_redemptions`, `referral_codes`, `referrals` (all server only: users have no access at all), the functions above (service role only), `expire_credits()` and the monthly summary count `bonus` rows. Tests: `supabase/tests/beta.test.sql` (37 checks) + rows in `security.test.sql`.
 
+### Your data: download and delete (`/app/settings`)
+
+Built on 2026-12-24 (top-10 item 6, DPDP Rules: people can ask for a copy and for erasure).
+
+- **Download my data** (Settings → "Your data"): `GET /api/account/export` streams a ZIP while it downloads: `ads/<ad>/…mp4` (named like the A/B pack), `products/<product>/photo-N.*`, `brand-kits/<kit>/logo*.*`, `images/…`, and **`account.json`** at the end (profile, declarations, email choices, feedback, and per workspace: brand kits, products, ads with their scripts and versions, images, credit history, payments, plans). A file that can't be read is replaced by a short note and listed in `filesNotRead`. Only the person's own workspaces; never our costs, provider data or other people's emails. At most 3–10 an hour per person (`config/limits.ts` → `export`).
+- **Delete account** (Settings → "Your data"): a dialog says what goes, the person types their email, then it happens at once. `delete_account()` refuses while an ad or image is being made, and when the person owns a team that has other members. Workspaces where they are the only member are **deleted** (ads, products, kits, images, jobs, credits; then the R2 folder `workspaces/<id>/`). A workspace that has **payment records is closed instead** (`workspaces.closed_at`): its content and members go, job inputs are wiped, any plan is cancelled, but `payments` and `subscriptions` stay (Indian tax law). Then the Supabase sign-in is deleted and the person lands on `/account-deleted` (not indexed). Unused credits are lost (the Refund Policy says so). The free-trial claim (a one-way hash) stays, so a new account with the same email gets no new trial. An `account.deleted` row in the audit log keeps only counts.
+- **Admins** (`/admin/users` → a person → "Delete account", type their email): the same deletion, for requests that arrive by email; the audit row names the admin. Admins can't be deleted, and can't delete themselves from Settings (take them out of `ADMIN_EMAILS` first).
+- **By hand after a deletion on request:** delete the person in PostHog (People → search the user id → Delete). Sentry holds no user data; Resend's send logs expire on their own.
+- **Database** (`…153230_account_deletion.sql`): `workspaces.closed_at`, function `delete_account(p_user_id, p_actor)` (service role only). Tests: `supabase/tests/account_deletion.test.sql` (19 checks), unit tests in `src/lib/account-export.test.ts`, `src/server/account-deletion.test.ts`, the Settings and admin action tests, `src/lib/r2.test.ts`; end-to-end `e2e/account.spec.ts`.
+
 ### Admin panel (`/admin`)
 
 Only people signed in with an email in **`ADMIN_EMAILS`** (comma-separated; empty = `ADMIN_EMAIL`) can open it; everyone else gets "page not found". Every page calls `requireAdmin()` and so does every action. A menu on top links the sections (`adminNav` in `config/admin.ts`).
@@ -2332,6 +2342,15 @@ There is no page for these yet, so they are tested in the terminal:
 6. Brand kit end card: in the brand kit, set the button text to something that breaks the content rules (e.g. "Cures acne"), turn on the end card in the wizard and press Generate → refused with the content message, no credits spent.
 7. `npm audit` → 6 high (the known email-tool warning above); `cd worker; npm audit` → 0.
 
+### Your data (download and delete)
+
+1. Sign in with a **test** account (not your admin email) that has made an ad or uploaded a product.
+2. Open **Settings** → "Your data" → **Download my data**. A file `<brand>-data-<date>.zip` downloads. Open it: the ads, photos and logos are in folders, and `account.json` lists your details and credit history.
+3. Click **Delete account**. The button in the dialog stays off until you type the account's exact email (capital letters don't matter). Type it and click **Delete my account for good**.
+4. You land on "Your account is deleted". Going to `/app` now asks you to sign in. In Supabase the profile, workspace and sign-in are gone, and in R2 the folder `workspaces/<id>/` is empty.
+5. Try it while an ad is being made: you get "Something is still being made…" and nothing is deleted.
+6. Admin: `/admin/users` → search a test person → type their email under "Delete account" → confirm. Your own admin account shows no delete button.
+
 ## 8. Good to know (gotchas)
 
 - **Bonus credits keep the trial's limits.** Invite and referral credits (`bonus`) don't make a workspace "paid": its ads stay Standard and watermarked until it buys credits. To give a tester full access, add credits with the admin bonus at `/admin/users` (type `grant`), which does end the trial limits.
@@ -2494,6 +2513,23 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### 2026-12-24 — Top-10 item 6: download your data and delete your account
+
+- **Request:** fix the next item in LAUNCH.md's top 10 (item 6: Settings said deleting an account was "coming soon"; DPDP needs erasure and a copy of one's data).
+- **Built:**
+  - Migration `20261224153230_account_deletion.sql`: `workspaces.closed_at` and `delete_account()` (checks, delete or close each workspace, audit row; service role only). Pushed to development.
+  - `src/server/account-deletion.ts` (`deleteAccount()`, `hasPaymentRecords()`), `deleteWorkspaceFiles()` in `src/lib/r2.ts` (only a real workspace id).
+  - Data export: `src/lib/account-export.ts` (which files, their names), `src/server/account-export.ts` (the rows), route `src/app/api/account/export/route.ts` (ZIP stream, `account.json` last), rate limit `export` in `config/limits.ts`.
+  - Settings: new "Your data" section (download link + `DeleteAccount` dialog), action `deleteMyAccount`, page `/account-deleted` (`siteConfig.auth.deleted`), words in `config/account.ts`. Removed "deleting your account … coming soon".
+  - Admin: "Delete account" on `/admin/users` (`adminDeleteAccount`, `DeleteAccountControls`).
+  - Legal templates: Privacy Policy (self-service download / delete, what is kept and why) and Refund Policy (deleting your account loses unused credits). For the lawyer to check.
+  - Fixed in passing: on phones a long email made the Settings page scroll sideways; values now wrap.
+  - Changelog entry "Download or delete your data"; LAUNCH.md item 6 ticked; CLAUDE.md "Account data rules".
+- **Tests:** SQL `account_deletion.test.sql` (19 checks, added to `db:test`), unit tests (export files, deletion order and errors, Settings and admin actions, R2 helper), e2e `e2e/account.spec.ts` (runs on GitHub Actions).
+- **Checked in a real browser** (production build, development database): a new account downloaded its ZIP (200, `application/zip`, contains `account.json`), the delete button stayed off until the email was typed, the deletion removed the profile, workspace and sign-in, `/app` then asked for sign-in; no sideways scroll at 360 / 390 / 768 / 1280 px; no console errors. Test accounts were deleted afterwards.
+- **Production:** `npx supabase db push --db-url "…"` (step 1b of "Going live"). No new env variables, no new paid service.
+- **Files:** new `supabase/migrations/20261224153230_account_deletion.sql`, `supabase/tests/account_deletion.test.sql`, `config/account.ts`, `src/server/account-deletion.ts` + test, `src/server/account-export.ts`, `src/lib/account-export.ts` + test, `src/app/api/account/export/route.ts`, `src/app/(marketing)/account-deleted/page.tsx`, `src/components/settings/delete-account.tsx`, `src/components/admin/delete-account-controls.tsx`, `e2e/account.spec.ts`; changed `src/lib/r2.ts` + test, `src/app/(dashboard)/app/settings/{page,actions}.tsx/ts` + test, `src/app/admin/users/{page,actions}.ts(x)`, `src/app/admin/admin-actions.test.ts`, `src/components/dashboard/skeletons.tsx`, `config/{site,limits,changelog}.ts`, `config/legal/{privacy,refunds}.ts`, `src/lib/supabase/types.ts`, `package.json`, `CLAUDE.md`, `LAUNCH.md`, this file.
 
 ### 2026-12-24 — Top-10 item 5: the contact form really sends
 

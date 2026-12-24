@@ -8,6 +8,7 @@ import { getPlan, isPlanId } from "@config/pricing";
 import { siteConfig } from "@config/site";
 import { BillingAdminForms } from "@/components/admin/billing-admin-forms";
 import { Pager } from "@/components/admin/pager";
+import { DeleteAccountControls } from "@/components/admin/delete-account-controls";
 import { SuspendControls } from "@/components/admin/suspend-controls";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -62,6 +63,7 @@ async function PersonPanel({ userId }: { userId: string }) {
           suspended={Boolean(person.suspended_at)}
           isAdmin={isAdmin}
         />
+        <DeleteAccountControls userId={person.id} isAdmin={isAdmin} />
       </div>
       <div>
         <h3 className="mb-2 font-heading font-semibold">Workspaces</h3>

@@ -24,6 +24,17 @@ export const changelogTagLabels: Record<ChangelogTag, string> = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-your-data",
+    date: "2026-12-24",
+    title: "Download or delete your data",
+    summary: 'Settings now has a "Your data" section.',
+    items: [
+      "Download my data: a ZIP with your finished ads, product photos, logos, images and account details.",
+      "Delete account: removes your ads, files and account for good, right away.",
+    ],
+    tag: "new",
+  },
+  {
     id: "2026-12-24-standard-presenter",
     date: "2026-12-24",
     title: "A new presenter model for Standard ads",

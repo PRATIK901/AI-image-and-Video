@@ -70,9 +70,10 @@ export const refundsDoc: LegalDoc = {
     },
     {
       id: "termination",
-      title: "6. Accounts closed for misuse",
+      title: "6. Closed and deleted accounts",
       body: [
         "If we close an account for breaking our Terms or Acceptable Use Policy, unused credits and the current plan payment are not refunded.",
+        "If you delete your account yourself, your plan ends at once and unused credits are lost. They aren't refunded, so use or download what you need first.",
       ],
     },
     {

@@ -17,7 +17,7 @@ export const privacyDoc: LegalDoc = {
     "We collect what we need to run your account and make your ads — nothing more.",
     "We never sell your personal data, and we don't use your uploads to train our own AI models.",
     "Your files are sent to the AI and cloud providers that make the ads, under strict contracts.",
-    `You can access, correct or delete your data at any time by emailing ${officer.email}.`,
+    `You can download or delete your data at any time in Settings → Your data, or by emailing ${officer.email}.`,
   ],
   sections: [
     {
@@ -104,6 +104,7 @@ export const privacyDoc: LegalDoc = {
             "Security logs: up to 1 year, or longer where the law requires.",
           ],
         },
+        "You can delete your account yourself in Settings → Your data. It deletes your account details, Inputs, Outputs and their files at once; database backups that still contain them are replaced within 30 days. We keep only what the law requires: the record of your payments (amount, date, invoice and the business details on it) and a one-way code of your email so the free trial isn't given twice.",
         "When you close your account we delete or anonymise your personal data unless we must keep it by law. Under the DPDP Rules, we may erase data of inactive accounts after the legally required period and will notify you before doing so.",
       ],
     },
@@ -121,7 +122,7 @@ export const privacyDoc: LegalDoc = {
         "Under the DPDP Act you can:",
         {
           list: [
-            "Get a summary of the personal data we hold about you and how it is used.",
+            "Get a summary of the personal data we hold about you and how it is used (Settings → Your data → Download my data gives you a copy).",
             "Correct, complete or update your data.",
             "Ask us to erase your data (some records we must keep by law).",
             "Withdraw consent at any time — this doesn't affect what was done before.",

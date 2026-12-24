@@ -204,6 +204,21 @@ export async function deletePrefix(prefix: string) {
   if (!prefix.endsWith("/") || prefix.split("/").length < 4) {
     throw new Error(`Refusing to delete "${prefix}": not a file folder.`);
   }
+  return deleteAllUnder(prefix);
+}
+
+/**
+ * Deletes every file of one workspace (workspaces/<id>/…): only for account deletion
+ * (src/server/account-deletion.ts). Refuses anything that isn't a workspace id.
+ */
+export async function deleteWorkspaceFiles(workspaceId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(workspaceId)) {
+    throw new Error(`Refusing to delete the files of "${workspaceId}": not a workspace id.`);
+  }
+  return deleteAllUnder(`workspaces/${workspaceId}/`);
+}
+
+async function deleteAllUnder(prefix: string) {
   let deleted = 0;
   let token: string | undefined;
   do {

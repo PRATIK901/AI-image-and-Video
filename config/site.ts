@@ -85,6 +85,8 @@ export const siteConfig = {
     onboarding: { label: "Set up your workspace", href: "/onboarding" },
     // Where suspended people land (set by an admin in /admin/users)
     suspended: { label: "Account suspended", href: "/account-suspended" },
+    // Where people land after deleting their account (Settings → Delete account)
+    deleted: { label: "Account deleted", href: "/account-deleted" },
     // Where Google sends people back after signing in (src/app/(auth)/auth/callback)
     callback: { label: "Signing you in", href: "/auth/callback" },
   },
