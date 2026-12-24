@@ -273,6 +273,22 @@ export type Database = {
           },
         ]
       }
+      analytics_once: {
+        Row: {
+          created_at: string
+          key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -1219,6 +1235,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          analytics_consent: string | null
+          analytics_consent_at: string | null
           avatar_url: string | null
           created_at: string
           default_workspace_id: string | null
@@ -1233,6 +1251,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          analytics_consent?: string | null
+          analytics_consent_at?: string | null
           avatar_url?: string | null
           created_at?: string
           default_workspace_id?: string | null
@@ -1246,6 +1266,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          analytics_consent?: string | null
+          analytics_consent_at?: string | null
           avatar_url?: string | null
           created_at?: string
           default_workspace_id?: string | null

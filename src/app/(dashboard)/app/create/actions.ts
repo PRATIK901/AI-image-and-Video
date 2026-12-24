@@ -6,6 +6,7 @@ import {
   type HookRequestInput,
   type ScriptRequestInput,
 } from "@/lib/validation/script";
+import { track } from "@/server/analytics";
 import { getAppContext } from "@/server/dashboard";
 import { slowDownFor } from "@/server/rate-limit";
 import { buildScriptRequest, scriptSettingsProblem, writerProblem } from "@/server/script-request";
@@ -54,7 +55,18 @@ export async function writeScripts(input: ScriptRequestInput): Promise<WriteScri
   const built = await buildRequest(parsed.data);
   if ("error" in built) return built;
   try {
-    return { script: await generateScripts(built.request) };
+    const script = await generateScripts(built.request);
+    const { user } = await getAppContext();
+    await track({
+      event: "script_generated",
+      userId: user.id,
+      properties: {
+        language: parsed.data.language,
+        length_seconds: parsed.data.duration,
+        hook_styles: parsed.data.hookStyles.length,
+      },
+    });
+    return { script };
   } catch (error) {
     return { error: writerProblem(error) };
   }

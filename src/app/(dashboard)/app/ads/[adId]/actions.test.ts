@@ -8,6 +8,9 @@ const limit = vi.hoisted(() => ({ busy: null as string | null, actions: [] as st
 vi.mock("@/server/rate-limit", () => ({
   slowDownFor: async (action: string) => (limit.actions.push(action), limit.busy),
 }));
+vi.mock("@/server/analytics", () => ({
+  track: async (input: unknown) => void state.calls.push(["track", input]),
+}));
 vi.mock("@/server/dashboard", () => ({
   getAppContext: async () => ({ user: { id: "user-1" }, workspace: { id: "ws-1" } }),
 }));
@@ -250,6 +253,7 @@ describe("share / rename / duplicate / remove", () => {
     expect(await stopSharing(PROJECT)).toEqual({ ok: true });
     expect(state.calls).toEqual([
       ["share", "ws-1", PROJECT],
+      ["track", { event: "share", userId: "user-1", properties: {} }],
       ["stop", "ws-1", PROJECT],
     ]);
     expect(await shareLink("nope")).toMatchObject({ error: expect.any(String) });

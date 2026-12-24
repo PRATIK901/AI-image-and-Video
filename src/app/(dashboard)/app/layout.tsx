@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MediaPreconnect } from "@/components/ads/media-preconnect";
 import { LowCreditBanner } from "@/components/billing/low-credit-banner";
+import { AnalyticsIdentify } from "@/components/consent/analytics-identify";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { AppTopBar } from "@/components/dashboard/app-top-bar";
 import { ConnectionToasts } from "@/components/dashboard/connection-toasts";
@@ -10,6 +11,12 @@ import { getAppContext } from "@/server/dashboard";
 
 // The signed-in app is private: keep it out of search engines.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+/** Links this browser's analytics visits to the signed-in person (if they said yes). */
+async function Identify() {
+  const { user } = await getAppContext();
+  return <AnalyticsIdentify userId={user.id} />;
+}
 
 /** "Running low on credits" (only shows below the threshold, config/billing.ts). */
 async function LowCredits() {
@@ -35,6 +42,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         <AppTopBar />
         <Suspense fallback={null}>
           <LowCredits />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Identify />
         </Suspense>
         {/* Room at the bottom for the phone tab bar */}
         <main id="main" className="flex-1 pb-24 lg:pb-0">

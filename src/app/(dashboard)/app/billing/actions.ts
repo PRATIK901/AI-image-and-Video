@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { plans, topUpPacks } from "@config/pricing";
+import { track } from "@/server/analytics";
 import { getPaymentProvider } from "@/server/billing";
 import type { CheckoutResult } from "@/server/billing/types";
 import { getAppContext } from "@/server/dashboard";
@@ -20,11 +21,21 @@ export async function startCheckout(
   const item = itemSchema.safeParse(input);
   if (!item.success) return { error: "This plan or pack doesn't exist." };
   const { user, workspace } = await getAppContext();
+  const currency = workspace.currency === "USD" ? "USD" : "INR";
+  await track({
+    event: "upgrade_clicked",
+    userId: user.id,
+    properties: {
+      kind: item.data.kind,
+      item: item.data.kind === "plan" ? item.data.planId : item.data.packId,
+      currency,
+    },
+  });
   try {
     return await getPaymentProvider().createCheckout(
       item.data,
       { id: workspace.id, name: workspace.name, email: user.email ?? "" },
-      workspace.currency === "USD" ? "USD" : "INR",
+      currency,
     );
   } catch (error) {
     console.error("Checkout failed:", error);

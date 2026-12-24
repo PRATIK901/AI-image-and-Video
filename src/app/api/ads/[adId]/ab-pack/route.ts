@@ -4,6 +4,7 @@ import { getObjectStream } from "@/lib/r2";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { zipStream } from "@/lib/zip-stream";
 import { loadAdFiles } from "@/server/ad-files";
+import { track } from "@/server/analytics";
 
 // GET /api/ads/<ad project id>/ab-pack — "Download A/B pack" on /app/ads/<id>.
 // A ZIP of every finished ad of the project in every format (glow-serum_hook1_9x16.mp4, …)
@@ -29,6 +30,11 @@ export async function GET(_request: Request, context: RouteContext<"/api/ads/[ad
   const { name, files } = ad;
   if (files.length === 0) return problem("No finished videos to download yet.", 409);
 
+  await track({
+    event: "download",
+    userId: auth.claims.sub,
+    properties: { kind: "ab_pack", format: null },
+  });
   const zip = zipStream([
     ...files.map((file) => ({ name: file.name, open: () => getObjectStream(file.key) })),
     {

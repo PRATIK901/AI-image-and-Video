@@ -10,10 +10,14 @@ const state = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
   rpc: {} as Record<string, unknown>,
   queued: [] as Record<string, unknown>[],
+  tracked: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@/server/email-queue", () => ({
   queueEmail: async (input: Record<string, unknown>) => (state.queued.push(input), "queued"),
+}));
+vi.mock("@/server/analytics", () => ({
+  track: async (input: Record<string, unknown>) => void state.tracked.push(input),
 }));
 vi.mock("@/lib/r2", () => ({ getPublicUrl: (key: string) => `https://cdn.test/${key}` }));
 vi.mock("@/lib/supabase/admin", () => ({
@@ -25,6 +29,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       const query = {
         select: () => query,
         order: () => query,
+        limit: () => query,
         gt: () => query,
         or: () => query,
         eq: (key: string, value: unknown) => (filters.push((row) => row[key] === value), query),
@@ -62,6 +67,7 @@ const setAd = (variants: Row[], createdBy: string | null = "creator") => {
       name: "Serum ad",
       workspace_id: WS,
       created_by: createdBy,
+      settings: { tier: "hd" },
       products: { name: "Vitamin C Serum" },
       ad_variants: variants,
     },
@@ -70,6 +76,7 @@ const setAd = (variants: Row[], createdBy: string | null = "creator") => {
 
 beforeEach(() => {
   state.queued = [];
+  state.tracked = [];
   state.rpc = {};
   state.tables = {
     workspaces: [{ id: WS, name: "Glow Labs" }],
@@ -132,6 +139,37 @@ describe("notifyAdFinished", () => {
     ]);
   });
 
+  it("tracks ad_ready with the wait since Generate, or since more hooks were ordered", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-19T10:05:00Z") });
+    try {
+      setAd([variant("v1", "ready")]);
+      state.tables.jobs = [
+        { id: "j1", ad_project_id: AD, step: "body:voice", created_at: "2026-12-19T10:00:00Z" },
+      ];
+      await notifyAdFinished(AD);
+      // a hook added an hour later, ready 2 minutes after it was ordered
+      vi.setSystemTime(new Date("2026-12-19T11:02:00Z"));
+      setAd([
+        variant("v1", "ready"),
+        variant("v2", "ready", { kind: "hook", created_at: "2026-12-19T11:00:00Z" }),
+      ]);
+      await notifyAdFinished(AD);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(state.tracked).toEqual([
+      expect.objectContaining({
+        event: "ad_ready",
+        userId: "creator",
+        properties: { render_seconds: 300, order: "first", versions: 1, formats: 1, tier: "hd" },
+      }),
+      expect.objectContaining({
+        properties: { render_seconds: 120, order: "more", versions: 2, formats: 1, tier: "hd" },
+      }),
+    ]);
+    expect(state.tracked[0]!.once).not.toBe(state.tracked[1]!.once);
+  });
+
   it("uses the same key for the same result (repeats and caption re-renders send nothing new)", async () => {
     setAd([variant("v1", "ready")]);
     await notifyAdFinished(AD);
@@ -146,7 +184,14 @@ describe("notifyAdFinished", () => {
     setAd([variant("v1", "failed"), variant("v2", "ready", { kind: "hook" })], null);
     state.tables.jobs = [
       { id: "j-old", step: "hook:v1:voice", status: "failed", created_at: "1" },
-      { id: "j-new", step: "hook:v1:voice", status: "failed", created_at: "2" },
+      {
+        id: "j-new",
+        step: "hook:v1:voice",
+        status: "failed",
+        created_at: "2",
+        error: "Upload failed for someone@example.com",
+        models: { slug: "flashtalk" },
+      },
       { id: "j-ok", step: "body:voice", status: "succeeded", created_at: "3" },
     ].map((job) => ({ ...job, ad_project_id: AD }));
     state.tables.credit_ledger = [
@@ -162,6 +207,33 @@ describe("notifyAdFinished", () => {
         props: { adId: AD, adName: "Serum ad", failedCount: 1, readyCount: 1, creditsRefunded: 50 },
       }),
     ]);
+    // analytics: the failed step's model and its error, without personal data
+    expect(state.tracked).toEqual([
+      {
+        event: "ad_failed",
+        userId: "owner-1",
+        once: expect.stringMatching(/^ad_failed:ad:/),
+        properties: {
+          model: "flashtalk",
+          reason: "Upload failed for [Filtered]",
+          failed_versions: 1,
+          ready_versions: 1,
+        },
+      },
+    ]);
+  });
+
+  it("names the render when no AI step failed", async () => {
+    setAd([variant("v1", "failed")]);
+    state.tables.jobs = [];
+    state.tables.render_tasks = [
+      { ad_project_id: AD, kind: "render", status: "failed", error: "ffmpeg exited with 1" },
+    ];
+    await notifyAdFinished(AD);
+    expect(state.tracked[0]).toMatchObject({
+      event: "ad_failed",
+      properties: { model: "render", reason: "ffmpeg exited with 1" },
+    });
   });
 });
 

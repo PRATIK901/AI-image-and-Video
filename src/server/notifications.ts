@@ -5,10 +5,13 @@ import { lowCreditThreshold } from "@config/billing";
 import { emailRules } from "@config/emails";
 import { getPlan, isPlanId, type PlanId } from "@config/pricing";
 import type { Currency } from "@config/site";
+import { readAdDraft } from "@/lib/ad-draft";
 import { creditSchedule } from "@/lib/billing";
 import { indiaDayOfMonth, periodNumber, previousIndiaMonth } from "@/lib/email-dates";
 import { getPublicUrl } from "@/lib/r2";
+import { scrubText } from "@/lib/scrub";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { track } from "@/server/analytics";
 import { queueEmail } from "@/server/email-queue";
 
 // When which email goes out, and to whom. Each function is safe to call from anywhere (a
@@ -85,7 +88,7 @@ export function notifyAdFinished(projectId: string) {
     const { data: project } = await db()
       .from("ad_projects")
       .select(
-        "id, name, workspace_id, created_by, products(name), ad_variants(id, kind, status, formats, thumbnail_key, created_at)",
+        "id, name, workspace_id, created_by, settings, products(name), ad_variants(id, kind, status, formats, thumbnail_key, created_at)",
       )
       .eq("id", projectId)
       .maybeSingle();
@@ -98,7 +101,7 @@ export function notifyAdFinished(projectId: string) {
 
     const { data: jobs } = await db()
       .from("jobs")
-      .select("id, step, status, created_at")
+      .select("id, step, status, created_at, error, models(slug)")
       .eq("ad_project_id", projectId)
       .order("created_at", { ascending: true });
     const allJobs = jobs ?? [];
@@ -111,14 +114,15 @@ export function notifyAdFinished(projectId: string) {
     const recipients = project.created_by
       ? [project.created_by]
       : await ownersOf(project.workspace_id);
+    // analytics: the person who made the ad (once per outcome, like the email)
+    const maker = recipients[0];
 
     if (failed.length > 0) {
       // refunds of the latest try of each step that failed (what is failed right now)
       const latest = new Map<string, (typeof allJobs)[number]>();
       for (const job of allJobs) if (job.step) latest.set(job.step, job);
-      const failedJobs = [...latest.values()]
-        .filter((job) => job.status === "failed")
-        .map((job) => job.id);
+      const failedLatest = [...latest.values()].filter((job) => job.status === "failed");
+      const failedJobs = failedLatest.map((job) => job.id);
       let refunded = 0;
       if (failedJobs.length > 0) {
         const { data: refunds } = await db()
@@ -127,6 +131,22 @@ export function notifyAdFinished(projectId: string) {
           .eq("type", "refund")
           .in("job_id", failedJobs);
         refunded = (refunds ?? []).reduce((sum, row) => sum + row.amount, 0);
+      }
+      if (maker) {
+        // a failed AI step names its model; otherwise the video assembly (render) failed
+        const job = failedLatest[0];
+        const reason = job ? job.error : await renderFailure(projectId);
+        await track({
+          event: "ad_failed",
+          userId: maker,
+          once: `ad_failed:${key}`,
+          properties: {
+            model: job?.models?.slug ?? "render",
+            reason: reason ? scrubText(reason).slice(0, 160) : "unknown",
+            failed_versions: failed.length,
+            ready_versions: ready.length,
+          },
+        });
       }
       for (const userId of recipients) {
         await queueEmail({
@@ -147,6 +167,28 @@ export function notifyAdFinished(projectId: string) {
     }
 
     const main = [...ready].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]!;
+    const formats = [...new Set(ready.flatMap((variant) => variant.formats))];
+    if (maker) {
+      // what the person waited: from Generate (its first job) to now, or, for hooks /
+      // translations added later, from when those versions were ordered
+      const newest = variants.reduce((a, b) => (a.created_at > b.created_at ? a : b));
+      const more = Date.parse(newest.created_at) - Date.parse(main.created_at) > 60_000;
+      const started = more
+        ? Date.parse(newest.created_at)
+        : Date.parse(allJobs[0]?.created_at ?? main.created_at);
+      await track({
+        event: "ad_ready",
+        userId: maker,
+        once: `ad_ready:${key}`,
+        properties: {
+          render_seconds: Math.max(0, Math.round((Date.now() - started) / 1000)),
+          order: more ? "more" : "first",
+          versions: ready.length,
+          formats: formats.length,
+          tier: readAdDraft(project.settings).tier,
+        },
+      });
+    }
     let thumbnailUrl: string | null = null;
     try {
       thumbnailUrl = main.thumbnail_key ? getPublicUrl(main.thumbnail_key) : null;
@@ -164,12 +206,26 @@ export function notifyAdFinished(projectId: string) {
           adName: project.name,
           productName: project.products?.name ?? null,
           readyCount: ready.length,
-          formats: [...new Set(ready.flatMap((variant) => variant.formats))],
+          formats,
           thumbnailUrl,
         },
       });
     }
   });
+}
+
+/** The error of the ad's latest failed video assembly, if any. */
+async function renderFailure(projectId: string): Promise<string | null> {
+  const { data } = await db()
+    .from("render_tasks")
+    .select("error")
+    .eq("ad_project_id", projectId)
+    .eq("kind", "render")
+    .eq("status", "failed")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.error ?? null;
 }
 
 // ---------- low credits ----------

@@ -1,9 +1,11 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { siteConfig, type NavLink } from "@config/site";
+import { CookieSettingsButton } from "@/components/consent/consent-banner";
 import { Logo } from "@/components/marketing/logo";
 import { socialNetworks } from "@/components/marketing/social-icons";
 import { buttonVariants } from "@/components/ui/button";
+import { publicEnv } from "@/lib/env";
 
 // The year is cached for a day, so the page can stay pre-built (fast)
 // and still shows the new year shortly after 1 January.
@@ -93,6 +95,12 @@ export async function Footer() {
         <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {siteConfig.name}. All rights reserved.
+            {publicEnv.NEXT_PUBLIC_POSTHOG_KEY && (
+              <>
+                {" · "}
+                <CookieSettingsButton className="cursor-pointer underline-offset-4 hover:text-foreground hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:min-h-11" />
+              </>
+            )}
           </p>
           <p>
             {madeInBefore.trim()}

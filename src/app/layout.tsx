@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { Suspense } from "react";
 import { siteConfig } from "@config/site";
+import { ConsentBanner } from "@/components/consent/consent-banner";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { NavigationProgress } from "@/components/motion/navigation-progress";
 import { Toaster } from "@/components/ui/sonner";
@@ -51,6 +52,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </MotionProvider>
         <Suspense fallback={null}>
           <NavigationProgress />
+        </Suspense>
+        {/* cookie banner (reads the address: inside Suspense) */}
+        <Suspense fallback={null}>
+          <ConsentBanner />
         </Suspense>
         <Toaster />
       </body>

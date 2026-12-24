@@ -3,6 +3,7 @@ import { adFormats } from "@config/ad-style";
 import { getObject } from "@/lib/r2";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loadAdFiles } from "@/server/ad-files";
+import { track } from "@/server/analytics";
 
 // GET /api/ads/<ad project id>/download?variant=<ad id>&format=9:16 — one finished video as a
 // download, named like the A/B pack (glow-serum_hook2_9x16.mp4). Streamed from R2 (a plain
@@ -41,6 +42,11 @@ export async function GET(request: Request, context: RouteContext<"/api/ads/[adI
   if (!file) return problem("This video isn't ready to download.", 404);
 
   const object = await getObject(file.key);
+  await track({
+    event: "download",
+    userId: auth.claims.sub,
+    properties: { kind: "video", format: query.data.format },
+  });
   return new Response(object.stream, {
     headers: {
       "Content-Type": "video/mp4",

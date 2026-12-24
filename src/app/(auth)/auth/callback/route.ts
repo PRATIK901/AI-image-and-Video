@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.user) {
-      const path = await afterSignInPath(supabase, data.user.id, next);
+      const method = searchParams.get("via") === "google" ? "google" : "email";
+      const path = await afterSignInPath(supabase, data.user.id, next, method);
       return NextResponse.redirect(new URL(path, request.url));
     }
   }

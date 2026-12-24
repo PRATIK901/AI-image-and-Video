@@ -17,6 +17,10 @@ const schema = z.object({
   TEMP_DIR: z.string().min(1).default(os.tmpdir()),
   FFMPEG_PATH: z.string().min(1).default("ffmpeg"),
   FFPROBE_PATH: z.string().min(1).default("ffprobe"),
+  // Optional: Sentry error reports (same DSN as NEXT_PUBLIC_SENTRY_DSN in the app)
+  SENTRY_DSN: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
+  // set by Railway: the deployed git commit (names the release in Sentry)
+  RAILWAY_GIT_COMMIT_SHA: z.string().optional(),
 });
 
 export type WorkerEnv = z.infer<typeof schema>;

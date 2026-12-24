@@ -304,6 +304,13 @@ All via **fal.ai** unless noted.
 
 ---
 
+**Analytics and error tracking rules (built in Prompt 44):**
+
+- Product events only through `track()` (`src/server/analytics.ts`, server side, after the response, never throws); every event and its properties are typed in `AnalyticsEvents` (`config/analytics.ts`). Properties are ids, counts, tiers, model names: never names, emails, phone numbers, product links or user text. Code that runs more than once (webhooks, crons, `advanceAd`) passes a `once` key. Keep the event table and the funnel guide in `DOCUMENTATION.md` in step.
+- Analytics only with consent: the cookie banner (`ConsentBanner`, words in `consentContent`) saves `analytics_consent` in the browser and `profiles.analytics_consent`; `track()` checks the profile, and PostHog in the browser (`src/lib/analytics-client.ts`) loads only after "Accept analytics". Never send analytics in another way, and never load posthog-js or Sentry in a normal import (they download when the browser is idle, from `src/instrumentation-client.ts`).
+- Sentry settings live in `src/lib/sentry-options.ts` (`privateDataCollection`, `scrubReport`, `scrubBreadcrumb`), shared by the browser, the server and the worker: no tracing, no replay, no user data. A new kind of secret or personal data gets a rule in `src/lib/scrub.ts` with a test. Server errors that matter go to `console.error` (sent to Sentry); expected problems use `console.warn`.
+- Addresses sent to PostHog keep only `keptQueryParams`; `cleanUrlProperties()` cleans every address in an event. PostHog feature flags, autocapture, session replay and surveys stay off (ask first: they record more about people).
+
 ## 8. Design
 
 - Dark premium, video-first, like Higgsfield / Arcads

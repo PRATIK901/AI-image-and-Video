@@ -12,6 +12,7 @@ import {
   type AdDraft,
 } from "@/lib/ad-draft";
 import { adConfigSchema, type CreditEstimate } from "@/lib/credit-estimate";
+import { track } from "@/server/analytics";
 import { estimateCredits, getBalance, hasTrialOnly } from "@/server/credits";
 import { getAppContext, listBrandKits } from "@/server/dashboard";
 import { slowDownFor } from "@/server/rate-limit";
@@ -52,7 +53,17 @@ export async function saveDraft(
   const draft = readAdDraft(input);
   try {
     const fields = { name: await draftName(workspace.id, draft), settings: draft };
-    if (!projectId) return { projectId: await insertDraft(workspace.id, user.id, fields) };
+    if (!projectId) {
+      const id = await insertDraft(workspace.id, user.id, fields);
+      if (draft.template) {
+        await track({
+          event: "template_used",
+          userId: user.id,
+          properties: { template: draft.template },
+        });
+      }
+      return { projectId: id };
+    }
     if (!isId(projectId)) return { error: "This draft doesn't exist." };
     if (await updateDraft(workspace.id, projectId, fields)) return { projectId };
     return { error: "This draft was already sent for generation, or deleted." };
@@ -207,6 +218,19 @@ export async function generateAd(
       projectId,
       draft,
       watermarked: trialOnly,
+    });
+    await track({
+      event: "ad_generate_clicked",
+      userId: user.id,
+      properties: {
+        tier: draft.tier,
+        variations: selectedHooks(script).length,
+        credits: estimate.total,
+        formats: draft.formats.length,
+        language: draft.language,
+        template: draft.template,
+        trial: trialOnly,
+      },
     });
   } catch (error) {
     // A second click (or another tab) already started it: just show its status.

@@ -55,6 +55,7 @@ A living guide to this project, written for a beginner. It is updated after ever
 | Polish: page transitions, hover effects, skeletons shaped like each page, instant rename / delete with undo on failure, a toast for every action, confetti for the first ad, counting credit numbers, command palette (Ctrl / Cmd + K), keyboard shortcuts in the wizard, shared titles and spacing, reduced motion everywhere                                                                                                                                                                                                                                                                                                                | Done — checked in a real browser (computer and phone size)                                                                                                                             |
 | Mobile pass: checked every page at 360, 390 and 768 px; tap targets of at least 44 px, dialogs as bottom sheets on phones, wizard buttons always in reach, one preview video at a time on phones, loading / offline / try-again messages for slow networks                                                                                                                                                                                                                                                                                                                                                                                    | Done — checked in a real browser (computer and phone size)                                                                                                                             |
 | Speed and accessibility pass: smaller home-page JavaScript (−14%), no blur filters, CSS hero, lazy posters, next/image everywhere, R2 preconnect, captions on showcase ads, contrast fixes, Accessibility 100 on every public page, own 404 page                                                                                                                                                                                                                                                                                                                                                                                              | Done — measured with Lighthouse (see "Speed and accessibility")                                                                                                                        |
+| Error tracking + analytics: Sentry (web + worker, source maps, secrets and personal data removed before sending), PostHog (page views + 12 product events sent by the server, only with consent), cookie banner ("Accept analytics" / "Only necessary", "Cookie settings" in the footer and Settings), funnel guide                                                                                                                                                                                                                                                                                                                           | Done — turns on when the Sentry / PostHog keys are set (see "Error tracking and analytics")                                                                                            |
 | Deployment (Vercel + Railway)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not started                                                                                                                                                                            |
 
 ---
@@ -80,6 +81,8 @@ A living guide to this project, written for a beginner. It is updated after ever
 | fflate                                                  | 0.8.4                  | Free (MIT) ZIP library: builds the A/B pack ZIP while it downloads; only in `src/lib/zip-stream.ts`                                                                              |
 | @next/mdx + @mdx-js/loader + @mdx-js/react + @types/mdx | 16.5 / 3.1 / 3.1 / 2.0 | Blog posts written in MDX (Markdown + React), styled in `src/mdx-components.tsx`                                                                                                 |
 | react-email                                             | 6.11.21                | Free (MIT) email templates in React (components + `render`), by Resend; templates in `src/emails`. (`@react-email/components` is deprecated: everything is in `react-email` now) |
+| @sentry/nextjs (+ @sentry/node in `/worker`)            | 11.29.0                | Error reports (free Developer plan): browser, server, worker; source maps uploaded at build time. Settings in `src/lib/sentry-options.ts`                                        |
+| posthog-js / posthog-node                               | 1.467.12 / 6.13.5      | Analytics (free plan): page views in the browser (only after "Accept analytics"), product events from the server (`track()`)                                                     |
 | server-only                                             | latest                 | Marks files that must never be bundled for the browser                                                                                                                           |
 | clsx + tailwind-merge                                   | latest                 | Used by `cn()` in `src/lib/utils.ts`                                                                                                                                             |
 | Supabase CLI (`supabase`, dev dependency)               | 2.122.1                | Run with `npx supabase …`. Migrations, linking, type generation. v3 exists — not upgraded yet                                                                                    |
@@ -123,7 +126,8 @@ I am rich/
 │   ├── company.ts           # Legal name, address, CIN/GSTIN, grievance officer [placeholders] + About/Contact words
 │   ├── legal/               # Text of the 6 legal pages (terms, privacy, refunds, acceptable-use, ai-content-policy, grievance)
 │   ├── use-cases.ts         # Content of the 7 SEO landing pages /use-cases/<slug>
-│   └── blog.ts              # Blog post list (title, date, description, tags)
+│   ├── blog.ts              # Blog post list (title, date, description, tags)
+│   └── analytics.ts         # Analytics events + their properties, cookie banner words, consent cookie, kept address params
 ├── scripts/
 │   ├── ui-add.mjs           # npm run ui:add -- <name>: add shadcn component + fix imports
 │   ├── check-env.ts         # npm run env:check: lists missing/invalid env variables
@@ -206,6 +210,7 @@ I am rich/
     │   ├── scripts/         # ScriptEditor (hook cards, body, CTA, timing bar)
     │   ├── presenters/      # PresenterBrowser (filters), PresenterCard (preview clip, ♥, selectable)
     │   ├── voices/          # VoicePicker (filters, samples, speed)
+    │   ├── consent/         # ConsentBanner (cookie banner) + CookieSettingsButton, AnalyticsIdentify (links visits to the user)
     │   └── dashboard/       # App shell: AppSidebar, MobileTabBar, AppTopBar, WorkspaceSwitcher, CreditPill (live),
     │                        #   NotificationsMenu, UserMenu; shared EmptyState, PageHeader, skeletons, AdCard,
     │                        #   form-parts (FormSection, FieldError);
@@ -261,6 +266,12 @@ I am rich/
     │   ├── admin-format.ts  # Admin pages: India dates, numbers, page links
     │   ├── billing.ts       # Billing rules without network: periods, expiry dates, creditSchedule, history filters (+ test)
     │   ├── use-live-credits.ts # Live credit balance (Realtime), used by the credit pill and the low-credit banner
+    │   ├── scrub.ts         # Removes secrets and personal data from error reports (+ test)
+    │   ├── sentry-options.ts # Sentry privacy settings shared by browser, server and worker
+    │   ├── monitoring-client.ts # Sentry in the browser (loads when idle, only with a DSN)
+    │   ├── analytics-client.ts # PostHog in the browser (loads only after "Accept analytics")
+    │   ├── analytics-url.ts # Cleans addresses before PostHog (keeps only campaign tags) (+ test)
+    │   ├── consent.ts       # The cookie banner's answer (cookie read / write, events) (+ test)
     │   └── providers/       # AI providers (server-only): types.ts (AIProvider), fal.ts, prodia.ts,
     │                        #   openrouter.ts (generateJson), index.ts (getProvider) + tests
     ├── server/              # Server-only code: account.ts (current user, profile, onboarding check),
@@ -297,9 +308,13 @@ I am rich/
     │                        #   worker-auth.ts (the render worker's Bearer WORKER_SECRET check),
     │                        #   scripts.ts (generateScripts, regenerateHook: ad scripts, moderated) + tests,
     │                        #   tts.ts (synthesize: text → MP3 in R2 + duration, MiniMax on fal) + tests,
+    │                        #   analytics.ts (track: PostHog events from the server, consent + once keys) + tests,
+    │                        #   consent.ts (the consent cookie on the server, copy it to the profile),
     │                        #   safe-fetch.ts (fetch user-given links safely: SSRF protection, limits) + tests,
     │                        #   product-import.ts (read a product page, copy its photos to R2) + tests,
     │                        #   moderation.ts (content check before a job — stub for now)
+    ├── instrumentation.ts   # Server start: Sentry (sentry.server.config.ts) + errors of every request
+    ├── instrumentation-client.ts # Browser start: Sentry and (with consent) PostHog, loaded when idle
     └── proxy.ts             # Runs before /app, /admin, /onboarding, /login, /signup: session + redirects
 ```
 
@@ -505,8 +520,11 @@ Each variable is checked (with zod) the first time it is used. If it is missing 
 | `EMAIL_FROM`                     | Secret | No (Resend's test sender if empty) — needed before real customers get emails | Who our emails come from (replies go to `siteConfig.supportEmail`)                                                                               | A sender on a domain verified at resend.com/domains, e.g. `YourBrand <hello@yourbrand.com>`                 |
 | `ADMIN_EMAIL`                    | Secret | Yes (reports)                                                                | Where abuse reports are emailed. Also the admin while `ADMIN_EMAILS` is empty                                                                    | Your own inbox (while `EMAIL_FROM` is empty: your Resend account's email)                                   |
 | `ADMIN_EMAILS`                   | Secret | No (empty = only `ADMIN_EMAIL`)                                              | Who may open the admin panel `/admin`: sign-in emails separated by commas. Admins can't be suspended                                             | Your own list, e.g. `you@yourbrand.com,partner@yourbrand.com`                                               |
-| `NEXT_PUBLIC_SENTRY_DSN`         | Public | No (off if empty)                                                            | Error tracking                                                                                                                                   | sentry.io → project → Settings → Client Keys (DSN)                                                          |
-| `NEXT_PUBLIC_POSTHOG_KEY`        | Public | No (off if empty)                                                            | Analytics                                                                                                                                        | PostHog → Settings → Project → Project API key (`phc_…`)                                                    |
+| `NEXT_PUBLIC_SENTRY_DSN`         | Public | No (off if empty)                                                            | Error reports from the browser, the server and (as `SENTRY_DSN`) the render worker                                                               | sentry.io → project → Settings → Client Keys (DSN)                                                          |
+| `SENTRY_AUTH_TOKEN`              | Secret | No (no source maps if empty) — set on Vercel only                            | Uploads source maps at build time, so errors show our real code lines                                                                            | sentry.io → Settings → Auth Tokens → Create (Organization token, `sntrys_…`)                                |
+| `SENTRY_ORG`                     | Server | With `SENTRY_AUTH_TOKEN`                                                     | Which Sentry organization gets the source maps                                                                                                   | sentry.io → Settings → General → Organization slug                                                          |
+| `SENTRY_PROJECT`                 | Server | With `SENTRY_AUTH_TOKEN`                                                     | Which Sentry project gets the source maps                                                                                                        | sentry.io → project → Settings → General → Project slug                                                     |
+| `NEXT_PUBLIC_POSTHOG_KEY`        | Public | No (off if empty; the cookie banner shows only when set)                     | Analytics (only for visitors who accept)                                                                                                         | PostHog → Settings → Project → Project API key (`phc_…`)                                                    |
 | `NEXT_PUBLIC_POSTHOG_HOST`       | Public | No (default US)                                                              | Analytics server                                                                                                                                 | `https://us.i.posthog.com` or `https://eu.i.posthog.com`                                                    |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public | No (no check if empty)                                                       | "Are you human" check on email sign-in                                                                                                           | dash.cloudflare.com → Turnstile → your widget → Site Key (its Secret Key goes into Supabase, see Setup A.4) |
 | `WEBHOOK_SECRET`                 | Secret | Yes                                                                          | Proves webhook calls are for our jobs                                                                                                            | Make it yourself (32+ random characters, command below)                                                     |
@@ -520,7 +538,7 @@ Make a random secret:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-**Render worker settings** (a separate list: `worker/.env.example`, copied to `worker/.env` for local runs, or Railway → service → Variables): `SUPABASE_URL` (= `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (same values as the app), `APP_URL` (the app's address, for the callback), `WORKER_SECRET` (same as the app); optional `WORKER_ID`, `POLL_INTERVAL_MS`, `TEMP_DIR`, `FFMPEG_PATH`, `FFPROBE_PATH`. On Railway also `RAILWAY_DOCKERFILE_PATH=worker/Dockerfile` and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`.
+**Render worker settings** (a separate list: `worker/.env.example`, copied to `worker/.env` for local runs, or Railway → service → Variables): `SUPABASE_URL` (= `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (same values as the app), `APP_URL` (the app's address, for the callback), `WORKER_SECRET` (same as the app); optional `WORKER_ID`, `POLL_INTERVAL_MS`, `TEMP_DIR`, `FFMPEG_PATH`, `FFPROBE_PATH`, `SENTRY_DSN` (the same DSN as `NEXT_PUBLIC_SENTRY_DSN`: error reports from the worker). On Railway also `RAILWAY_DOCKERFILE_PATH=worker/Dockerfile` and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`.
 
 **On Vercel / Railway (later):** add the same names and values under the project's Settings → Environment Variables. Changing a `NEXT_PUBLIC_` value needs a new deploy (they are baked in at build time).
 
@@ -721,6 +739,95 @@ This laptop's CPU scores 250–950 in Lighthouse's own speed test, below the 1,0
 **Vercel picture resizing costs.** `next/image` resizes pictures on Vercel, and Vercel counts how many different pictures it resizes per month (the Hobby plan has a free amount; check "Image Optimization" in Vercel's Usage page). Resized pictures are kept 31 days (`minimumCacheTTL`) and only one quality is used, so each picture is resized only a few times. If it ever costs too much: set `images: { unoptimized: true }` in `next.config.ts` (pictures are then sent as they are).
 
 **After setting `R2_PUBLIC_URL`** (or changing it), redeploy: the allowed picture address is read when the app is built. Without it, R2 pictures don't show in `next/image`.
+
+### Error tracking and analytics (Sentry + PostHog)
+
+Two free-tier services, both off until their keys are set:
+
+- **Sentry** collects errors (crashes, failed pages, failed render tasks) from the browser, the server and the render worker, so you hear about a problem before a customer emails you.
+- **PostHog** counts visits and the steps people take (signed up, made an ad, paid), so you can see where people drop off. **Only for visitors who click "Accept analytics"** in the cookie banner.
+
+**What is sent, and what never is**
+
+|           | Sentry (errors)                                                                                                                            | PostHog (analytics)                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| When      | Always (no personal data, so no consent needed)                                                                                            | Only after "Accept analytics"; nothing loads before that                          |
+| Who       | No user id, no email, no IP address                                                                                                        | Our user id (a random number) after sign-in; never the name or email              |
+| Addresses | Page address without the part after `?` (except campaign tags)                                                                             | Same: only `utm_*`, `plan`, `template`, `ref` are kept, everywhere in the event   |
+| Secrets   | Removed before sending: passwords, keys, tokens, signed links, emails, phone numbers, cookies, request bodies (`src/lib/scrub.ts`, tested) | Never collected: no clicks, no typing, no session videos, no surveys, no heatmaps |
+
+**The cookie banner.** Shows at the bottom of every page until the visitor answers. "Accept analytics" and "Only necessary" are the same size (saying no is as easy as yes). The answer is kept for 180 days in the `analytics_consent` cookie and, for signed-in people, in their profile, so events the server sends later (ad ready, payment) follow the same answer. "Cookie settings" (footer, and Settings → Your profile) shows the banner again. "Only necessary" after a "yes" deletes PostHog's cookie and saved data in the browser. Signing out makes the browser forget the person, so the next visitor on that device isn't counted as them. The Privacy Policy (section 10, Cookies) explains all this.
+
+**Events** (all sent by the server, so ad blockers don't lose them; names and properties in `config/analytics.ts`)
+
+| Event                 | When                                                             | Properties                                                                                                                                        |
+| --------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$pageview`           | Every page (browser, PostHog's own)                              | page address (cleaned)                                                                                                                            |
+| `signup`              | First sign-in of a new person                                    | `method` (google / email)                                                                                                                         |
+| `onboarding_complete` | Onboarding finished                                              | `category`, `country`, `job_role`, `trial`                                                                                                        |
+| `product_imported`    | A product saved from a link or by hand                           | `method` (link / manual), `source` (shop type), `photos`                                                                                          |
+| `script_generated`    | Scripts written in the wizard                                    | `language`, `length_seconds`, `hook_styles`                                                                                                       |
+| `ad_generate_clicked` | Generate pressed and the ad started (credits held)               | `tier`, `variations`, `credits`, `formats`, `language`, `template`, `trial`                                                                       |
+| `ad_ready`            | Every version of an ad finished (once per outcome)               | `render_seconds` (wait from the order to ready), `order` (first = the ad, more = hooks / translations added later), `versions`, `formats`, `tier` |
+| `ad_failed`           | An ad ended with a version that needs a retry (once per outcome) | `model` (the AI model that failed, or `render`), `reason` (the error, cleaned, 160 characters), `failed_versions`, `ready_versions`               |
+| `download`            | A video, A/B pack or studio image downloaded                     | `kind` (video / ab_pack / image), `format`                                                                                                        |
+| `share`               | A public share link made                                         | —                                                                                                                                                 |
+| `upgrade_clicked`     | A buy button on `/app/billing`                                   | `kind` (plan / topup), `item`, `currency`                                                                                                         |
+| `template_used`       | A new draft started from a template                              | `template`                                                                                                                                        |
+| `payment_completed`   | A plan or top-up payment recorded (the funnel's "paid" step)     | `kind`, `item`, `amount`, `currency`, `provider`                                                                                                  |
+
+Every server event also carries `source: server`. Events go to the person (their user id); a payment goes to each owner of the workspace.
+
+**How it is built** (for a developer)
+
+- Browser: `src/instrumentation-client.ts` loads Sentry (`src/lib/monitoring-client.ts`) and, with consent, PostHog (`src/lib/analytics-client.ts`) when the browser is idle, as separate downloads: the home page's JavaScript didn't grow (322 KB gzip; Sentry and PostHog download later). Errors from before Sentry is ready are kept and sent once it is.
+- Server: `src/instrumentation.ts` + `src/sentry.server.config.ts` (also every `console.error`); events with `track()` (`src/server/analytics.ts`, `posthog-node`, sent after the response, never slows a click, never throws). Once-only events (ad ready / failed) use the `analytics_once` table.
+- Worker: `worker/src/monitoring.ts` (`@sentry/node`), failed tasks tagged with the task id, kind and format; a blocked safety check is not reported (it is the check doing its job).
+- Privacy settings shared by all three: `src/lib/sentry-options.ts` + `src/lib/scrub.ts`.
+- Source maps: uploaded to Sentry during `npm run build` when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set, then deleted from the build, so visitors can't download our source code. The worker's map ships inside its Docker image (Node reads it with `--enable-source-maps`), so its errors show TypeScript lines without an upload.
+
+**Set up Sentry (once, free "Developer" plan)**
+
+1. sentry.io → sign up → **Create project** → platform **Next.js** → name it (e.g. `yourbrand-web`). Skip the wizard's install command (it's already installed).
+2. Project → Settings → **Client Keys (DSN)** → copy the DSN → `NEXT_PUBLIC_SENTRY_DSN` in `.env.local` and on Vercel.
+3. Settings → Developer Settings → **Organization Tokens** → **Create New Token** → copy (`sntrys_…`) → `SENTRY_AUTH_TOKEN` on **Vercel only** (secret). Also on Vercel: `SENTRY_ORG` (organization slug, Settings → General) and `SENTRY_PROJECT` (the project's slug).
+4. Railway → render worker service → Variables → `SENTRY_DSN` = the same DSN.
+5. Project → Settings → **Security & Privacy**: turn on **Data Scrubber** and **Prevent Storing of IP Addresses** (a second safety net on Sentry's side).
+6. Alerts → **Create Alert** → "Issues" → "A new issue is created" → email you. Now every new kind of error emails you once.
+
+**Set up PostHog (once, free plan: 1 million events a month)**
+
+1. posthog.com → sign up → choose the **EU** or **US** cloud (EU keeps data in Europe; set `NEXT_PUBLIC_POSTHOG_HOST` to `https://eu.i.posthog.com` for EU) → create a project.
+2. Settings → Project → copy the **Project API key** (`phc_…`) → `NEXT_PUBLIC_POSTHOG_KEY` in `.env.local` and on Vercel. Redeploy (it is baked in at build time). The cookie banner starts showing.
+3. Settings → Project → **IP data capture** → turn on **Discard client IP data**. (The app doesn't send it, but PostHog would otherwise see the visitor's IP from the connection.)
+4. Settings → Project → **Autocapture & heatmaps**, **Session replay**, **Surveys**: leave them off (the app turns them off too).
+5. Optional: Settings → Project → **Filter out internal and test users** → add the filter `$host` does not equal `localhost:3000`, so your own testing on your computer doesn't count. Then turn on "Filter out internal and test users" in each insight.
+
+**Funnel guide: visit → signup → first ad → paid**
+
+This shows how many visitors become customers, and where most of them stop.
+
+1. PostHog → **Product analytics** → **+ New insight** → **Funnel**.
+2. Add four steps:
+   1. `Pageview` (PostHog's `$pageview`), name it "Visit". Optional filter: _Current URL_ doesn't contain `/app`, so only website visits count.
+   2. `signup`, name it "Signed up".
+   3. `ad_ready`, name it "First ad". Add a filter `order` = `first` (hooks added later don't count again).
+   4. `payment_completed`, name it "Paid".
+3. **Conversion window:** 30 days (Settings of the funnel → "Conversion window limit"). People who take longer count as dropped.
+4. **Step order:** "Sequential" (the default).
+5. Date range: "Last 30 days" → **Save** as "Main funnel" → **Add to dashboard** → new dashboard "Growth".
+6. Read it: each bar is how many people reached that step; the % between bars is the conversion. The biggest drop is where to work next (e.g. many sign-ups but few first ads = the wizard is too hard, or the trial credits don't last).
+7. Click a bar → **Breakdown** by `utm_source` (which campaign brings people who actually pay), `method` on the signup step (Google vs email), or `$device_type` (phone vs computer).
+8. Click the drop-off part of a bar → **View persons** to see who stopped there (user ids; look them up in `/admin/users`).
+
+More useful insights for the same dashboard:
+
+- **Generate → ready:** Funnel `ad_generate_clicked` → `ad_ready` (window 1 day). Below ~95% means ads are failing: compare with a **Trends** insight of `ad_failed`, broken down by `model`.
+- **Render time:** Trends → `ad_ready` → measure "Property value: median" of `render_seconds`, filter `order` = `first`, broken down by `tier`.
+- **Upgrade interest:** Trends of `upgrade_clicked` broken down by `item`: which plan people try to buy while payments are still manual.
+- **Templates:** Trends of `template_used` broken down by `template`: which festival or offer recipes are popular.
+
+**Why the numbers are lower than reality.** Only visitors who accept analytics are counted, so "Visit" is a sample. The later steps (signup, first ad, paid) are sent by our server, but also only for people who accepted. Treat the funnel as percentages between steps, not as exact totals. For exact totals (sign-ups, ads, revenue) use `/admin` (it reads the database). A visitor is linked to their account only when they accepted analytics and signed in on the same browser; the funnel's first step therefore needs the same browser.
 
 ### Admin panel (`/admin`)
 
@@ -1616,6 +1723,23 @@ In Chrome on your computer: press **F12**, then the phone icon (**Ctrl + Shift +
 5. DevTools → **Network** → "No throttling" → **3G** → tap a link in the tab bar → the thin line runs at the top until the page is there. Play a video → "Loading video…".
 6. Network → **Offline** → "You're offline…" in `/app`; back to "No throttling" → "You're back online.".
 
+**Error tracking and analytics (Sentry, PostHog, cookie banner)**
+
+Needs `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_SENTRY_DSN` for errors) in `.env.local`; restart `npm run dev` after adding them.
+
+1. Open the site in a **private window** → the cookie banner appears at the bottom. On a phone-sized window (F12 → device toolbar, 360 px) both buttons are full width and nothing scrolls sideways.
+2. Click **Only necessary** → toast "Analytics off.", banner gone. F12 → Network → filter `posthog`: nothing loads. Reload: no banner.
+3. Scroll to the footer → **Cookie settings** → the banner is back → **Accept analytics** → toast. Network now shows `posthog-js` and requests to `…i.posthog.com/e/`. PostHog → **Activity** (or "Live events") → your `$pageview` appears within a minute. Its URL keeps `utm_source` but loses everything else after `?`.
+4. Sign up with a new email → finish onboarding → PostHog → Activity: `signup` and `onboarding_complete`, with your user id as the person (not your email).
+5. Import a product, write scripts, press Generate → `product_imported`, `script_generated`, `ad_generate_clicked` (tier, variations, credits). When the ad is ready: `ad_ready` with `render_seconds`.
+6. Download a video, make a share link, open `/app/billing` and click a plan's buy button → `download`, `share`, `upgrade_clicked`. Start a draft from `/app/templates` → `template_used`. Record a payment for yourself at `/admin/billing` → `payment_completed`.
+7. Settings → **Cookie settings** → **Only necessary** → do something (e.g. download) → no new event in PostHog. F12 → Application → Cookies: only `analytics_consent=denied`, no `ph_…` cookie.
+8. Sentry: open F12 → Console and type `setTimeout(() => { throw new Error("Sentry test from the browser") })` → Sentry → **Issues** shows it within a minute, with no IP address and no user. A server error: any page that fails (e.g. stop Supabase) shows in Sentry too.
+9. Source maps (on Vercel, with `SENTRY_AUTH_TOKEN` set): the build log says the source maps were uploaded; a browser error in Sentry shows our TypeScript file and line, not `chunk-xyz.js`.
+10. Worker: with `SENTRY_DSN` set in `worker/.env`, a task that fails (e.g. a render with a missing file) appears in Sentry with the tags `service: render-worker`, `stage: task`, `kind`, `format`.
+
+Unit tests: `npm test` (`src/lib/scrub.test.ts`, `consent.test.ts`, `analytics-url.test.ts`, `src/server/analytics.test.ts`, `notifications.test.ts`); database: `npm run db:test` (`supabase/tests/analytics.test.sql`).
+
 **Speed and accessibility (Lighthouse)**
 
 Always measure the **production build**, never `npm run dev` (dev mode is much slower on purpose).
@@ -1914,6 +2038,10 @@ There is no page for these yet, so they are tested in the terminal:
 - **Refund Policy and pricing FAQ must agree.** Both say: failed generations refunded in credits automatically, no credit rollover, cancel anytime until the end of the paid period. Payment-refund rules (7-day first-plan refund under 10% use) are a DRAFT until a payment provider is chosen.
 - **Legal pages moved from `/legal/...` to top-level URLs** (`/terms`, `/privacy`, …) as requested. All links come from `siteConfig.links`, so nothing else needed changing.
 - **Build fails with `EPERM: operation not permitted, unlink '...\.next\...'`?** OneDrive turned a build folder into a cloud placeholder that Next.js can't delete. Stop `npm run dev` / `npm start`, delete the `.next` folder (it is rebuilt every time), and build again. Moving the project out of OneDrive avoids this for good.
+- **Analytics numbers are a sample.** PostHog counts only people who click "Accept analytics", and ad blockers stop its browser part (page views). Product events come from our server, so ad blockers don't lose them, but they follow the same consent. Use PostHog for rates between steps and `/admin` for exact totals.
+- **Testing PostHog with a robot browser (Playwright, Lighthouse, Puppeteer):** PostHog drops events from browsers that say they are automated ("Events are being dropped because the user agent looks like a bot" in the console). That's PostHog protecting your numbers, not a bug in the app. Test analytics in a normal browser window.
+- **Never add personal data to an event.** Event properties are typed in `config/analytics.ts`; ids, counts, tiers and model names are fine, names / emails / phone numbers / product links are not. Addresses are cleaned automatically before PostHog (`src/lib/analytics-url.ts`) and secrets / emails are removed from Sentry reports (`src/lib/scrub.ts`).
+- **Lighthouse SEO 92 with "robots.txt is not valid … Timed out fetching resource"** on this laptop: robots.txt is fine (check http://localhost:3000/robots.txt); Lighthouse gives up after 2 seconds when the computer is busy (on 2026-12-24 OneDrive was using about 85% of the CPU after a build). Wait until the computer is quiet and run it again (it gave 100 three times in a row).
 - **Other OneDrive troubles seen on 2026-12-23:** (1) the build crashed with a Turbopack "panicked … task is missing in memory or persistent storage" message: its saved build cache in `.next/cache` was broken. Delete `.next/cache` and build again. (2) OneDrive brought back `src/components/dashboard/festival-card.tsx`, a file deleted on purpose in Prompt 35, which stopped the build ("no exported member 'FestivalTemplate'"). If a file that `git status` lists as new (`??`) appears and you didn't make it, delete it. (3) OneDrive syncing the build files makes builds and Lighthouse slower and the scores jumpy. Best fix for all three: move the project to a folder outside OneDrive (e.g. `C:\dev\yourbrand`) and keep it safe with git (GitHub) instead.
 - **Showcase sound is a placeholder.** The generated showcase clips have a soft chord as stand-in audio so the "with sound" player can be tested. Grid tiles are always muted; only the player plays sound.
 - **Showcase config lives in `config/showcase.ts`** (not `src/config/`): all config files sit together in the root `config/` folder, imported as `@config/...`.
@@ -1966,6 +2094,22 @@ There is no page for these yet, so they are tested in the terminal:
 ---
 
 ## 9. Change log (newest first)
+
+### Prompt 44 — 2026-12-24 — Error tracking (Sentry), analytics (PostHog), cookie banner, funnel guide
+
+- **Request:** Add Sentry (web + worker, with source maps, no secrets in reports) and PostHog. Track signup, onboarding_complete, product_imported, script_generated, ad_generate_clicked (tier, variations, credits), ad_ready (render time), ad_failed (model, reason), download, share, upgrade_clicked, template_used. A funnel guide (visit → signup → first ad → paid). A cookie / analytics consent banner. Update the documentation.
+- **Sentry:** browser (loads when idle; early errors kept and sent once ready), server (`instrumentation.ts`: every failed request and every `console.error`), a root error page (`global-error.tsx`), the two existing error pages report too, and the render worker (failed tasks with task id / kind / format, failed claims, crashes; a blocked safety check is not reported). No tracing, no replay, no user data, no request bodies or cookies; secrets, signed links, emails and phone numbers are removed from every report (`src/lib/scrub.ts`). Source maps upload during `npm run build` when the token is set, then are deleted from the build. The worker's map ships in its image (`--enable-source-maps`).
+- **PostHog:** page views in the browser only after "Accept analytics"; 11 product events plus `payment_completed` (the funnel's "paid" step) sent by the server with `track()`, only for people whose answer is "granted"; our user id, never the email. `ad_ready` / `ad_failed` are sent once per outcome (`analytics_once` table); `ad_ready` has `order` (first / more) so render time isn't counted from the first click for hooks added days later. Every address in an event keeps only campaign tags; feature flags, autocapture, replay, surveys and heatmaps are off. Signing out makes the browser forget the person.
+- **Cookie banner:** bottom of every page until answered (only when the PostHog key is set), "Accept analytics" / "Only necessary" the same size, 44 px buttons on touch, above the phone tab bar in the app; "Cookie settings" in the footer and Settings. The answer lives in a cookie (180 days) and in the profile. "Only necessary" deletes PostHog's cookie and data. Privacy Policy section 10 (Cookies) rewritten to say all this.
+- **Funnel guide:** "Error tracking and analytics" in section 6 (also Sentry and PostHog setup, step by step, and more useful insights).
+- **Checked by hand:** a test error from the worker sent to a fake Sentry on this computer: email, signed-link signature, JWT and API key all arrived as `[Filtered]`. The banner at 360 / 390 / 768 / 1280 px (no sideways scroll, 44 px buttons), accept → reload → "Cookie settings" → "Only necessary" (only `analytics_consent=denied` left). A visit with an email in the address, sent to a fake PostHog: the email appeared nowhere. This check found and fixed two leaks: PostHog also sends the address as `$session_entry_url` / `$initial_current_url`, and in its feature-flag request. Lighthouse on `/` with the banner showing: Accessibility / Best Practices / SEO 100 / 100 / 100 (three runs; see "Good to know" about a 92 while OneDrive was busy). Home page JavaScript unchanged (322 KB gzip; Sentry and PostHog download later).
+- **Files:**
+  - New: `config/analytics.ts`, `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/app/global-error.tsx`, `src/app/consent-actions.ts`, `src/components/consent/{consent-banner,analytics-identify}.tsx`, `src/lib/{scrub,sentry-options,monitoring-client,analytics-client,analytics-url,consent}.ts`, `src/server/{analytics,consent}.ts`, `worker/src/monitoring.ts`, `supabase/migrations/20261224011001_analytics.sql`, tests: `src/lib/{scrub,consent,analytics-url}.test.ts`, `src/server/analytics.test.ts`, `supabase/tests/analytics.test.sql`
+  - Changed: `next.config.ts` (`withSentryConfig`), `src/lib/env.ts`, `.env.example`, `worker/.env.example`, `worker/src/{env,index,worker}.ts`, `src/app/layout.tsx` (banner), `src/app/error.tsx`, `src/app/(dashboard)/app/error.tsx`, `src/app/(dashboard)/app/layout.tsx` + `src/components/auth/onboarding-content.tsx` (identify), `src/components/marketing/footer.tsx` + `settings/page.tsx` (Cookie settings), `src/app/(auth)/actions.ts` + `auth/callback/route.ts` + `src/server/account.ts` (signup, consent copied at sign-in, sign-out), `onboarding/actions.ts`, `products/actions.ts`, `create/actions.ts`, `create/draft-actions.ts`, `ads/[adId]/actions.ts`, `billing/actions.ts`, the 3 download routes, `src/server/notifications.ts` (ad_ready / ad_failed), `src/server/billing/records.ts` (payment_completed), `config/legal/privacy.ts`, `src/lib/supabase/types.ts`, `package.json` (`db:test`), `CLAUDE.md`, `src/lib/README.md`; tests `notifications.test.ts`, `ads/[adId]/actions.test.ts`
+- **Database:** migration `20261224011001_analytics.sql` (already pushed to the linked project): `profiles.analytics_consent` + `analytics_consent_at` (people may update only these two of the new columns), table `analytics_once` (server only).
+- **New env variables:** `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (Vercel, for source maps), `SENTRY_DSN` (worker). Existing, now used: `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`.
+- **New packages:** `@sentry/nextjs`, `posthog-js`, `posthog-node` (app), `@sentry/node` (worker). Paid services: none new (both already in the plan in `CLAUDE.md`; their free plans are enough to start).
+- **Verified:** format, lint, typecheck, build, 680 app tests (17 new), worker typecheck + 53 tests, `analytics.test.sql` (9 checks) on the linked database.
 
 ### Prompt 43 — 2026-12-23 — Speed and accessibility pass
 

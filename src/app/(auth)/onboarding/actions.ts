@@ -11,6 +11,7 @@ import { loginHref, safeNextPath } from "@/lib/redirects";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { onboardingSchema, type OnboardingInput } from "@/lib/validation/onboarding";
 import { getCurrentUser } from "@/server/account";
+import { track } from "@/server/analytics";
 import { sendWelcomeEmail } from "@/server/notifications";
 import { keyedHash, requestIp } from "@/server/visitor";
 
@@ -79,6 +80,16 @@ export async function completeOnboarding(
     workspaceId: result.workspace_id,
     workspaceName: values.brandName,
     trialGranted: result.trial_granted,
+  });
+  await track({
+    event: "onboarding_complete",
+    userId: user.id,
+    properties: {
+      category: values.category,
+      country: values.country,
+      job_role: values.jobRole,
+      trial: result.trial_granted,
+    },
   });
   const refusal = result.trial_refusal as keyof typeof onboardingContent.trialRefused | null;
   if (refusal && refusal in onboardingContent.trialRefused) {

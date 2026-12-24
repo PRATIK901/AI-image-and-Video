@@ -15,6 +15,7 @@ import {
   type ProductDetailsInput,
   type ProductInput,
 } from "@/lib/validation/product";
+import { track } from "@/server/analytics";
 import { getAppContext } from "@/server/dashboard";
 import { slowDownFor } from "@/server/rate-limit";
 import { brollSource, copyToProductPhotos, ImageError } from "@/server/images";
@@ -288,6 +289,12 @@ export async function importProduct(rawUrl: string): Promise<ImportResult> {
       await deleteFiles(photos.map((photo) => photo.key));
     }
   }
+  await track({
+    event: "product_imported",
+    userId: user.id,
+    // which readers found the details (json-ld, open-graph, shopify…), never the link itself
+    properties: { method: "link", source: page.sources.join("+"), photos: photos.length },
+  });
   return { productId: product.id };
 }
 
@@ -343,6 +350,11 @@ export async function createProduct(
       await deleteFiles(keys);
     }
   }
+  await track({
+    event: "product_imported",
+    userId: user.id,
+    properties: { method: "manual", source: null, photos: keys.length },
+  });
   return { productId: product.id };
 }
 

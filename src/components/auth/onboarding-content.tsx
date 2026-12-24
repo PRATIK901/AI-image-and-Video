@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { countries } from "@config/onboarding";
 import { OnboardingWizard } from "@/components/auth/onboarding-wizard";
+import { AnalyticsIdentify } from "@/components/consent/analytics-identify";
 import { loginHref, onboardingHref, safeNextPath } from "@/lib/redirects";
 import { getCurrentUser, getProfile } from "@/server/account";
 
@@ -25,13 +26,16 @@ export async function OnboardingContent({
   if (profile?.onboarded_at) redirect(next);
 
   return (
-    <OnboardingWizard
-      next={next}
-      email={user.email}
-      defaults={{
-        fullName: profile?.full_name ?? "",
-        country: await guessCountry(),
-      }}
-    />
+    <>
+      <AnalyticsIdentify userId={user.id} />
+      <OnboardingWizard
+        next={next}
+        email={user.email}
+        defaults={{
+          fullName: profile?.full_name ?? "",
+          country: await guessCountry(),
+        }}
+      />
+    </>
   );
 }

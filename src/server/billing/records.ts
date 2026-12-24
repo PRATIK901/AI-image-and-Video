@@ -1,10 +1,12 @@
 import "server-only";
 
 import type { PostgrestError } from "@supabase/supabase-js";
+import type { AnalyticsEvents } from "@config/analytics";
 import { renewalGraceDays } from "@config/billing";
 import { getPlan, type PlanId } from "@config/pricing";
 import type { Currency } from "@config/site";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { track } from "@/server/analytics";
 import { notifyPlanActivated } from "@/server/notifications";
 
 // What every payment provider writes, through Postgres functions (all in one transaction,
@@ -124,6 +126,13 @@ export async function recordPlanPayment(payment: PlanPayment) {
       currency: payment.currency,
       reference: payment.reference,
     });
+    await trackPayment(payment.workspaceId, {
+      kind: "plan",
+      item: payment.planId,
+      amount: payment.amountMinor / 100,
+      currency: payment.currency,
+      provider: payment.provider,
+    });
   }
   return {
     subscriptionId: data.subscription_id,
@@ -161,11 +170,32 @@ export async function recordTopUpPayment(payment: TopUpPayment) {
     })
     .single();
   if (error) fail(error);
+  if (!data.already_recorded) {
+    await trackPayment(payment.workspaceId, {
+      kind: "topup",
+      item: `${payment.credits} credits`,
+      amount: payment.amountMinor / 100,
+      currency: payment.currency,
+      provider: payment.provider,
+    });
+  }
   return {
     paymentId: data.payment_id,
     balance: data.balance,
     alreadyRecorded: data.already_recorded,
   };
+}
+
+/** Analytics: the funnel's "paid" step, for each owner of the workspace (who signed it up). */
+async function trackPayment(workspaceId: string, properties: AnalyticsEvents["payment_completed"]) {
+  const { data: owners } = await db()
+    .from("workspace_members")
+    .select("user_id")
+    .eq("workspace_id", workspaceId)
+    .eq("role", "owner");
+  for (const owner of owners ?? []) {
+    await track({ event: "payment_completed", userId: owner.user_id, properties });
+  }
 }
 
 /** Ends the live plan now, or marks it to end with its month. */

@@ -2,6 +2,7 @@
 // Privacy Policy for /privacy (India's Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025).
 // TODO: check the list of service providers and retention periods against what is really used.
 
+import { consentContent, consentCookie } from "@config/analytics";
 import { company } from "@config/company";
 import { siteConfig } from "@config/site";
 import type { LegalDoc } from "./types";
@@ -135,7 +136,14 @@ export const privacyDoc: LegalDoc = {
       id: "cookies",
       title: "10. Cookies",
       body: [
-        "We use essential cookies to keep you signed in and secure, and analytics cookies to understand how the site is used. You can block cookies in your browser, but parts of the service may stop working.",
+        "We use essential cookies to keep you signed in and secure. These are always on, because the service can't work without them.",
+        {
+          list: [
+            `Analytics (PostHog): only if you choose "${consentContent.accept}" in the cookie banner. We then record which pages you visit and which features you use (for example "made an ad", "downloaded a video"), linked to a random account id, never your name or email. Addresses are stored without their query details, and we ask PostHog not to keep your IP address. If you choose "${consentContent.reject}", no analytics code is loaded and nothing is sent.`,
+            "Error reports (Sentry): when something breaks, we send a technical report (what failed, browser type, the page address without its query details) so we can fix it. It is not a tracking cookie, and we remove names, email addresses, passwords, keys and other personal data before it is sent.",
+          ],
+        },
+        `Your choice is kept in a cookie for ${consentCookie.maxAgeDays} days. You can change it at any time with "${consentContent.settingsLink}" at the bottom of every page (or in Settings when signed in). You can also block cookies in your browser, but parts of the service may stop working.`,
       ],
     },
     {

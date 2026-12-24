@@ -4,6 +4,7 @@ import { withAiMetadata } from "@/lib/ai-metadata";
 import { getObject } from "@/lib/r2";
 import { studioFileName } from "@/lib/studio";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { track } from "@/server/analytics";
 
 // GET /api/images/<gallery item id>/download — one image studio file as a download, named
 // glow-serum_studio-white_3f9a1c2b.jpg. Every file gets an "AI-generated" note written into it
@@ -47,6 +48,11 @@ export async function GET(
   const bytes = new Uint8Array(await new Response(object.stream).arrayBuffer());
   const what = item.kind === "video" ? "video" : "image";
   const labelled = withAiMetadata(bytes, `AI-generated ${what}, made with ${siteConfig.name}`);
+  await track({
+    event: "download",
+    userId: auth.claims.sub,
+    properties: { kind: "image", format: item.aspect },
+  });
   return new Response(new Blob([new Uint8Array(labelled)]), {
     headers: { ...headers, "Content-Length": String(labelled.byteLength) },
   });

@@ -5,6 +5,8 @@ import { cache } from "react";
 import { siteConfig } from "@config/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loginHref, onboardingHref } from "@/lib/redirects";
+import { track } from "@/server/analytics";
+import { cookieConsent, saveProfileConsent } from "@/server/consent";
 
 // Who is signed in, and their profile / workspace. `cache` = asked once per request, even when
 // several components need it. All of these read cookies: call them inside <Suspense>.
@@ -44,12 +46,24 @@ export async function requireOnboardedUser() {
   return { user, profile, workspaceId: profile.default_workspace_id };
 }
 
-/** Right after signing in: new users go to onboarding first, everyone else to `next`. */
-export async function afterSignInPath(supabase: ServerClient, userId: string, next: string) {
+/**
+ * Right after signing in: new users go to onboarding first, everyone else to `next`. Also copies
+ * this browser's cookie-banner answer to the profile, and counts a "signup" for a new account
+ * (a second sign-in before onboarding counts again: PostHog funnels count each person once).
+ */
+export async function afterSignInPath(
+  supabase: ServerClient,
+  userId: string,
+  next: string,
+  method: "google" | "email",
+) {
   const { data } = await supabase
     .from("profiles")
-    .select("onboarded_at")
+    .select("onboarded_at, analytics_consent")
     .eq("id", userId)
     .maybeSingle();
+  const choice = await cookieConsent();
+  if (choice) await saveProfileConsent(supabase, userId, choice, data?.analytics_consent);
+  if (!data?.onboarded_at) await track({ event: "signup", userId, properties: { method } });
   return data?.onboarded_at ? next : onboardingHref(next);
 }

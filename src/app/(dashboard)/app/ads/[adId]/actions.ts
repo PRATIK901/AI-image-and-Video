@@ -14,6 +14,7 @@ import {
   shareAd,
   stopSharingAd,
 } from "@/server/ads";
+import { track } from "@/server/analytics";
 import { CaptionEditError, editAdCaptions } from "@/server/captions";
 import { CreditError } from "@/server/credits";
 import { getAppContext } from "@/server/dashboard";
@@ -237,9 +238,11 @@ export type ShareResult = { url: string } | { error: string };
 
 export async function shareLink(projectId: string): Promise<ShareResult> {
   if (!isId(projectId)) return { error: "This ad doesn't exist." };
-  const { workspace } = await getAppContext();
+  const { user, workspace } = await getAppContext();
   try {
-    return { url: await shareAd(workspace.id, projectId) };
+    const url = await shareAd(workspace.id, projectId);
+    await track({ event: "share", userId: user.id, properties: {} });
+    return { url };
   } catch (error) {
     return { error: actionProblem("share", error) };
   }

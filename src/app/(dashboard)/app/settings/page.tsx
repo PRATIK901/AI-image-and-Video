@@ -5,11 +5,13 @@ import { emailPreferencesContent } from "@config/emails";
 import { appTitle } from "@config/app";
 import { siteConfig } from "@config/site";
 import { signOut } from "@/app/(auth)/actions";
+import { CookieSettingsButton } from "@/components/consent/consent-banner";
 import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
 import { EmailPreferences } from "@/components/settings/email-preferences";
 import { SettingsSkeleton } from "@/components/dashboard/skeletons";
 import { Reveal } from "@/components/motion/page-transition";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { publicEnv } from "@/lib/env";
 import { getAppContext, getEmailPreferences } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: appTitle("settings") };
@@ -36,12 +38,17 @@ async function SettingsContent() {
           <Row label="Name" value={user.name || "—"} />
           <Row label="Email" value={user.email} />
         </dl>
-        <form action={signOut} className="mt-4">
-          <Button type="submit" variant="outline">
-            <LogOutIcon aria-hidden />
-            Sign out
-          </Button>
-        </form>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <form action={signOut}>
+            <Button type="submit" variant="outline">
+              <LogOutIcon aria-hidden />
+              Sign out
+            </Button>
+          </form>
+          {publicEnv.NEXT_PUBLIC_POSTHOG_KEY && (
+            <CookieSettingsButton className={buttonVariants({ variant: "ghost" })} />
+          )}
+        </div>
       </section>
       <section aria-labelledby="workspace-title" className="rounded-2xl glass p-6">
         <h2 id="workspace-title" className="font-heading text-lg font-semibold">

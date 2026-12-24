@@ -1,8 +1,10 @@
 "use server";
 
 import type { AuthError } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { signedOutCookie } from "@config/analytics";
 import { authContent } from "@config/onboarding";
 import { siteConfig } from "@config/site";
 import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "@/lib/email-rules";
@@ -144,11 +146,17 @@ export async function verifyEmailCode(
   if (error || !data.user) {
     return { error: error ? authErrorMessage(error) : "Something went wrong. Please try again." };
   }
-  redirect(await afterSignInPath(supabase, data.user.id, safeNextPath(next)));
+  redirect(await afterSignInPath(supabase, data.user.id, safeNextPath(next), "email"));
 }
 
 export async function signOut() {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
+  // tells the browser to forget this person in analytics (src/lib/analytics-client.ts)
+  (await cookies()).set(signedOutCookie.name, "1", {
+    path: "/",
+    maxAge: signedOutCookie.maxAgeSeconds,
+    sameSite: "lax",
+  });
   redirect("/");
 }

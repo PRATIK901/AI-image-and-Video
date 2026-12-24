@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1193.0",
+    "@sentry/node": "^11.29.0",
     "@supabase/supabase-js": "^2.120.1",
     "opentype.js": "^2.0.2",
     "zod": "^4.6.7"

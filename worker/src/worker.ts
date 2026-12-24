@@ -11,6 +11,7 @@ import { createMeasure } from "./render/fonts";
 import { pickLogos } from "./render/overlays";
 import { renderAd, type LocalFiles } from "./render/render";
 import { checkPoster, SafetyBlockedError } from "./safety";
+import { reportError } from "./monitoring";
 import { createStorage } from "./storage";
 
 // The worker loop: claim a task → heartbeat every 20 s while working → download its files →
@@ -63,6 +64,7 @@ export async function runWorker(env: WorkerEnv) {
       task = await queue.claim();
     } catch (error) {
       log.error(message(error));
+      reportError(error, { stage: "claim" });
       await sleep(env.POLL_INTERVAL_MS * 3);
       continue;
     }
@@ -187,6 +189,15 @@ export async function runWorker(env: WorkerEnv) {
       }
       if (reason === "lost") return;
       taskLog.error(`Failed: ${message(error)}`);
+      // a blocked poster is the safety check doing its job, not a bug
+      if (!(error instanceof SafetyBlockedError)) {
+        reportError(error, {
+          stage: "task",
+          taskId: task.id,
+          kind: task.kind,
+          format: task.format,
+        });
+      }
       try {
         const outcome = await queue.fail(
           task.id,
@@ -201,6 +212,7 @@ export async function runWorker(env: WorkerEnv) {
       } catch (cause) {
         // the heartbeat stops, so the task is retried by any worker after ~2 minutes
         taskLog.error(message(cause));
+        reportError(cause, { stage: "fail-task", taskId: task.id });
       }
     } finally {
       clearInterval(beat);

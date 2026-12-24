@@ -66,6 +66,14 @@ const serverSchema = {
   WEBHOOK_BASE_URL: z.url().startsWith("https://", "must start with https://").optional(),
   CRON_SECRET: secret,
   WORKER_SECRET: secret,
+  // Optional: upload source maps to Sentry when the app is built (readable error locations).
+  // All three empty = no upload (errors are still reported, with minified locations).
+  SENTRY_AUTH_TOKEN: z
+    .string()
+    .regex(/^sntry[su]_/, "should start with sntrys_ (or sntryu_)")
+    .optional(),
+  SENTRY_ORG: z.string().min(1).optional(),
+  SENTRY_PROJECT: z.string().min(1).optional(),
 } satisfies Schema;
 
 type ServerKey = keyof typeof serverSchema;
